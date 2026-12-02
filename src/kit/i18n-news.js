@@ -9,6 +9,7 @@
   const I = typeof module === 'object' && module.exports && module.exports.UI ? module.exports : root.I18N;
   if (!I) return;
   I.NEWS = [
+    { v: '2.12.0', rows: [['tasknotes212', 'check', null]] },
     { v: '2.11.0', rows: [['tail211', 'paw', 'tail']] },
     {
       v: '2.10.0',
@@ -44,6 +45,8 @@
       'tail.bob': '짧은 꼬리',
       'wn.tail211.t': '꼬리 모양',
       'wn.tail211.d': '긴 꼬리와 짧은 꼬리 중에서 골라요. 옷장에서 언제든 바꿀 수 있어요',
+      'wn.tasknotes212.t': 'TaskNotes 작업도 세요',
+      'wn.tasknotes212.d': 'TaskNotes 플러그인으로 끝낸 작업도 끝낸 할 일로 쳐서 경험치, 코인, 퀘스트, 배지에 들어가요',
       'wn.lp210.t': 'LP 테이블',
       'wn.lp210.d': '상점 장난감 코너에서 사면 홈에 LP 플레이어가 생겨요. LP 폴더의 하위 폴더가 한 장, 그 안의 음악 파일이 곡이에요',
       'wn.lpdress210.t': 'LP 꾸미기',
@@ -70,6 +73,8 @@
       'tail.bob': 'Short tail',
       'wn.tail211.t': 'Tail shape',
       'wn.tail211.d': 'Pick a long tail or a short little nub. Change it in the wardrobe any time',
+      'wn.tasknotes212.t': 'TaskNotes tasks count',
+      'wn.tasknotes212.d': 'Tasks you complete with the TaskNotes plugin now count as finished tasks for XP, coins, quests and badges',
       'wn.lp210.t': 'LP Table',
       'wn.lp210.d': "Buy it in the shop's Toys corner and the Home gets an LP player. Each subfolder of your LP folder is a record, and its music files are the tracks",
       'wn.lpdress210.t': 'Dress up your records',
@@ -96,6 +101,8 @@
       'tail.bob': '短尾巴',
       'wn.tail211.t': '尾巴形状',
       'wn.tail211.d': '可以选长尾巴或短尾巴。随时都能在衣柜里更换',
+      'wn.tasknotes212.t': 'TaskNotes 任务也算',
+      'wn.tasknotes212.d': '用 TaskNotes 插件完成的任务也算作已完成的待办，计入经验、金币、任务和徽章',
       'wn.lp210.t': 'LP 唱片台',
       'wn.lp210.d': '在商店的玩具区买下后，主页上会出现 LP 播放器。LP 文件夹里的每个子文件夹是一张唱片，里面的音乐文件就是曲目',
       'wn.lpdress210.t': '装饰唱片',
@@ -122,6 +129,8 @@
       'tail.bob': 'Короткий хвост',
       'wn.tail211.t': 'Форма хвоста',
       'wn.tail211.d': 'Выбери длинный хвост или короткий комочек. Поменять можно в гардеробе в любое время',
+      'wn.tasknotes212.t': 'Задачи TaskNotes тоже считаются',
+      'wn.tasknotes212.d': 'Задачи, выполненные в плагине TaskNotes, теперь считаются выполненными делами: опыт, монеты, задания и значки',
       'wn.lp210.t': 'Стол с пластинками',
       'wn.lp210.d': 'Купи его в разделе игрушек магазина, и на главной появится проигрыватель. Каждая подпапка папки LP это пластинка, а музыкальные файлы в ней это треки',
       'wn.lpdress210.t': 'Оформление пластинок',

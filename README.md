@@ -92,7 +92,7 @@ Stars = after Lv.80, one star for every 2,000 XP (each star also pays 500 coins)
 - **Links**: `[[wikilinks]]`, `![[embeds]]` and `[markdown](links)`.
 - **New notes**: each note counts once, after its first 10 characters.
 - **Writing sessions**: starting to write again after a break of 30+ minutes.
-- **Finished tasks**: each `- [ ]` you check off. Unchecking and checking again only counts once.
+- **Finished tasks**: each `- [ ]` you check off. Unchecking and checking again only counts once. If you use the [TaskNotes](https://github.com/callumalpass/tasknotes) plugin, each task note you complete counts too (it gets a `completedDate`), and so does each finished occurrence of a recurring task (`complete_instances`). Only TaskNotes' default property names are read, and tasks you'd already finished before 2.12.0 aren't counted again.
 - **Bonuses**: your daily goal (+50 XP), focus sessions (+1 XP a minute), daily quests, badges and your daily check-in streak. Long streaks also pay coins at 30, 50, 100, 200 and 365 days.
 - **Habits** (for quests and badges, not XP on their own): tags, headings, properties, embeds and callouts you add, characters written in your daily note (it follows the core Daily notes folder and date format), notes you move or rename, orphan notes you link, Home to-dos you finish, and Obsidian panes you open (graph, local graph, search, backlinks, outgoing links, outline, tags, bookmarks).
 

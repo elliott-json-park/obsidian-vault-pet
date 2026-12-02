@@ -1,5 +1,5 @@
 /*
- * Vault Pet 2.11.0 — Obsidian plugin (built 2026-11-26)
+ * Vault Pet 2.12.0 — Obsidian plugin (built 2026-12-02)
  * 옵시디언에 글을 쓸수록 자라는 도트 고양이. 소스: src/ (node scripts/build.js 로 이 파일을 만든다)
  * 비공식 팬메이드. Anthropic 과 관련이 없습니다.
  */
@@ -4359,6 +4359,9 @@ const F0 = 4;
 const W_AT = F0 + FEATURES.length;
 // 최고 속성 수는 2.0.0 에 단어 뒤에 붙였다. 단어처럼 처음 볼 때는 기준만 잡는다 (이미 달아 둔 속성이 한꺼번에 세지지 않게)
 const P_AT = W_AT + 1;
+// TaskNotes 로 끝낸 작업 수의 최고 기록은 2.12.0 에 속성 뒤에 붙였다 (이슈 #25). 속성처럼 처음 볼 때는 기준만 잡는다
+// (이미 끝내 둔 작업 노트를 업데이트 뒤 처음 고치거나 옮길 때 한꺼번에 세지지 않게)
+const TN_AT = P_AT + 1;
 // 지운 노트의 기록을 이만큼까지 남겨 둔다. 같은 자리에 다시 생기면(휴지통 복원·동기화·git) 이어서 센다
 const GONE_MAX = 3000;
 
@@ -4380,12 +4383,39 @@ function stripFrontmatter(text) {
 
 const EXCALIDRAW_RE = /(^|\n)excalidraw-plugin\s*:/;
 const BLOB_LINE = 1000; // 코드 블록 안에서 이보다 긴 한 줄은 데이터 덩어리로 보고 세지 않는다
-const EMPTY = () => ({ chars: 0, words: 0, links: 0, tag: 0, task: 0, done: 0, head: 0, embed: 0, callout: 0, prop: 0 });
+const EMPTY = () => ({ chars: 0, words: 0, links: 0, tag: 0, task: 0, done: 0, head: 0, embed: 0, callout: 0, prop: 0, tn: 0 });
+
+const frontBody = (front) => front.replace(/^---\r?\n/, '').replace(/\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n)?$/, '');
 
 // 앞머리(frontmatter)의 맨 윗단 속성 수 (2.0.0). "tags:" 도 속성 하나다
 function countProps(front) {
-  const body = front.replace(/^---\r?\n/, '').replace(/\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n)?$/, '');
-  return (body.match(/^[^\s#:'"-][^:\n]*:/gm) || []).length;
+  return (frontBody(front).match(/^[^\s#:'"-][^:\n]*:/gm) || []).length;
+}
+
+// TaskNotes 플러그인으로 끝낸 작업 수 (2.12.0, 이슈 #25). TaskNotes 는 작업 하나가 노트 하나이고, 끝내면 본문이 아니라 앞머리만 바꾼다.
+//  completedDate 에 값이 있으면 1 (끝낸 날짜. 상태 이름은 사용자가 바꿀 수 있어서 status 대신 이걸 본다)
+//  반복 작업은 complete_instances 목록의 길이 (끝낸 날마다 하나씩 붙는다)
+// TaskNotes 의 기본 속성 이름만 읽는다 (설정에서 이름을 바꾸면 세지 않는다)
+const EMPTY_VAL = /^(?:|~|null|""|''|\[\s*\])$/i;
+function countTaskNotes(front) {
+  const lines = frontBody(front).split(/\r?\n/);
+  let n = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(completedDate|complete_instances)[ \t]*:[ \t]*(.*?)[ \t]*$/.exec(lines[i]);
+    if (!m) continue;
+    const v = m[2].replace(/[ \t]+#.*$/, '');
+    if (m[1] === 'completedDate') {
+      if (!EMPTY_VAL.test(v)) n += 1;
+    } else if (v.startsWith('[')) {
+      n += v.slice(1, v.lastIndexOf(']') < 0 ? undefined : v.lastIndexOf(']')).split(',').filter((x) => !EMPTY_VAL.test(x.trim())).length;
+    } else if (!v) {
+      // 블록 목록: 다음 줄들의 "- 값"
+      for (let j = i + 1; j < lines.length && /^[ \t]*-(?:[ \t]|$)/.test(lines[j]); j++) {
+        if (!EMPTY_VAL.test(lines[j].replace(/^[ \t]*-[ \t]*/, '').trim())) n += 1;
+      }
+    }
+  }
+  return n;
 }
 
 // 단어 수. 띄어 쓰는 말(영어·한국어…)은 글자·숫자 덩어리 하나가 한 단어, 중국어·일본어 글자는 한 글자가 한 단어 (옵시디언 단어 세기와 비슷하게)
@@ -4433,7 +4463,7 @@ function measure(text) {
   const chars = plain.replace(/[\s#*_>`~=|[\]!-]+/g, '').length;
   // 할 일 표시(- [ ] · - [x])의 x 는 단어가 아니다
   const words = countWords(plain.replace(/^\s*[-*+] \[[ xX]\]/gm, ' '));
-  return { chars, words, links: wiki.length + md.length, tag: tags.length, task: tasks.length, done: done.length, head: heads.length, embed: embeds.length, callout: callouts.length, prop: front ? countProps(front) : 0 };
+  return { chars, words, links: wiki.length + md.length, tag: tags.length, task: tasks.length, done: done.length, head: heads.length, embed: embeds.length, callout: callouts.length, prop: front ? countProps(front) : 0, tn: front ? countTaskNotes(front) : 0 };
 }
 
 // 캔버스 한 개를 잰다 (2.2.0, 이슈 #8). 텍스트 카드의 글만 노트처럼 잰다.
@@ -4561,6 +4591,8 @@ class UsageTracker extends EventEmitter {
     fresh[W_AT] = Math.max(hadWords ? prev(W_AT) : 0, m.words || 0);
     const hadProps = !f || f[P_AT] !== undefined;
     fresh[P_AT] = Math.max(hadProps ? prev(P_AT) : 0, m.prop || 0);
+    const hadTn = !f || f[TN_AT] !== undefined;
+    fresh[TN_AT] = Math.max(hadTn ? prev(TN_AT) : 0, m.tn || 0);
     if (opts.baseline) {
       this.d.files[key] = fresh;
       return { dc: 0, dw: 0, dl: 0, dn: 0, skipped: { c: 0, l: 0, w: 0 } };
@@ -4601,6 +4633,11 @@ class UsageTracker extends EventEmitter {
       const d = Math.max(0, (m.prop || 0) - prev(P_AT));
       if (d) feat.prop = Math.min(d, 20);
     }
+    // TaskNotes 로 끝낸 작업은 '끝낸 할 일'(done)에 더한다 (2.12.0, 이슈 #25)
+    if (hadTn) {
+      const d = Math.max(0, (m.tn || 0) - prev(TN_AT));
+      if (d) feat.done = Math.min((feat.done || 0) + d, 50);
+    }
     const daily = this.isDaily(path);
     if (dn && daily) feat.daily = 1;
     if (dc && daily) feat.dailyc = dc; // 데일리 노트에 쓴 글자 (2.0.0. 붙여넣기 · 상한을 뺀 뒤의 값)
@@ -4635,7 +4672,7 @@ class UsageTracker extends EventEmitter {
   canvas(path, when = new Date()) {
     const key = pathKey(path);
     if (this.d.files[key] || this.revive(key)) return;
-    this.d.files[key] = [0, 0, 0, 1, ...FEATURES.map(() => 0), 0, 0];
+    this.d.files[key] = [0, 0, 0, 1, ...FEATURES.map(() => 0), 0, 0, 0];
     const { b } = this.bucket(folderKey(folderOf(path)), when);
     (b.t ||= {}).canvas = (b.t.canvas || 0) + 1;
   }
@@ -23587,6 +23624,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   const I = typeof module === 'object' && module.exports && module.exports.UI ? module.exports : root.I18N;
   if (!I) return;
   I.NEWS = [
+    { v: '2.12.0', rows: [['tasknotes212', 'check', null]] },
     { v: '2.11.0', rows: [['tail211', 'paw', 'tail']] },
     {
       v: '2.10.0',
@@ -23622,6 +23660,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'tail.bob': '짧은 꼬리',
       'wn.tail211.t': '꼬리 모양',
       'wn.tail211.d': '긴 꼬리와 짧은 꼬리 중에서 골라요. 옷장에서 언제든 바꿀 수 있어요',
+      'wn.tasknotes212.t': 'TaskNotes 작업도 세요',
+      'wn.tasknotes212.d': 'TaskNotes 플러그인으로 끝낸 작업도 끝낸 할 일로 쳐서 경험치, 코인, 퀘스트, 배지에 들어가요',
       'wn.lp210.t': 'LP 테이블',
       'wn.lp210.d': '상점 장난감 코너에서 사면 홈에 LP 플레이어가 생겨요. LP 폴더의 하위 폴더가 한 장, 그 안의 음악 파일이 곡이에요',
       'wn.lpdress210.t': 'LP 꾸미기',
@@ -23648,6 +23688,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'tail.bob': 'Short tail',
       'wn.tail211.t': 'Tail shape',
       'wn.tail211.d': 'Pick a long tail or a short little nub. Change it in the wardrobe any time',
+      'wn.tasknotes212.t': 'TaskNotes tasks count',
+      'wn.tasknotes212.d': 'Tasks you complete with the TaskNotes plugin now count as finished tasks for XP, coins, quests and badges',
       'wn.lp210.t': 'LP Table',
       'wn.lp210.d': "Buy it in the shop's Toys corner and the Home gets an LP player. Each subfolder of your LP folder is a record, and its music files are the tracks",
       'wn.lpdress210.t': 'Dress up your records',
@@ -23674,6 +23716,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'tail.bob': '短尾巴',
       'wn.tail211.t': '尾巴形状',
       'wn.tail211.d': '可以选长尾巴或短尾巴。随时都能在衣柜里更换',
+      'wn.tasknotes212.t': 'TaskNotes 任务也算',
+      'wn.tasknotes212.d': '用 TaskNotes 插件完成的任务也算作已完成的待办，计入经验、金币、任务和徽章',
       'wn.lp210.t': 'LP 唱片台',
       'wn.lp210.d': '在商店的玩具区买下后，主页上会出现 LP 播放器。LP 文件夹里的每个子文件夹是一张唱片，里面的音乐文件就是曲目',
       'wn.lpdress210.t': '装饰唱片',
@@ -23700,6 +23744,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'tail.bob': 'Короткий хвост',
       'wn.tail211.t': 'Форма хвоста',
       'wn.tail211.d': 'Выбери длинный хвост или короткий комочек. Поменять можно в гардеробе в любое время',
+      'wn.tasknotes212.t': 'Задачи TaskNotes тоже считаются',
+      'wn.tasknotes212.d': 'Задачи, выполненные в плагине TaskNotes, теперь считаются выполненными делами: опыт, монеты, задания и значки',
       'wn.lp210.t': 'Стол с пластинками',
       'wn.lp210.d': 'Купи его в разделе игрушек магазина, и на главной появится проигрыватель. Каждая подпапка папки LP это пластинка, а музыкальные файлы в ней это треки',
       'wn.lpdress210.t': 'Оформление пластинок',
@@ -40449,6 +40495,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   const I = typeof module === 'object' && module.exports && module.exports.UI ? module.exports : root.I18N;
   if (!I) return;
   I.NEWS = [
+    { v: '2.12.0', rows: [['tasknotes212', 'check', null]] },
     { v: '2.11.0', rows: [['tail211', 'paw', 'tail']] },
     {
       v: '2.10.0',
@@ -40484,6 +40531,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'tail.bob': '짧은 꼬리',
       'wn.tail211.t': '꼬리 모양',
       'wn.tail211.d': '긴 꼬리와 짧은 꼬리 중에서 골라요. 옷장에서 언제든 바꿀 수 있어요',
+      'wn.tasknotes212.t': 'TaskNotes 작업도 세요',
+      'wn.tasknotes212.d': 'TaskNotes 플러그인으로 끝낸 작업도 끝낸 할 일로 쳐서 경험치, 코인, 퀘스트, 배지에 들어가요',
       'wn.lp210.t': 'LP 테이블',
       'wn.lp210.d': '상점 장난감 코너에서 사면 홈에 LP 플레이어가 생겨요. LP 폴더의 하위 폴더가 한 장, 그 안의 음악 파일이 곡이에요',
       'wn.lpdress210.t': 'LP 꾸미기',
@@ -40510,6 +40559,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'tail.bob': 'Short tail',
       'wn.tail211.t': 'Tail shape',
       'wn.tail211.d': 'Pick a long tail or a short little nub. Change it in the wardrobe any time',
+      'wn.tasknotes212.t': 'TaskNotes tasks count',
+      'wn.tasknotes212.d': 'Tasks you complete with the TaskNotes plugin now count as finished tasks for XP, coins, quests and badges',
       'wn.lp210.t': 'LP Table',
       'wn.lp210.d': "Buy it in the shop's Toys corner and the Home gets an LP player. Each subfolder of your LP folder is a record, and its music files are the tracks",
       'wn.lpdress210.t': 'Dress up your records',
@@ -40536,6 +40587,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'tail.bob': '短尾巴',
       'wn.tail211.t': '尾巴形状',
       'wn.tail211.d': '可以选长尾巴或短尾巴。随时都能在衣柜里更换',
+      'wn.tasknotes212.t': 'TaskNotes 任务也算',
+      'wn.tasknotes212.d': '用 TaskNotes 插件完成的任务也算作已完成的待办，计入经验、金币、任务和徽章',
       'wn.lp210.t': 'LP 唱片台',
       'wn.lp210.d': '在商店的玩具区买下后，主页上会出现 LP 播放器。LP 文件夹里的每个子文件夹是一张唱片，里面的音乐文件就是曲目',
       'wn.lpdress210.t': '装饰唱片',
@@ -40562,6 +40615,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'tail.bob': 'Короткий хвост',
       'wn.tail211.t': 'Форма хвоста',
       'wn.tail211.d': 'Выбери длинный хвост или короткий комочек. Поменять можно в гардеробе в любое время',
+      'wn.tasknotes212.t': 'Задачи TaskNotes тоже считаются',
+      'wn.tasknotes212.d': 'Задачи, выполненные в плагине TaskNotes, теперь считаются выполненными делами: опыт, монеты, задания и значки',
       'wn.lp210.t': 'Стол с пластинками',
       'wn.lp210.d': 'Купи его в разделе игрушек магазина, и на главной появится проигрыватель. Каждая подпапка папки LP это пластинка, а музыкальные файлы в ней это треки',
       'wn.lpdress210.t': 'Оформление пластинок',

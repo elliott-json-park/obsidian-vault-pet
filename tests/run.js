@@ -65,8 +65,53 @@ test('measure: 글자·링크·옵시디언 기능을 센다', () => {
   assert.strictEqual(m.embed, 1);
   assert.strictEqual(m.callout, 1);
   assert.ok(m.chars > 10);
-  assert.deepStrictEqual(measure(''), { chars: 0, words: 0, links: 0, tag: 0, task: 0, done: 0, head: 0, embed: 0, callout: 0, prop: 0 });
+  assert.deepStrictEqual(measure(''), { chars: 0, words: 0, links: 0, tag: 0, task: 0, done: 0, head: 0, embed: 0, callout: 0, prop: 0, tn: 0 });
   assert.strictEqual(m.prop, 1, '앞머리 속성 tags (2.0.0)');
+});
+
+test('measure: TaskNotes 로 끝낸 작업을 앞머리에서 센다 (2.12.0, 이슈 #25)', () => {
+  const tn = (front) => measure('---\n' + front + '\n---\n작업 설명').tn;
+  assert.strictEqual(tn('title: 장보기\nstatus: done\ncompletedDate: 2026-12-01\ntags:\n  - task'), 1);
+  assert.strictEqual(tn('status: open\ntags:\n  - task'), 0, '아직 안 끝냄');
+  assert.strictEqual(tn('completedDate:'), 0, '빈 값');
+  assert.strictEqual(tn('completedDate: null'), 0);
+  assert.strictEqual(tn('completedDate: ""'), 0);
+  assert.strictEqual(tn('recurrence: FREQ=DAILY\ncomplete_instances:\n  - "2026-11-29"\n  - "2026-11-30"\ntags:\n  - task'), 2, '반복 작업: 블록 목록');
+  assert.strictEqual(tn('complete_instances: ["2026-11-29", "2026-11-30", "2026-12-01"]'), 3, '반복 작업: 한 줄 목록');
+  assert.strictEqual(tn('complete_instances: []'), 0);
+  assert.strictEqual(measure('completedDate: 2026-12-01\n본문').tn, 0, '앞머리가 아닌 본문은 안 센다');
+});
+
+test('usage: TaskNotes 작업은 끝낸 할 일로 한 번만 세고, 2.12.0 전 기록은 기준만 잡는다 (이슈 #25)', () => {
+  const doneOf = (u) => {
+    let d = 0;
+    for (const [, b] of u.eachBucket()) d += (b.t && b.t.done) || 0;
+    return d;
+  };
+  const note = (front) => measure('---\ntags:\n  - task\n' + front + '\n---\n작업 설명');
+  const u = new UsageTracker();
+  u.observe('작업/장보기.md', note('status: open'), new Date(), { baseline: true });
+  u.observe('작업/장보기.md', note('status: done\ncompletedDate: 2026-12-01'), new Date());
+  assert.strictEqual(doneOf(u), 1, '끝내면 1');
+  u.observe('작업/장보기.md', note('status: open'), new Date());
+  u.observe('작업/장보기.md', note('status: done\ncompletedDate: 2026-12-02'), new Date());
+  assert.strictEqual(doneOf(u), 1, '다시 열었다 끝내도 1');
+  // 보관(다른 폴더로 옮김)해도 다시 세지 않는다
+  u.rename('작업/장보기.md', '보관/장보기.md');
+  u.observe('보관/장보기.md', note('status: done\ncompletedDate: 2026-12-02'), new Date());
+  assert.strictEqual(doneOf(u), 1, '옮겨도 1');
+  // 반복 작업은 끝낸 날마다 하나
+  u.observe('작업/운동.md', note('complete_instances: []'), new Date(), { baseline: true });
+  u.observe('작업/운동.md', note('complete_instances: ["2026-12-01"]'), new Date());
+  u.observe('작업/운동.md', note('complete_instances: ["2026-12-01", "2026-12-02"]'), new Date());
+  assert.strictEqual(doneOf(u), 3);
+  // 2.12.0 전 기록(TaskNotes 칸이 없음): 이미 끝내 둔 작업은 기준만 잡는다
+  const old = new UsageTracker();
+  old.observe('작업/옛것.md', note('status: done\ncompletedDate: 2026-10-01'), new Date(), { baseline: true });
+  const rec = Object.values(old.data.files)[0];
+  rec.length -= 1; // TaskNotes 칸을 떼어 2.11 기록처럼
+  old.observe('작업/옛것.md', note('status: done\ncompletedDate: 2026-10-01\npriority: high'), new Date());
+  assert.strictEqual(doneOf(old), 0, '업데이트 뒤 처음 고친 옛 작업은 안 센다');
 });
 
 test('usage: 처음 본 노트는 기준만 잡고, 늘어난 만큼만 센다 (지웠다 다시 쓰기는 0)', () => {
