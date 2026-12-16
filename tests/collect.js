@@ -131,6 +131,21 @@ test('habitsOf: 글자 · 맞힌 문제 · 밤 · 날은 고양이마다, 링크
   assert.strictEqual(C.habitsOf(s, 'cheese', { chars: 600, links: 9 }).focus, 0, '집중은 데려온 고양이만');
 });
 
+test('habitsOf: 노트에 쓴 링크도 데려온 고양이의 이은 카드(correct)로 센다', () => {
+  let s = C.seed({ correct: 2 });
+  delete s.cats.cheese.linked; // 옛 저장
+  s = C.addLinks(s, 3);
+  s = C.addLinks(s, 0);
+  assert.strictEqual(C.habitsOf(s, 'cheese', { chars: 0, links: 0 }).correct, 5);
+  s = C.adopt(s, 'puff', { raw: 0, chars: 0, now: 1 });
+  s = C.switchTo(s, 'puff', { raw: 0, chars: 0 });
+  s = C.addLinks(s, 4);
+  assert.strictEqual(C.habitsOf(s, 'puff', { chars: 0, links: 0 }).correct, 4);
+  assert.strictEqual(C.habitsOf(s, 'cheese', { chars: 0, links: 0 }).correct, 5, '쉬는 고양이는 안 는다');
+  // 두 기기 합치기: 다른 습관처럼 큰 쪽
+  assert.strictEqual(C.mergeCatHabits({ linked: 7 }, { linked: 9 }).linked, 9);
+});
+
 test('habitsOf · recordActivity: 옛 저장(dawns · focus 없음)도 0 에서 센다', () => {
   let s = C.seed({ correct: 0 });
   delete s.cats.cheese.dawns;

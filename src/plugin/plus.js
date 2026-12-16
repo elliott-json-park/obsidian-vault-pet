@@ -123,7 +123,7 @@ class Plus {
 
   // 이 카드(path)에 targetPath 카드로 가는 링크 한 줄을 쓴다 (설정의 제목 아래, 없으면 끝에). 이유가 없으면 잇지 않는다. 같은 연결은 한 번만 경험치.
   // 설정 connectBoth 면 상대 카드에도 이쪽으로 오는 줄을 쓴다 (이미 있으면 그대로)
-  // countCard = 이번에 이 카드에서 처음 이은 것: '이은 카드' +1 (카드당 한 번 — 링크를 많이 이을수록 진화하는 게 아니다)
+  // countCard = 이번에 이 카드에서 처음 이은 것: '이은 카드' +1. 여기서 쓴 링크 줄도 노트에 쓴 링크라 따로 더 센다 (collect.js recordWriting)
   // → null (못 이음) 또는 { xp, line 쓴 줄, back 상대에도 썼는지, connectionsLeft 다음 단계까지 남은 '이은 카드' 수 (조건에 없으면 null), nextStage 다음 단계 이름 }
   async connect(path, targetPath, reason, countCard = false) {
     if (!String(reason || '').trim()) return null;

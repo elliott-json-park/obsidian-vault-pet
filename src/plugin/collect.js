@@ -22,6 +22,7 @@ class Collector {
     this.plugin = plugin;
     this.minutes = 0;
     this.lastChars = null;
+    this.lastLinks = null;
     this.shown = null; // 펫 판에 보낸 길고양이 (at)
     const st = plugin.state;
     if (!st.get('herd')) {
@@ -53,7 +54,7 @@ class Collector {
     if (this.rawMemo && now - this.rawMemo.at < RAW_TTL) return this.rawMemo.v;
     const { usage, gamify } = this.host;
     const totals = usage.totals(this.since());
-    const v = { raw: xpOf(totals) + gamify.bonusXp(this.since()), chars: totals.c || 0 };
+    const v = { raw: xpOf(totals) + gamify.bonusXp(this.since()), chars: totals.c || 0, links: totals.l || 0 };
     this.rawMemo = { at: now, v };
     return v;
   }
@@ -130,8 +131,8 @@ class Collector {
     const next = s.cats[key];
     const look = this.lookOf(key);
     this.plugin.settings.set({ fur: look.fur, ears: look.ears, tail: look.tail, outfit: look.outfit, petName: String(look.name).slice(0, NAME_MAX) });
-    // 바꾸기 직전에 쓴 글이 새 고양이의 '쓴 날'로 잡히지 않게
-    this.lastChars = this.raw().chars;
+    // 바꾸기 직전에 쓴 글 · 링크가 새 고양이 몫으로 잡히지 않게
+    ({ chars: this.lastChars, links: this.lastLinks } = this.raw());
     // 처음 데려온 고양이는 레벨 기억이 없다 → 레벨업 축하 없이 조용히 맞춘다
     st.set({ lastLevel: next.lastLevel, lastStage: next.lastStage || 0 });
     this.host.syncAccessory();
@@ -196,9 +197,12 @@ class Collector {
   }
 
   recordWriting(today) {
-    const { chars } = this.raw();
+    const { chars, links } = this.raw();
     if (this.lastChars != null && chars > this.lastChars) this.set(C.recordActivity(this.herd(), today, new Date().getHours()));
+    // 노트에 새로 쓴 링크도 이은 카드로 (usage 가 붙여넣기 · 다시 쓰기는 이미 걸렀다). 켠 뒤 첫 분은 기준만 잡는다
+    if (this.lastLinks != null && links > this.lastLinks) this.set(C.addLinks(this.herd(), links - this.lastLinks));
     this.lastChars = chars;
+    this.lastLinks = links;
   }
 
   metrics(today) {
