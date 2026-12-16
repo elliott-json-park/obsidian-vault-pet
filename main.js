@@ -1,5 +1,5 @@
 /*
- * Vault Pet 2.12.0-plus.2 — Obsidian plugin (built 2026-12-10)
+ * Vault Pet 2.12.0-plus.2 — Obsidian plugin (built 2026-12-16)
  * 옵시디언에 글을 쓸수록 자라는 도트 고양이. 소스: src/ (node scripts/build.js 로 이 파일을 만든다)
  * 비공식 팬메이드. Anthropic 과 관련이 없습니다.
  */
@@ -1052,7 +1052,8 @@ const caught = (s) => Object.keys(s.cats);
 
 // 고양이 한 마리를 읽을 때 옛 저장에 없는 습관 칸은 빈 값으로 본다 (저장에는 쓰지 않는다).
 // 습관을 읽는 곳은 다 catOf 를 거치고, 습관 칸을 새로 만들면 여기 한 줄만 더하면 된다 (합치기 mergeCatHabits 도 이걸 본다)
-const HABIT_DEFAULTS = { correct: 0, focus: 0, peak: 0, days: [], nights: [], dawns: [] };
+// linked = 이 고양이를 데려온 동안 노트에 새로 쓴 링크 수 (이은 카드에 더해 센다)
+const HABIT_DEFAULTS = { correct: 0, linked: 0, focus: 0, peak: 0, days: [], nights: [], dawns: [] };
 const catOf = (s, key) => ({ ...HABIT_DEFAULTS, ...s.cats[key] });
 
 // raw 에 더하면 데려온 고양이의 경험치가 되는 값
@@ -1088,6 +1089,7 @@ function adopt(s, key, at) {
 const countHabit = (s, k) => setCat(s, s.active, { [k]: catOf(s, s.active)[k] + 1 });
 const addCorrect = (s) => countHabit(s, 'correct');
 const addFocus = (s) => countHabit(s, 'focus');
+const addLinks = (s, n) => (n > 0 ? setCat(s, s.active, { linked: catOf(s, s.active).linked + n }) : s);
 
 // 데려온 고양이가 이날 썼다 (hour 는 현지 시각). 밤(22~2시)이면 밤으로도, 아침(5~9시)이면 아침으로도 센다
 function recordActivity(s, day, hour) {
@@ -1102,7 +1104,7 @@ const notePeak = (s, stage) => (stage > peakOf(s) ? setCat(s, s.active, { peak: 
 
 function habitsOf(s, key, { chars, links }) {
   const c = catOf(s, key);
-  return { chars: Math.max(0, catChars(s, key, chars)), correct: c.correct, links, nights: c.nights.length, days: c.days.length, dawns: c.dawns.length, focus: c.focus };
+  return { chars: Math.max(0, catChars(s, key, chars)), correct: c.correct + c.linked, links, nights: c.nights.length, days: c.days.length, dawns: c.dawns.length, focus: c.focus };
 }
 
 // 두 기기에서 같은 고양이가 자랐다 (plugin/sync.js). 습관 칸마다: 센 것(숫자)은 큰 쪽, 날 목록은 합집합.
@@ -1177,7 +1179,7 @@ function tameChance({ correct, price, rarity }) {
 module.exports = {
   STRAY_MS,
   isNight, isDawn, has,
-  seed, caught, xpAdjust, catXp, catChars, switchTo, adopt, addCorrect, addFocus, recordActivity, habitsOf, catOf, mergeCatHabits, setCat, peakOf, notePeak,
+  seed, caught, xpAdjust, catXp, catChars, switchTo, adopt, addCorrect, addFocus, addLinks, recordActivity, habitsOf, catOf, mergeCatHabits, setCat, peakOf, notePeak,
   checkTriggers, rollDaily, ticketDue, pickBreed, startStray, strayHere, endStray, tameChance,
 };
 
@@ -5931,6 +5933,7 @@ class Collector {
     this.plugin = plugin;
     this.minutes = 0;
     this.lastChars = null;
+    this.lastLinks = null;
     this.shown = null; // 펫 판에 보낸 길고양이 (at)
     const st = plugin.state;
     if (!st.get('herd')) {
@@ -5962,7 +5965,7 @@ class Collector {
     if (this.rawMemo && now - this.rawMemo.at < RAW_TTL) return this.rawMemo.v;
     const { usage, gamify } = this.host;
     const totals = usage.totals(this.since());
-    const v = { raw: xpOf(totals) + gamify.bonusXp(this.since()), chars: totals.c || 0 };
+    const v = { raw: xpOf(totals) + gamify.bonusXp(this.since()), chars: totals.c || 0, links: totals.l || 0 };
     this.rawMemo = { at: now, v };
     return v;
   }
@@ -6039,8 +6042,8 @@ class Collector {
     const next = s.cats[key];
     const look = this.lookOf(key);
     this.plugin.settings.set({ fur: look.fur, ears: look.ears, tail: look.tail, outfit: look.outfit, petName: String(look.name).slice(0, NAME_MAX) });
-    // 바꾸기 직전에 쓴 글이 새 고양이의 '쓴 날'로 잡히지 않게
-    this.lastChars = this.raw().chars;
+    // 바꾸기 직전에 쓴 글 · 링크가 새 고양이 몫으로 잡히지 않게
+    ({ chars: this.lastChars, links: this.lastLinks } = this.raw());
     // 처음 데려온 고양이는 레벨 기억이 없다 → 레벨업 축하 없이 조용히 맞춘다
     st.set({ lastLevel: next.lastLevel, lastStage: next.lastStage || 0 });
     this.host.syncAccessory();
@@ -6105,9 +6108,12 @@ class Collector {
   }
 
   recordWriting(today) {
-    const { chars } = this.raw();
+    const { chars, links } = this.raw();
     if (this.lastChars != null && chars > this.lastChars) this.set(C.recordActivity(this.herd(), today, new Date().getHours()));
+    // 노트에 새로 쓴 링크도 이은 카드로 (usage 가 붙여넣기 · 다시 쓰기는 이미 걸렀다). 켠 뒤 첫 분은 기준만 잡는다
+    if (this.lastLinks != null && links > this.lastLinks) this.set(C.addLinks(this.herd(), links - this.lastLinks));
     this.lastChars = chars;
+    this.lastLinks = links;
   }
 
   metrics(today) {
@@ -11394,7 +11400,7 @@ class Plus {
 
   // 이 카드(path)에 targetPath 카드로 가는 링크 한 줄을 쓴다 (설정의 제목 아래, 없으면 끝에). 이유가 없으면 잇지 않는다. 같은 연결은 한 번만 경험치.
   // 설정 connectBoth 면 상대 카드에도 이쪽으로 오는 줄을 쓴다 (이미 있으면 그대로)
-  // countCard = 이번에 이 카드에서 처음 이은 것: '이은 카드' +1 (카드당 한 번 — 링크를 많이 이을수록 진화하는 게 아니다)
+  // countCard = 이번에 이 카드에서 처음 이은 것: '이은 카드' +1. 여기서 쓴 링크 줄도 노트에 쓴 링크라 따로 더 센다 (collect.js recordWriting)
   // → null (못 이음) 또는 { xp, line 쓴 줄, back 상대에도 썼는지, connectionsLeft 다음 단계까지 남은 '이은 카드' 수 (조건에 없으면 null), nextStage 다음 단계 이름 }
   async connect(path, targetPath, reason, countCard = false) {
     if (!String(reason || '').trim()) return null;

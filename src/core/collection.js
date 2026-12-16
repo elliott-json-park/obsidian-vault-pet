@@ -76,7 +76,8 @@ const caught = (s) => Object.keys(s.cats);
 
 // 고양이 한 마리를 읽을 때 옛 저장에 없는 습관 칸은 빈 값으로 본다 (저장에는 쓰지 않는다).
 // 습관을 읽는 곳은 다 catOf 를 거치고, 습관 칸을 새로 만들면 여기 한 줄만 더하면 된다 (합치기 mergeCatHabits 도 이걸 본다)
-const HABIT_DEFAULTS = { correct: 0, focus: 0, peak: 0, days: [], nights: [], dawns: [] };
+// linked = 이 고양이를 데려온 동안 노트에 새로 쓴 링크 수 (이은 카드에 더해 센다)
+const HABIT_DEFAULTS = { correct: 0, linked: 0, focus: 0, peak: 0, days: [], nights: [], dawns: [] };
 const catOf = (s, key) => ({ ...HABIT_DEFAULTS, ...s.cats[key] });
 
 // raw 에 더하면 데려온 고양이의 경험치가 되는 값
@@ -112,6 +113,7 @@ function adopt(s, key, at) {
 const countHabit = (s, k) => setCat(s, s.active, { [k]: catOf(s, s.active)[k] + 1 });
 const addCorrect = (s) => countHabit(s, 'correct');
 const addFocus = (s) => countHabit(s, 'focus');
+const addLinks = (s, n) => (n > 0 ? setCat(s, s.active, { linked: catOf(s, s.active).linked + n }) : s);
 
 // 데려온 고양이가 이날 썼다 (hour 는 현지 시각). 밤(22~2시)이면 밤으로도, 아침(5~9시)이면 아침으로도 센다
 function recordActivity(s, day, hour) {
@@ -126,7 +128,7 @@ const notePeak = (s, stage) => (stage > peakOf(s) ? setCat(s, s.active, { peak: 
 
 function habitsOf(s, key, { chars, links }) {
   const c = catOf(s, key);
-  return { chars: Math.max(0, catChars(s, key, chars)), correct: c.correct, links, nights: c.nights.length, days: c.days.length, dawns: c.dawns.length, focus: c.focus };
+  return { chars: Math.max(0, catChars(s, key, chars)), correct: c.correct + c.linked, links, nights: c.nights.length, days: c.days.length, dawns: c.dawns.length, focus: c.focus };
 }
 
 // 두 기기에서 같은 고양이가 자랐다 (plugin/sync.js). 습관 칸마다: 센 것(숫자)은 큰 쪽, 날 목록은 합집합.
@@ -201,6 +203,6 @@ function tameChance({ correct, price, rarity }) {
 module.exports = {
   STRAY_MS,
   isNight, isDawn, has,
-  seed, caught, xpAdjust, catXp, catChars, switchTo, adopt, addCorrect, addFocus, recordActivity, habitsOf, catOf, mergeCatHabits, setCat, peakOf, notePeak,
+  seed, caught, xpAdjust, catXp, catChars, switchTo, adopt, addCorrect, addFocus, addLinks, recordActivity, habitsOf, catOf, mergeCatHabits, setCat, peakOf, notePeak,
   checkTriggers, rollDaily, ticketDue, pickBreed, startStray, strayHere, endStray, tameChance,
 };
