@@ -5,8 +5,9 @@
 //  dawns 아침(5~9시)에 쓴 날 · focus 끝낸 집중 세션
 // 고양이마다 따로 센다 (links 만 볼트 전체). 사용자에게 몇 품종인지는 보여 주지 않는다
 // vary (2026-12-05) = 그 품종의 자연 변종: 옷장에서 고를 수 있는 털색 · 귀 (· 꼬리). 첫 것이 기본. 없으면 fur · ears 하나뿐, 꼬리는 둘 다
+// tail: ['long'] (2026-12-19) = 꼬리가 품종의 생김새인 것(물고기 · 잎 · 별 끝 · 깃털 …). 짧은 꼬리(bob)는 꼬리 그림의 끝 두 줄만 남겨서 그 꼬리를 뭉개 버린다
 
-const { TAIL_SHAPES } = require('./growth');
+const { TAIL_SHAPES, FURS } = require('./growth');
 
 const BREEDS = [
   // 처음 고양이. 진화 조건은 Plus 처음 판 그대로
@@ -21,7 +22,7 @@ const BREEDS = [
   // 경단: 동글동글 짧은 다리, 솜뭉치 꼬리. 글을 많이 쓰면 자란다
   {
     key: 'puff', rarity: 'common', fur: 'white', ears: 'round',
-    vary: { fur: ['white', 'cream', 'silver'], ears: ['round', 'small'] },
+    vary: { fur: ['white', 'cream', 'silver'], ears: ['round', 'small'], tail: ['long'] },
     stages: [
       { key: 'puff', need: { level: 1 } },
       { key: 'puff2', need: { level: 12, chars: 30_000 } },
@@ -68,10 +69,11 @@ const BREEDS = [
       { key: 'dash3', need: { level: 30, days: 30 } },
     ],
   },
-  // 별밤 (귀함): 몸에 별가루, 반짝이는 꼬리 끝. 쓰고 맞히면 자란다
+  // 별밤 (귀함): 몸에 별가루, 반짝이는 꼬리 끝. 쓰고 맞히면 자란다.
+  // 털색은 검정이 기본(별가루가 어두운 털 위에서 보인다). blue 는 물방울(tide: silver · blue · white)과 똑같아 보여서 뺐다. galaxy 는 반짝이는 효과 털이라 변종으로만 (2026-12-19)
   {
-    key: 'star', rarity: 'rare', fur: 'blue', ears: 'small',
-    vary: { fur: ['blue', 'galaxy', 'lilac'], ears: ['small', 'round'] },
+    key: 'star', rarity: 'rare', fur: 'black', ears: 'small',
+    vary: { fur: ['black', 'lilac', 'galaxy'], ears: ['small', 'round'], tail: ['long'] },
     stages: [
       { key: 'star', need: { level: 1 } },
       { key: 'star2', need: { level: 15, chars: 50_000, correct: 50 } },
@@ -81,7 +83,7 @@ const BREEDS = [
   // 두 꼬리 (귀함): 꼬리가 둘, 여우 귀, 도깨비불. 링크와 밤
   {
     key: 'twin', rarity: 'rare', fur: 'calico', ears: 'fox',
-    vary: { fur: ['calico', 'ginger', 'white'], ears: ['fox', 'pointy'] },
+    vary: { fur: ['calico', 'ginger', 'white'], ears: ['fox', 'pointy'], tail: ['long'] },
     stages: [
       { key: 'twin', need: { level: 1 } },
       { key: 'twin2', need: { level: 15, links: 20, nights: 10 } },
@@ -92,7 +94,7 @@ const BREEDS = [
   // 새싹: 머리에 떡잎, 잎 꼬리. 꾸준히 매일 쓰면 자란다
   {
     key: 'sprout', rarity: 'common', fur: 'mint', ears: 'round', meet: ['streak3', 'streak7', 'streak14', 'weekend'],
-    vary: { fur: ['mint', 'cream', 'white'], ears: ['round', 'small'] },
+    vary: { fur: ['mint', 'cream', 'white'], ears: ['round', 'small'], tail: ['long'] },
     stages: [
       { key: 'sprout', need: { level: 1 } },
       { key: 'sprout2', need: { level: 12, days: 10 } },
@@ -102,7 +104,7 @@ const BREEDS = [
   // 물방울: 이마 물방울, 물고기 꼬리. 긴 글을 많이 쓰면 자란다
   {
     key: 'tide', rarity: 'common', fur: 'silver', ears: 'small', meet: ['chars40k', 'chars60k', 'chars100k', 'bigNote'],
-    vary: { fur: ['silver', 'blue', 'white'], ears: ['small', 'round'] },
+    vary: { fur: ['silver', 'blue', 'white'], ears: ['small', 'round'], tail: ['long'] },
     stages: [
       { key: 'tide', need: { level: 1 } },
       { key: 'tide2', need: { level: 12, chars: 40_000 } },
@@ -112,7 +114,7 @@ const BREEDS = [
   // 톱니: 안테나와 볼트. 링크를 정리하고 복습을 맞히면 자란다
   {
     key: 'gear', rarity: 'common', fur: 'cream', ears: 'tnr', meet: ['tidy3', 'tidy8', 'tidy15', 'allClear'],
-    vary: { fur: ['cream', 'silver', 'gray'], ears: ['tnr', 'darktip'] },
+    vary: { fur: ['cream', 'silver', 'gray'], ears: ['tnr', 'darktip'], tail: ['long'] },
     stages: [
       { key: 'gear', need: { level: 1 } },
       { key: 'gear2', need: { level: 12, links: 12, correct: 25 } },
@@ -122,7 +124,7 @@ const BREEDS = [
   // 아기용 (귀함): 작은 뿔, 화살촉 꼬리. 오래 꾸준히 많이 써야 자란다
   {
     key: 'dragon', rarity: 'rare', fur: 'lilac', ears: 'intilt', meet: ['streak21', 'chars250k', 'correct120', 'links60', 'notes5'],
-    vary: { fur: ['lilac', 'blue', 'peach'], ears: ['intilt', 'pointy'] },
+    vary: { fur: ['lilac', 'blue', 'peach'], ears: ['intilt', 'pointy'], tail: ['long'] },
     stages: [
       { key: 'dragon', need: { level: 1 } },
       { key: 'dragon2', need: { level: 15, chars: 60_000, days: 14 } },
@@ -133,7 +135,7 @@ const BREEDS = [
   // 종달새: 이마의 작은 해, 깃털 꼬리. 아침에 쓰면 자란다 (올빼미의 반대)
   {
     key: 'lark', rarity: 'common', fur: 'peach', ears: 'whitetip', meet: ['dawn', 'streak3', 'notes3'],
-    vary: { fur: ['peach', 'cheese', 'cream'], ears: ['whitetip', 'perk'] },
+    vary: { fur: ['peach', 'cheese', 'cream'], ears: ['whitetip', 'perk'], tail: ['long'] },
     stages: [
       { key: 'lark', need: { level: 1 } },
       { key: 'lark2', need: { level: 12, dawns: 5 } },
@@ -143,7 +145,7 @@ const BREEDS = [
   // 모래시계 (귀함): 이마의 모래시계, 잘록한 허리, 추 꼬리. 집중 세션을 끝내고 글을 쓰면 자란다
   {
     key: 'hourglass', rarity: 'rare', fur: 'gold', ears: 'small', meet: ['focus3', 'focus10', 'allClear'],
-    vary: { fur: ['gold', 'ginger', 'cheese'], ears: ['small', 'fold'] },
+    vary: { fur: ['gold', 'ginger', 'cheese'], ears: ['small', 'fold'], tail: ['long'] },
     stages: [
       { key: 'hourglass', need: { level: 1 } },
       { key: 'hourglass2', need: { level: 15, focus: 8, chars: 40_000 } },
@@ -199,4 +201,14 @@ function rollLook(b, rand = Math.random) {
   return { fur: pick(v.fur), ears: pick(v.ears), tail: pick(v.tail) };
 }
 
-module.exports = { BREEDS, START_BREED, STAGE_MOTIONS, breedOf, breedOfStage, variantsOf, rollLook };
+// 저장된 생김새를 지금 변종 안으로 (변종을 좁혔을 때: 길고양이 때 받은 짧은 꼬리 · 뺀 털색). 별 털색(aurora 등)은 품종과 상관없이 둔다.
+// 처음 고양이는 제한이 없다. 바뀐 게 없으면 같은 객체를 돌려준다
+function clampLook(b, look) {
+  const v = variantsOf(b);
+  if (!v || !look) return look;
+  const starFur = FURS.some((f) => f.key === look.fur && f.stars);
+  const next = { ...look, fur: starFur || v.fur.includes(look.fur) ? look.fur : v.fur[0], ears: v.ears.includes(look.ears) ? look.ears : v.ears[0], tail: v.tail.includes(look.tail) ? look.tail : v.tail[0] };
+  return ['fur', 'ears', 'tail'].every((k) => next[k] === look[k]) ? look : next;
+}
+
+module.exports = { BREEDS, START_BREED, STAGE_MOTIONS, breedOf, breedOfStage, variantsOf, rollLook, clampLook };

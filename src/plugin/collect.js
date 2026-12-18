@@ -7,7 +7,7 @@
  *  - 길고양이는 동네 친구 자리(pet:friend)를 빌려 바탕화면에 온다. 누르면 길들이기 창 (plugin/tame-modal.js)
  */
 const C = require('../core/collection');
-const { breedOf, variantsOf } = require('../core/breeds');
+const { breedOf, variantsOf, clampLook } = require('../core/breeds');
 const { xpOf, levelOf } = require('../core/growth');
 const { dayNum } = require('../core/review');
 
@@ -30,6 +30,13 @@ class Collector {
       // 지금 고양이가 이미 진화했으면 그 단계가 바닥
       st.set({ herd: C.notePeak(C.seed({ correct: review.correct || 0 }, Date.now()), st.get('lastStage') || 0) });
     }
+    // 변종을 좁혔으면(2026-12-19: 조형 꼬리 품종은 긴 꼬리만 · 별밤은 blue 없음) 저장된 생김새를 그 안으로. 데려온 고양이 것은 설정에 있다
+    const herd = st.get('herd');
+    const fixed = C.clampLooks(herd);
+    if (fixed !== herd) st.set({ herd: fixed });
+    const now = this.lookNow();
+    const look = clampLook(breedOf(fixed.active), now);
+    if (look !== now) plugin.settings.set({ fur: look.fur, ears: look.ears, tail: look.tail });
   }
 
   get host() {

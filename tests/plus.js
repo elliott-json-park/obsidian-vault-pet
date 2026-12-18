@@ -184,6 +184,23 @@ test('reasonQuiz: 같은 제목이 두 폴더에 있으면 실제로 이어진 �
   assert.strictEqual(connect.reasonQuiz(box, nbY, Math.random, 1)[0].answer, 'y/背壓.md');
 });
 
+test('tameQuiz: 이유 문제는 절반(올림)까지, 나머지는 이웃 문제 — 이유 카드가 몇 장 안 돼도 매번 같은 카드만 나오지 않게. 이웃 문제가 없으면 이유로 채운다', () => {
+  const reasons = ['A', 'B', 'C'].map((t, i) => N(t, `- [[T${i}]]：r${i}`));
+  const targets = [0, 1, 2].map((i) => N('T' + i, 't'));
+  const pair = [N('P', '[[Q]]'), N('Q', 'q')];
+  const filler = ['F1', 'F2', 'F3'].map((t) => N(t, t));
+  const nb = connect.neighborsOf({ 'A.md': { 'T0.md': 1 }, 'B.md': { 'T1.md': 1 }, 'C.md': { 'T2.md': 1 }, 'P.md': { 'Q.md': 1 } });
+  for (let i = 0; i < 20; i++) {
+    const quiz = connect.tameQuiz([...reasons, ...targets, ...pair, ...filler], nb, Math.random, 3);
+    assert.strictEqual(quiz.length, 3);
+    assert.strictEqual(quiz.filter((q) => q.kind === 'reason').length, 2, '이유 문제는 둘까지');
+    assert.ok(['P.md', 'Q.md'].includes(quiz[2].path), '나머지 하나는 이웃 문제');
+    assert.strictEqual(new Set(quiz.map((q) => q.path)).size, 3);
+  }
+  const only = connect.tameQuiz([...reasons, ...targets, ...filler], nb, Math.random, 3);
+  assert.strictEqual(only.filter((q) => q.kind === 'reason').length, 3, '이웃 문제가 없으면 이유 문제로 채운다');
+});
+
 test('reasonsOf: 반각 콜론 · 별칭 · 제목 링크도 읽고, 이유가 빈 줄은 뺀다', () => {
   assert.deepStrictEqual(connect.reasonsOf('- [[背壓|bp]]: 原因\n- [[背壓#h]]：r2\n- [[空]]：  \n- [[無]]'), [
     { target: '背壓', reason: '原因' },

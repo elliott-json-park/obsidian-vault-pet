@@ -15,6 +15,24 @@ const test = (name, fn) => tests.push({ name, fn });
 
 /* ── 품종 ── */
 
+test('clampLook · clampLooks: 변종을 좁히면 저장된 생김새를 그 안으로 (조형 꼬리 품종은 긴 꼬리, 별밤은 blue 없음), 별 털색 · 처음 고양이는 그대로, 바뀐 게 없으면 같은 객체', () => {
+  const { clampLook } = require(path.join(src, 'core/breeds'));
+  const bob = { fur: 'blue', ears: 'small', tail: 'bob', name: 'x' };
+  assert.deepStrictEqual(clampLook(breedOf('tide'), bob), { ...bob, tail: 'long' });
+  assert.deepStrictEqual(clampLook(breedOf('star'), { fur: 'blue', ears: 'small', tail: 'long' }), { fur: 'black', ears: 'small', tail: 'long' });
+  const aurora = { fur: 'aurora', ears: 'round', tail: 'long' };
+  assert.strictEqual(clampLook(breedOf('star'), aurora), aurora, '별 털색은 품종과 상관없다');
+  assert.strictEqual(clampLook(breedOf('cheese'), bob), bob, '처음 고양이는 제한 없음');
+  const dango = { fur: 'choco', ears: 'fold', tail: 'bob' };
+  assert.strictEqual(clampLook(breedOf('dango'), dango), dango, '평범한 꼬리 품종은 짧은 꼬리 그대로');
+  let s = C.setCat(C.adopt(C.seed({}, 0), 'tide', { raw: 0, chars: 0, now: 1 }), 'tide', { look: bob });
+  s = { ...s, stray: { breed: 'star', at: 0, until: 1, look: { fur: 'blue', ears: 'round', tail: 'bob' } } };
+  const out = C.clampLooks(s);
+  assert.strictEqual(out.cats.tide.look.tail, 'long');
+  assert.deepStrictEqual(out.stray.look, { fur: 'black', ears: 'round', tail: 'long' });
+  assert.strictEqual(C.clampLooks(out), out, '바뀐 게 없으면 같은 상태');
+});
+
 test('breeds: 15 품종, 처음 고양이는 원래 진화 조건 그대로, 품종마다 단계 열쇠가 겹치지 않는다', () => {
   assert.strictEqual(BREEDS.length, 15);
   const cheese = breedOf('cheese');
@@ -328,7 +346,7 @@ function fakeCollector(herd) {
   const { Collector } = require(path.join(src, 'plugin/collect'));
   const data = { herd };
   const sent = [];
-  const plugin = { state: { get: (k) => data[k], set: (o) => Object.assign(data, o) }, host: { send: (ch, p) => sent.push([ch, p]) } };
+  const plugin = { state: { get: (k) => data[k], set: (o) => Object.assign(data, o) }, settings: { get: () => undefined, set: () => {} }, host: { send: (ch, p) => sent.push([ch, p]) } };
   return { col: new Collector(plugin), sent, data };
 }
 

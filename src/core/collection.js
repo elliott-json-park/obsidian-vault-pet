@@ -8,7 +8,7 @@
  *
  * 만남 조건 · 확률은 사용자에게 보여 주지 않는다 (새로움). 여기 숫자를 바꿔도 이미 생긴 표는 그대로다.
  */
-const { BREEDS, START_BREED, breedOf, rollLook } = require('./breeds');
+const { BREEDS, START_BREED, breedOf, rollLook, clampLook } = require('./breeds');
 
 // 이 조건을 처음 넘으면 만남 표가 하나 생긴다 (한 번씩만)
 const TRIGGERS = [
@@ -188,6 +188,21 @@ function startStray(s, breed, today, now, rand = Math.random) {
   return { ...s, tickets, seen: { ...s.seen, [breed]: s.seen[breed] || now }, stray: { breed, at: now, until: now + STRAY_MS, look: rollLook(breedOf(breed), rand) } };
 }
 
+// 변종을 좁힌 뒤 (2026-12-19): 모은 고양이 · 와 있는 길고양이의 생김새를 지금 변종 안으로 (breeds.js clampLook). 바뀐 게 없으면 같은 상태.
+// 데려온 고양이의 생김새는 설정에 있다 (plugin/collect.js 가 따로 맞춘다)
+function clampLooks(s) {
+  let out = s;
+  for (const [key, c] of Object.entries(s.cats)) {
+    const look = clampLook(breedOf(c.breed), c.look);
+    if (look !== c.look) out = setCat(out, key, { look });
+  }
+  if (s.stray) {
+    const look = clampLook(breedOf(s.stray.breed), s.stray.look);
+    if (look !== s.stray.look) out = { ...out, stray: { ...out.stray, look } };
+  }
+  return out;
+}
+
 const strayHere = (s, now) => !!s.stray && now < s.stray.until;
 const endStray = (s) => ({ ...s, stray: null });
 
@@ -204,5 +219,5 @@ module.exports = {
   STRAY_MS,
   isNight, isDawn, has,
   seed, caught, xpAdjust, catXp, catChars, switchTo, adopt, addCorrect, addFocus, addLinks, recordActivity, habitsOf, catOf, mergeCatHabits, setCat, peakOf, notePeak,
-  checkTriggers, rollDaily, ticketDue, pickBreed, startStray, strayHere, endStray, tameChance,
+  checkTriggers, rollDaily, ticketDue, pickBreed, startStray, strayHere, endStray, tameChance, clampLooks,
 };
