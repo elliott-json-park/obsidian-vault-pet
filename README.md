@@ -29,10 +29,10 @@ Open **Connect cards** from the command palette, the status bar menu or your cat
 ### Meet, tame and evolve cats
 
 - Now and then, your writing habits bring **a stranger cat** to visit. Click it to approach.
-- **Taming:** offer it food from the shop, then answer a few questions. Most show a reason you wrote while connecting cards and ask which card you linked for it. The more you get right, the likelier it stays.
+- **Taming:** offer it food from the shop, then answer a few questions. About half show a reason you wrote while connecting cards and ask which card you linked for it; the rest show a card and ask which card it's linked to, so a vault with only a few reasons doesn't repeat the same questions. The more you get right, the likelier it stays.
 - Tamed cats go into the **Cat catalog**. **Bring along** any of them at any time; each grows on its own.
 - **Evolution** needs a level plus the habits that breed likes. The Home shows what the next form needs, and each form is a whole new look.
-- **Every cat is its own breed.** The breed decides the body, markings and evolution; its coat, ears and tail come in a few natural variants. The wardrobe offers only that breed's variants, unlocked by that cat's own level (the starter cat keeps the full list, and star furs fit any breed). A stranger cat arrives in a random variant, and that's the look it keeps.
+- **Every cat is its own breed.** The breed decides the body, markings and evolution; its coat, ears and tail come in a few natural variants. The wardrobe offers only that breed's variants, unlocked by that cat's own level (the starter cat keeps the full list, and star furs fit any breed). A stranger cat arrives in a random variant, and that's the look it keeps. Breeds whose tail is part of the look (the Droplet cat's fish tail, the Sprout cat's leaf, the Stardust cat's star tip) always come with a long tail.
 
 ### Also in Plus
 
