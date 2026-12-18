@@ -1,5 +1,5 @@
 /*
- * Vault Pet 2.12.0-plus.2 — Obsidian plugin (built 2026-12-16)
+ * Vault Pet 2.12.0-plus.2 — Obsidian plugin (built 2026-12-18)
  * 옵시디언에 글을 쓸수록 자라는 도트 고양이. 소스: src/ (node scripts/build.js 로 이 파일을 만든다)
  * 비공식 팬메이드. Anthropic 과 관련이 없습니다.
  */
@@ -775,8 +775,9 @@ __defs["core/breeds"] = function (module, exports, require) {
 //  dawns 아침(5~9시)에 쓴 날 · focus 끝낸 집중 세션
 // 고양이마다 따로 센다 (links 만 볼트 전체). 사용자에게 몇 품종인지는 보여 주지 않는다
 // vary (2026-12-05) = 그 품종의 자연 변종: 옷장에서 고를 수 있는 털색 · 귀 (· 꼬리). 첫 것이 기본. 없으면 fur · ears 하나뿐, 꼬리는 둘 다
+// tail: ['long'] (2026-12-19) = 꼬리가 품종의 생김새인 것(물고기 · 잎 · 별 끝 · 깃털 …). 짧은 꼬리(bob)는 꼬리 그림의 끝 두 줄만 남겨서 그 꼬리를 뭉개 버린다
 
-const { TAIL_SHAPES } = require('./growth');
+const { TAIL_SHAPES, FURS } = require('./growth');
 
 const BREEDS = [
   // 처음 고양이. 진화 조건은 Plus 처음 판 그대로
@@ -791,7 +792,7 @@ const BREEDS = [
   // 경단: 동글동글 짧은 다리, 솜뭉치 꼬리. 글을 많이 쓰면 자란다
   {
     key: 'puff', rarity: 'common', fur: 'white', ears: 'round',
-    vary: { fur: ['white', 'cream', 'silver'], ears: ['round', 'small'] },
+    vary: { fur: ['white', 'cream', 'silver'], ears: ['round', 'small'], tail: ['long'] },
     stages: [
       { key: 'puff', need: { level: 1 } },
       { key: 'puff2', need: { level: 12, chars: 30_000 } },
@@ -838,10 +839,11 @@ const BREEDS = [
       { key: 'dash3', need: { level: 30, days: 30 } },
     ],
   },
-  // 별밤 (귀함): 몸에 별가루, 반짝이는 꼬리 끝. 쓰고 맞히면 자란다
+  // 별밤 (귀함): 몸에 별가루, 반짝이는 꼬리 끝. 쓰고 맞히면 자란다.
+  // 털색은 검정이 기본(별가루가 어두운 털 위에서 보인다). blue 는 물방울(tide: silver · blue · white)과 똑같아 보여서 뺐다. galaxy 는 반짝이는 효과 털이라 변종으로만 (2026-12-19)
   {
-    key: 'star', rarity: 'rare', fur: 'blue', ears: 'small',
-    vary: { fur: ['blue', 'galaxy', 'lilac'], ears: ['small', 'round'] },
+    key: 'star', rarity: 'rare', fur: 'black', ears: 'small',
+    vary: { fur: ['black', 'lilac', 'galaxy'], ears: ['small', 'round'], tail: ['long'] },
     stages: [
       { key: 'star', need: { level: 1 } },
       { key: 'star2', need: { level: 15, chars: 50_000, correct: 50 } },
@@ -851,7 +853,7 @@ const BREEDS = [
   // 두 꼬리 (귀함): 꼬리가 둘, 여우 귀, 도깨비불. 링크와 밤
   {
     key: 'twin', rarity: 'rare', fur: 'calico', ears: 'fox',
-    vary: { fur: ['calico', 'ginger', 'white'], ears: ['fox', 'pointy'] },
+    vary: { fur: ['calico', 'ginger', 'white'], ears: ['fox', 'pointy'], tail: ['long'] },
     stages: [
       { key: 'twin', need: { level: 1 } },
       { key: 'twin2', need: { level: 15, links: 20, nights: 10 } },
@@ -862,7 +864,7 @@ const BREEDS = [
   // 새싹: 머리에 떡잎, 잎 꼬리. 꾸준히 매일 쓰면 자란다
   {
     key: 'sprout', rarity: 'common', fur: 'mint', ears: 'round', meet: ['streak3', 'streak7', 'streak14', 'weekend'],
-    vary: { fur: ['mint', 'cream', 'white'], ears: ['round', 'small'] },
+    vary: { fur: ['mint', 'cream', 'white'], ears: ['round', 'small'], tail: ['long'] },
     stages: [
       { key: 'sprout', need: { level: 1 } },
       { key: 'sprout2', need: { level: 12, days: 10 } },
@@ -872,7 +874,7 @@ const BREEDS = [
   // 물방울: 이마 물방울, 물고기 꼬리. 긴 글을 많이 쓰면 자란다
   {
     key: 'tide', rarity: 'common', fur: 'silver', ears: 'small', meet: ['chars40k', 'chars60k', 'chars100k', 'bigNote'],
-    vary: { fur: ['silver', 'blue', 'white'], ears: ['small', 'round'] },
+    vary: { fur: ['silver', 'blue', 'white'], ears: ['small', 'round'], tail: ['long'] },
     stages: [
       { key: 'tide', need: { level: 1 } },
       { key: 'tide2', need: { level: 12, chars: 40_000 } },
@@ -882,7 +884,7 @@ const BREEDS = [
   // 톱니: 안테나와 볼트. 링크를 정리하고 복습을 맞히면 자란다
   {
     key: 'gear', rarity: 'common', fur: 'cream', ears: 'tnr', meet: ['tidy3', 'tidy8', 'tidy15', 'allClear'],
-    vary: { fur: ['cream', 'silver', 'gray'], ears: ['tnr', 'darktip'] },
+    vary: { fur: ['cream', 'silver', 'gray'], ears: ['tnr', 'darktip'], tail: ['long'] },
     stages: [
       { key: 'gear', need: { level: 1 } },
       { key: 'gear2', need: { level: 12, links: 12, correct: 25 } },
@@ -892,7 +894,7 @@ const BREEDS = [
   // 아기용 (귀함): 작은 뿔, 화살촉 꼬리. 오래 꾸준히 많이 써야 자란다
   {
     key: 'dragon', rarity: 'rare', fur: 'lilac', ears: 'intilt', meet: ['streak21', 'chars250k', 'correct120', 'links60', 'notes5'],
-    vary: { fur: ['lilac', 'blue', 'peach'], ears: ['intilt', 'pointy'] },
+    vary: { fur: ['lilac', 'blue', 'peach'], ears: ['intilt', 'pointy'], tail: ['long'] },
     stages: [
       { key: 'dragon', need: { level: 1 } },
       { key: 'dragon2', need: { level: 15, chars: 60_000, days: 14 } },
@@ -903,7 +905,7 @@ const BREEDS = [
   // 종달새: 이마의 작은 해, 깃털 꼬리. 아침에 쓰면 자란다 (올빼미의 반대)
   {
     key: 'lark', rarity: 'common', fur: 'peach', ears: 'whitetip', meet: ['dawn', 'streak3', 'notes3'],
-    vary: { fur: ['peach', 'cheese', 'cream'], ears: ['whitetip', 'perk'] },
+    vary: { fur: ['peach', 'cheese', 'cream'], ears: ['whitetip', 'perk'], tail: ['long'] },
     stages: [
       { key: 'lark', need: { level: 1 } },
       { key: 'lark2', need: { level: 12, dawns: 5 } },
@@ -913,7 +915,7 @@ const BREEDS = [
   // 모래시계 (귀함): 이마의 모래시계, 잘록한 허리, 추 꼬리. 집중 세션을 끝내고 글을 쓰면 자란다
   {
     key: 'hourglass', rarity: 'rare', fur: 'gold', ears: 'small', meet: ['focus3', 'focus10', 'allClear'],
-    vary: { fur: ['gold', 'ginger', 'cheese'], ears: ['small', 'fold'] },
+    vary: { fur: ['gold', 'ginger', 'cheese'], ears: ['small', 'fold'], tail: ['long'] },
     stages: [
       { key: 'hourglass', need: { level: 1 } },
       { key: 'hourglass2', need: { level: 15, focus: 8, chars: 40_000 } },
@@ -969,7 +971,17 @@ function rollLook(b, rand = Math.random) {
   return { fur: pick(v.fur), ears: pick(v.ears), tail: pick(v.tail) };
 }
 
-module.exports = { BREEDS, START_BREED, STAGE_MOTIONS, breedOf, breedOfStage, variantsOf, rollLook };
+// 저장된 생김새를 지금 변종 안으로 (변종을 좁혔을 때: 길고양이 때 받은 짧은 꼬리 · 뺀 털색). 별 털색(aurora 등)은 품종과 상관없이 둔다.
+// 처음 고양이는 제한이 없다. 바뀐 게 없으면 같은 객체를 돌려준다
+function clampLook(b, look) {
+  const v = variantsOf(b);
+  if (!v || !look) return look;
+  const starFur = FURS.some((f) => f.key === look.fur && f.stars);
+  const next = { ...look, fur: starFur || v.fur.includes(look.fur) ? look.fur : v.fur[0], ears: v.ears.includes(look.ears) ? look.ears : v.ears[0], tail: v.tail.includes(look.tail) ? look.tail : v.tail[0] };
+  return ['fur', 'ears', 'tail'].every((k) => next[k] === look[k]) ? look : next;
+}
+
+module.exports = { BREEDS, START_BREED, STAGE_MOTIONS, breedOf, breedOfStage, variantsOf, rollLook, clampLook };
 
 };
 
@@ -984,7 +996,7 @@ __defs["core/collection"] = function (module, exports, require) {
  *
  * 만남 조건 · 확률은 사용자에게 보여 주지 않는다 (새로움). 여기 숫자를 바꿔도 이미 생긴 표는 그대로다.
  */
-const { BREEDS, START_BREED, breedOf, rollLook } = require('./breeds');
+const { BREEDS, START_BREED, breedOf, rollLook, clampLook } = require('./breeds');
 
 // 이 조건을 처음 넘으면 만남 표가 하나 생긴다 (한 번씩만)
 const TRIGGERS = [
@@ -1164,6 +1176,21 @@ function startStray(s, breed, today, now, rand = Math.random) {
   return { ...s, tickets, seen: { ...s.seen, [breed]: s.seen[breed] || now }, stray: { breed, at: now, until: now + STRAY_MS, look: rollLook(breedOf(breed), rand) } };
 }
 
+// 변종을 좁힌 뒤 (2026-12-19): 모은 고양이 · 와 있는 길고양이의 생김새를 지금 변종 안으로 (breeds.js clampLook). 바뀐 게 없으면 같은 상태.
+// 데려온 고양이의 생김새는 설정에 있다 (plugin/collect.js 가 따로 맞춘다)
+function clampLooks(s) {
+  let out = s;
+  for (const [key, c] of Object.entries(s.cats)) {
+    const look = clampLook(breedOf(c.breed), c.look);
+    if (look !== c.look) out = setCat(out, key, { look });
+  }
+  if (s.stray) {
+    const look = clampLook(breedOf(s.stray.breed), s.stray.look);
+    if (look !== s.stray.look) out = { ...out, stray: { ...out.stray, look } };
+  }
+  return out;
+}
+
 const strayHere = (s, now) => !!s.stray && now < s.stray.until;
 const endStray = (s) => ({ ...s, stray: null });
 
@@ -1180,7 +1207,7 @@ module.exports = {
   STRAY_MS,
   isNight, isDawn, has,
   seed, caught, xpAdjust, catXp, catChars, switchTo, adopt, addCorrect, addFocus, addLinks, recordActivity, habitsOf, catOf, mergeCatHabits, setCat, peakOf, notePeak,
-  checkTriggers, rollDaily, ticketDue, pickBreed, startStray, strayHere, endStray, tameChance,
+  checkTriggers, rollDaily, ticketDue, pickBreed, startStray, strayHere, endStray, tameChance, clampLooks,
 };
 
 };
@@ -1191,6 +1218,7 @@ __defs["core/connect"] = function (module, exports, require) {
 //  - candidates: 이 카드와 이을 만한 카드 (서로 언급 · 같은 태그 · 같은 이웃이 많은 순 + 우연히 뽑은 한 장) · searchCards: 제목으로 찾기
 //  - reasonQuiz: 길들이기 문제. 내가 적은 이유를 보고 그 이유로 이은 카드를 고른다
 //  - neighborQuiz: 이유 문제가 모자랄 때. 이 카드와 정말 이어진 카드를 보기 넷 중에 고른다 (정답은 볼트의 실제 링크)
+//  - tameQuiz: 길들이기 창에 내는 n 문제. 이유 문제는 절반(올림)까지, 나머지는 이웃 문제 (이유 카드가 몇 장 안 되는 볼트에서 매번 같은 카드만 나오지 않게)
 //  - appendLink: '- [[대상]]：이유' 한 줄을 노트 끝이나 정한 제목 아래에. 사용자가 버튼을 눌렀을 때만 쓴다 (plugin/plus.js)
 const { namesOf, firstParagraph } = require('./review');
 const { aliasOk } = require('./tidy');
@@ -1311,6 +1339,16 @@ function neighborQuiz(notes, nb, rand = Math.random, n = 3, size = 4) {
   return out;
 }
 
+// 길들이기 문제 n 개: 내가 적은 이유로 절반(올림), 나머지는 이웃 문제로. 한쪽이 모자라면 다른 쪽으로 채운다.
+// 이유 문제만 먼저 다 채우면 이유를 적은 카드가 다섯 장뿐인 볼트에서는 늘 그 카드만 나온다 (2026-12-19)
+function tameQuiz(notes, nb, rand = Math.random, n = 3) {
+  const mine = reasonQuiz(notes, nb, rand, n);
+  const used = new Set(mine.map((q) => q.path));
+  const near = neighborQuiz(notes.filter((x) => !used.has(x.path)), nb, rand, n);
+  const top = Math.min(mine.length, Math.max(Math.ceil(n / 2), n - near.length));
+  return [...mine.slice(0, top), ...near.slice(0, n - top)];
+}
+
 // 링크 한 줄: '- [[대상]]：이유' (이유의 줄바꿈 · 겹친 공백은 한 칸으로)
 function linkLine(target, reason = '') {
   const why = String(reason).replace(/\s+/g, ' ').trim();
@@ -1358,7 +1396,7 @@ function freePath(folder, title, taken) {
   return at(n === 1 ? title : `${title} ${n}`);
 }
 
-module.exports = { excerptOf, neighborsOf, candidates, searchCards, neighborQuiz, reasonsOf, reasonQuiz, linkLine, appendLink, newCard, freePath };
+module.exports = { excerptOf, neighborsOf, candidates, searchCards, neighborQuiz, tameQuiz, reasonsOf, reasonQuiz, linkLine, appendLink, newCard, freePath };
 
 };
 
@@ -5918,7 +5956,7 @@ __defs["plugin/collect"] = function (module, exports, require) {
  *  - 길고양이는 동네 친구 자리(pet:friend)를 빌려 바탕화면에 온다. 누르면 길들이기 창 (plugin/tame-modal.js)
  */
 const C = require('../core/collection');
-const { breedOf, variantsOf } = require('../core/breeds');
+const { breedOf, variantsOf, clampLook } = require('../core/breeds');
 const { xpOf, levelOf } = require('../core/growth');
 const { dayNum } = require('../core/review');
 
@@ -5941,6 +5979,13 @@ class Collector {
       // 지금 고양이가 이미 진화했으면 그 단계가 바닥
       st.set({ herd: C.notePeak(C.seed({ correct: review.correct || 0 }, Date.now()), st.get('lastStage') || 0) });
     }
+    // 변종을 좁혔으면(2026-12-19: 조형 꼬리 품종은 긴 꼬리만 · 별밤은 blue 없음) 저장된 생김새를 그 안으로. 데려온 고양이 것은 설정에 있다
+    const herd = st.get('herd');
+    const fixed = C.clampLooks(herd);
+    if (fixed !== herd) st.set({ herd: fixed });
+    const now = this.lookNow();
+    const look = clampLook(breedOf(fixed.active), now);
+    if (look !== now) plugin.settings.set({ fur: look.fur, ears: look.ears, tail: look.tail });
   }
 
   get host() {
@@ -11284,7 +11329,7 @@ __defs["plugin/plus"] = function (module, exports, require) {
 const obsidian = require('obsidian');
 const { TFile } = obsidian;
 const { schedule, postpone, syncDeck, renameInDeck, dueToday, dayNum, DAILY_CAP, REVIEW_XP } = require('../core/review');
-const { excerptOf, neighborsOf, candidates, searchCards, neighborQuiz, reasonQuiz, linkLine, appendLink, newCard, freePath } = require('../core/connect');
+const { excerptOf, neighborsOf, candidates, searchCards, tameQuiz, linkLine, appendLink, newCard, freePath } = require('../core/connect');
 const { findMentions, applyLink } = require('../core/tidy');
 const { loadSafe } = require('./safedata');
 
@@ -11490,13 +11535,9 @@ class Plus {
     this.setReview({ muted: { ...(r.muted || {}), [key]: Date.now() }, due: Math.max(0, r.due - 1) });
   }
 
-  // 길들이기 문제 n 개: 내가 적은 이유로 먼저, 모자라면 이웃 문제로 (상자 · 오늘 할당량과 상관없이)
+  // 길들이기 문제 n 개 (상자 · 오늘 할당량과 상관없이): 섞는 규칙은 core/connect.js tameQuiz
   async tameCards(n) {
-    const notes = await this.notes();
-    const nb = this.graph();
-    const mine = reasonQuiz(notes, nb, Math.random, n);
-    const used = new Set(mine.map((q) => q.path));
-    return [...mine, ...neighborQuiz(notes.filter((x) => !used.has(x.path)), nb, Math.random, n - mine.length)];
+    return tameQuiz(await this.notes(), this.graph(), Math.random, n);
   }
 
   // 길들이기 문제를 풀었다: 맞히면 경험치와 '이은 카드' 수
@@ -49990,10 +50031,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     },
   );
 
-  /* ── 별밤 (귀함): 별가루 → 은하(몸을 두른 고리 · 이마 별) → 천사(날개 · 고리 · 별) ── */
-  const starTail = { x: 13, y: 1, rows: ['OOO.', 'OLLO', '..OBO', '..OBO', '.OBBO', 'OBBO', 'OBBO', '.OO.'] };
+  /* ── 별밤 (귀함): 날씬한 허리 · 긴 다리 · 별 모양 끝의 가는 꼬리 · 이마 별 · 별가루 → 은하(몸을 두른 고리) → 천사(날개 · 고리) ──
+   * 1단계도 물방울(둥근 배 · 물고기 꼬리)과 한눈에 다르게 (2026-12-19). 꼬리는 엉덩이 위쪽에서 나와 별 끝이 귀 옆까지 올라간다 */
+  const starTail = { x: 13, y: 0, rows: ['..O..', '.OLO.', 'OLLLO', '.OLO.', '..OBO', '..OBO', '.OBO.', 'OO...'] };
   const star1 = body(
-    ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBBBBBBBBBO..', '...OBBBBBBBO...', '...OBBBBBBBO...', '...OBOOOOOBO...', '....O.....O....'],
+    ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '...OBBBBBBBO...', '....OBBBBBO....', '....OBOOOBO....', '....OBO.OBO....', '.....OO.OO.....'],
     starTail,
   );
   const dust = (n) =>
@@ -50010,7 +50052,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     this.px(a.hx + 4, a.top - 3, c, false);
     this.rect(a.hx - 3, a.top - 2, 7, 1, c);
   }
-  const starBase = grow(star1, null, dust(4));
+  const starBase = grow(star1, null, marks(dust(4), foreStar)); // foreStar 는 아래 function 선언 (끌어올려진다)
   const STAR_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBBBBBBBBBO..', '...OBBBBBBBO...', '..OBBBLLLBBBO..'];
   // 몸을 두른 행성 고리: 뒤쪽 반은 back, 앞쪽 반은 mark 에서
   const ring = (front) => awake(function (g, a, t) {

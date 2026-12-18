@@ -476,10 +476,11 @@
     },
   );
 
-  /* ── 별밤 (귀함): 별가루 → 은하(몸을 두른 고리 · 이마 별) → 천사(날개 · 고리 · 별) ── */
-  const starTail = { x: 13, y: 1, rows: ['OOO.', 'OLLO', '..OBO', '..OBO', '.OBBO', 'OBBO', 'OBBO', '.OO.'] };
+  /* ── 별밤 (귀함): 날씬한 허리 · 긴 다리 · 별 모양 끝의 가는 꼬리 · 이마 별 · 별가루 → 은하(몸을 두른 고리) → 천사(날개 · 고리) ──
+   * 1단계도 물방울(둥근 배 · 물고기 꼬리)과 한눈에 다르게 (2026-12-19). 꼬리는 엉덩이 위쪽에서 나와 별 끝이 귀 옆까지 올라간다 */
+  const starTail = { x: 13, y: 0, rows: ['..O..', '.OLO.', 'OLLLO', '.OLO.', '..OBO', '..OBO', '.OBO.', 'OO...'] };
   const star1 = body(
-    ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBBBBBBBBBO..', '...OBBBBBBBO...', '...OBBBBBBBO...', '...OBOOOOOBO...', '....O.....O....'],
+    ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '...OBBBBBBBO...', '....OBBBBBO....', '....OBOOOBO....', '....OBO.OBO....', '.....OO.OO.....'],
     starTail,
   );
   const dust = (n) =>
@@ -496,7 +497,7 @@
     this.px(a.hx + 4, a.top - 3, c, false);
     this.rect(a.hx - 3, a.top - 2, 7, 1, c);
   }
-  const starBase = grow(star1, null, dust(4));
+  const starBase = grow(star1, null, marks(dust(4), foreStar)); // foreStar 는 아래 function 선언 (끌어올려진다)
   const STAR_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBBBBBBBBBO..', '...OBBBBBBBO...', '..OBBBLLLBBBO..'];
   // 몸을 두른 행성 고리: 뒤쪽 반은 back, 앞쪽 반은 mark 에서
   const ring = (front) => awake(function (g, a, t) {
