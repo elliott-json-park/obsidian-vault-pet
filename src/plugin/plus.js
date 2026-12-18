@@ -7,7 +7,7 @@
 const obsidian = require('obsidian');
 const { TFile } = obsidian;
 const { schedule, postpone, syncDeck, renameInDeck, dueToday, dayNum, DAILY_CAP, REVIEW_XP } = require('../core/review');
-const { excerptOf, neighborsOf, candidates, searchCards, neighborQuiz, reasonQuiz, linkLine, appendLink, newCard, freePath } = require('../core/connect');
+const { excerptOf, neighborsOf, candidates, searchCards, tameQuiz, linkLine, appendLink, newCard, freePath } = require('../core/connect');
 const { findMentions, applyLink } = require('../core/tidy');
 const { loadSafe } = require('./safedata');
 
@@ -213,13 +213,9 @@ class Plus {
     this.setReview({ muted: { ...(r.muted || {}), [key]: Date.now() }, due: Math.max(0, r.due - 1) });
   }
 
-  // 길들이기 문제 n 개: 내가 적은 이유로 먼저, 모자라면 이웃 문제로 (상자 · 오늘 할당량과 상관없이)
+  // 길들이기 문제 n 개 (상자 · 오늘 할당량과 상관없이): 섞는 규칙은 core/connect.js tameQuiz
   async tameCards(n) {
-    const notes = await this.notes();
-    const nb = this.graph();
-    const mine = reasonQuiz(notes, nb, Math.random, n);
-    const used = new Set(mine.map((q) => q.path));
-    return [...mine, ...neighborQuiz(notes.filter((x) => !used.has(x.path)), nb, Math.random, n - mine.length)];
+    return tameQuiz(await this.notes(), this.graph(), Math.random, n);
   }
 
   // 길들이기 문제를 풀었다: 맞히면 경험치와 '이은 카드' 수

@@ -3,6 +3,7 @@
 //  - candidates: 이 카드와 이을 만한 카드 (서로 언급 · 같은 태그 · 같은 이웃이 많은 순 + 우연히 뽑은 한 장) · searchCards: 제목으로 찾기
 //  - reasonQuiz: 길들이기 문제. 내가 적은 이유를 보고 그 이유로 이은 카드를 고른다
 //  - neighborQuiz: 이유 문제가 모자랄 때. 이 카드와 정말 이어진 카드를 보기 넷 중에 고른다 (정답은 볼트의 실제 링크)
+//  - tameQuiz: 길들이기 창에 내는 n 문제. 이유 문제는 절반(올림)까지, 나머지는 이웃 문제 (이유 카드가 몇 장 안 되는 볼트에서 매번 같은 카드만 나오지 않게)
 //  - appendLink: '- [[대상]]：이유' 한 줄을 노트 끝이나 정한 제목 아래에. 사용자가 버튼을 눌렀을 때만 쓴다 (plugin/plus.js)
 const { namesOf, firstParagraph } = require('./review');
 const { aliasOk } = require('./tidy');
@@ -123,6 +124,16 @@ function neighborQuiz(notes, nb, rand = Math.random, n = 3, size = 4) {
   return out;
 }
 
+// 길들이기 문제 n 개: 내가 적은 이유로 절반(올림), 나머지는 이웃 문제로. 한쪽이 모자라면 다른 쪽으로 채운다.
+// 이유 문제만 먼저 다 채우면 이유를 적은 카드가 다섯 장뿐인 볼트에서는 늘 그 카드만 나온다 (2026-12-19)
+function tameQuiz(notes, nb, rand = Math.random, n = 3) {
+  const mine = reasonQuiz(notes, nb, rand, n);
+  const used = new Set(mine.map((q) => q.path));
+  const near = neighborQuiz(notes.filter((x) => !used.has(x.path)), nb, rand, n);
+  const top = Math.min(mine.length, Math.max(Math.ceil(n / 2), n - near.length));
+  return [...mine.slice(0, top), ...near.slice(0, n - top)];
+}
+
 // 링크 한 줄: '- [[대상]]：이유' (이유의 줄바꿈 · 겹친 공백은 한 칸으로)
 function linkLine(target, reason = '') {
   const why = String(reason).replace(/\s+/g, ' ').trim();
@@ -170,4 +181,4 @@ function freePath(folder, title, taken) {
   return at(n === 1 ? title : `${title} ${n}`);
 }
 
-module.exports = { excerptOf, neighborsOf, candidates, searchCards, neighborQuiz, reasonsOf, reasonQuiz, linkLine, appendLink, newCard, freePath };
+module.exports = { excerptOf, neighborsOf, candidates, searchCards, neighborQuiz, tameQuiz, reasonsOf, reasonQuiz, linkLine, appendLink, newCard, freePath };
