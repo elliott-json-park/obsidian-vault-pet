@@ -73,7 +73,8 @@ A sentence in the imperative that says what the change does for the user:
 ## Releases
 
 Maintainer only. Bump `manifest.json` and `versions.json`, rebuild, commit,
-then `git tag <version> && git push origin <version>`. The workflow in
+then `git tag <version> && git push origin <version>`. Plus releases are
+tagged `<upstream version>-plus.N` (for example `2.12.0-plus.3`). The workflow in
 `.github/workflows/release.yml` checks that the tag matches `manifest.json`,
 attaches `main.js`, `manifest.json` and `styles.css`, and mints a provenance
 attestation so anyone can verify with `gh attestation verify` that the assets
