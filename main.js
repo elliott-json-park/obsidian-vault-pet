@@ -1,5 +1,5 @@
 /*
- * Vault Pet 2.12.0-plus.4 — Obsidian plugin (built 2026-12-22)
+ * Vault Pet 2.12.0-plus.5 — Obsidian plugin (built 2026-12-22)
  * 옵시디언에 글을 쓸수록 자라는 도트 고양이. 소스: src/ (node scripts/build.js 로 이 파일을 만든다)
  * 비공식 팬메이드. Anthropic 과 관련이 없습니다.
  */
@@ -25814,6 +25814,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   if (!I) return;
   I.NEWS = [
     // [Plus] 포크 릴리스는 '<상류>-plus.N' 으로 넣는다. 글은 i18n-plus.js 에
+    { v: '2.12.0-plus.5', rows: [['fur1222', 'sparkle', 'cats']] },
     { v: '2.12.0-plus.4', rows: [['forms1222', 'sparkle', 'cats'], ['mochi1222', 'paw', 'cats']] },
     { v: '2.12.0-plus.3', rows: [['star1219', 'sparkle', 'cats'], ['tame1219', 'paw', 'cats']] },
     { v: '2.12.0-plus.2', rows: [['connect1210', 'link', 'review']] },
@@ -26062,6 +26063,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': '카드 잇기 판', 'wn.connect1210.d': '카드 잇기가 오른쪽 사이드바 판이 됐어요. 제목을 누르면 편집기에서 열리고 올리면 미리보기가 떠요. 제목으로 찾아 잇고, 다음에 · 카드 아님으로 넘기고, 설정한 제목 아래 양쪽 카드에 써요',
       'wn.star1219.t': '별밤 고양이의 새 모습', 'wn.star1219.d': '별밤 고양이가 1단계부터 날씬한 허리 · 긴 다리 · 별 끝 꼬리 · 이마 별로 물방울 고양이와 한눈에 달라요. 털색은 검정이 기본이고, 꼬리가 생김새인 품종은 긴 꼬리로만 와요. 이미 모은 고양이도 맞춰져요',
       'wn.tame1219.t': '길들이기 문제가 섞여요', 'wn.tame1219.d': '길들이기 문제는 이유를 적은 카드로 절반까지만, 나머지는 이웃 카드로 내요. 이유를 적은 카드가 몇 장 없어도 매번 같은 문제만 나오지 않아요',
+      'wn.fur1222.t': '책벌레와 치즈 고양이는 진화하면 털이 달라져요', 'wn.fur1222.d': '2단계가 이제 1단계에 애니메이션만 얹은 모습이 아니에요. 책벌레는 볼에 책장 같은 갈기, 가슴에 글줄 무늬, 두루마리 꼬리가 생기고, 치즈 고양이는 머리가 넓어지고 줄무늬와 굵은 고리 꼬리가 생겨요. 3단계는 그대로 이어져요: 갈기가 어깨까지 내려오고 두루마리가 풀리며, 볼과 가슴 털이 하얗게 세고 고리 꼬리가 머리 위로 솟아요',
       'wn.forms1222.t': '진화 모습 아홉 가지를 다시 그렸어요', 'wn.forms1222.d': '책벌레 2 · 3단계, 치즈 2 · 3단계, 경단 · 모래시계 · 새싹 · 종달새 2단계. 몸은 그 품종의 1단계 그대로라 코스튬이 꼭 맞고, 바뀌는 건 꼬리 · 등 뒤 · 발치예요: 붓 꼬리와 먹 획, 도는 글자, 물음표 꼬리와 노트 그래프, 땅까지 늘어진 수염, 찹쌀떡 꼬리, 쌓이는 모래, 덩굴과 봉오리, 부채 꼬리와 햇살',
       'wn.mochi1222.t': '모찌 고양이로 이름이 바뀌었어요', 'wn.mochi1222.d': '눈뭉치 · 구름으로 자라는 품종은 경단 고양이와 이름이 같았어요. 이제 모찌 고양이예요. 모은 고양이는 그대로예요',
       'tame.ask': '이 카드와 이어진 카드는?',
@@ -26192,6 +26194,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': 'Connect cards panel', 'wn.connect1210.d': 'Connect cards is now a right-sidebar panel. Click a title to open it in the editor, hover for a preview. Find any card by title, press Later or Not a card to move on, and links go under your heading in both cards',
       'wn.star1219.t': 'The Stardust cat\'s new look', 'wn.star1219.d': 'From stage 1 the Stardust cat has a narrow waist, long legs, a star-tipped tail and a forehead star, so it no longer looks like the Droplet cat. Black fur by default, and breeds whose tail is part of the design only come with a long tail. Cats you already have are adjusted too',
       'wn.tame1219.t': 'Taming questions are mixed', 'wn.tame1219.d': 'Taming takes at most half of its questions from cards with a written reason and the rest from linked neighbors, so a vault with only a few reason cards doesn\'t ask the same questions every time',
+      'wn.fur1222.t': 'Bookworm and Cheese cats grow new fur as they evolve', 'wn.fur1222.d': 'Stage 2 is no longer stage 1 plus an animation. The Bookworm grows a ruff of pages on its cheeks, lines of text on its chest and a scroll for a tail; the Cheese cat gets a wider head, tabby stripes and a thick ringed tail. Stage 3 carries on: the ruff reaches the shoulders and the scroll unrolls; the cheek and chest fur turn white and the ringed tail rises above the head',
       'wn.forms1222.t': 'Nine evolution looks redrawn', 'wn.forms1222.d': 'Bookworm 2 and 3, Cheese 2 and 3, and stage 2 of the Dango, Hourglass, Sprout and Lark cats. The body stays the breed\'s stage-1 cat so costumes fit; what changes is the tail, what\'s behind the cat and the ground: a brush tail and ink swash, orbiting letters, a question-mark tail and a note graph, a beard down to the ground, a mochi tail, piling sand, vines and a bud, a fan tail and sun rays',
       'wn.mochi1222.t': 'The Mochi cat has its own name', 'wn.mochi1222.d': 'In Chinese and Korean the breed that grows into Snowball and Cloud shared its name with the Dango cat. It is the Mochi cat there too now. Your cats are unchanged',
       'tame.ask': 'Which card is linked to this one?',
@@ -26322,6 +26325,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': '串連卡片面板', 'wn.connect1210.d': '串連卡片改成右側邊欄的面板。點標題就在編輯器打開，滑過會有預覽。可以用標題找任何一張卡來連，「下次再看」「不是卡片」直接跳過，連結寫在你設定的標題下、兩張卡都有',
       'wn.star1219.t': '星塵貓的新外型', 'wn.star1219.d': '星塵貓從一階就有收腰、長腿、星形尾尖和額頭星星，不會再和水滴貓長得一樣。毛色預設黑色，尾巴是造型的品種只會以長尾出現。已經收服的貓也會一起調整',
       'wn.tame1219.t': '收服題會混著出', 'wn.tame1219.d': '收服題最多一半出自寫了理由的卡，其餘出自有連結的鄰居卡。寫了理由的卡只有幾張時，也不會每次都是同樣的題目',
+      'wn.fur1222.t': '書卷貓和起司貓進化會長出新毛', 'wn.fur1222.d': '二階不再只是一階加上動畫。書卷貓臉頰長出書頁般的鬃毛、胸口有字行花紋、尾巴變成卷軸；起司貓頭變寬，長出虎斑條紋和粗環尾。三階接著長：鬃毛到肩、卷軸攤開；頰毛和胸毛變白、環尾高過頭頂',
       'wn.forms1222.t': '九個進化外型重畫', 'wn.forms1222.d': '書卷貓二、三階，起司貓二、三階，糰子貓、沙漏貓、芽芽貓、雲雀貓二階。身體維持該品種一階的貓形，衣服合身；改變的是尾巴、背後和腳邊：毛筆尾和墨筆觸、環繞的字母、問號尾和筆記圖、垂到地面的鬍子、麻糬尾、堆高的沙、藤蔓與花苞、扇尾與光芒',
       'wn.mochi1222.t': '麻糬貓有自己的名字了', 'wn.mochi1222.d': '長成雪球、雲朵的那個品種原本和糰子貓同名，現在叫麻糬貓。已收服的貓不受影響',
       'tame.ask': '哪一張卡跟它連在一起？',
@@ -26452,6 +26456,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': 'Панель связывания', 'wn.connect1210.d': 'Связывание карточек теперь панель в правой боковой. Клик по названию открывает заметку в редакторе, наведение — предпросмотр. Ищи любую карточку по названию, жми «Позже» или «Не карточка», а ссылки пишутся под твоим заголовком в обе карточки',
       'wn.star1219.t': 'Новый облик звёздного кота', 'wn.star1219.d': 'С первой стадии у звёздного кота тонкая талия, длинные лапы, хвост со звездой на кончике и звезда на лбу, так что он больше не похож на кота-каплю. Шерсть по умолчанию чёрная, а породы с фигурным хвостом приходят только с длинным хвостом. Уже пойманные коты тоже подстраиваются',
       'wn.tame1219.t': 'Вопросы приручения перемешаны', 'wn.tame1219.d': 'Приручение берёт не больше половины вопросов из карточек с написанной причиной, остальные — из связанных соседей, так что с парой карточек с причинами вопросы не повторяются каждый раз',
+      'wn.fur1222.t': 'Книжница и сырная кошка отращивают новый мех', 'wn.fur1222.d': 'Вторая стадия больше не выглядит как первая с анимацией. У книжницы на щеках вырастает грива из страниц, на груди появляются строчки, а хвост становится свитком; у сырной кошки шире голова, появляются полоски и толстый хвост в кольцах. Третья стадия продолжает: грива доходит до плеч, свиток разворачивается; мех на щеках и груди белеет, а полосатый хвост поднимается выше головы',
       'wn.forms1222.t': 'Девять обликов эволюции перерисованы', 'wn.forms1222.d': 'Книжница 2 и 3, сырная кошка 2 и 3, вторая стадия данго, песочной кошки, ростка и жаворонка. Тело остаётся котом первой стадии своей породы, так что костюмы сидят как надо; меняются хвост, то, что за спиной, и земля под лапами: хвост-кисть и росчерк туши, кружащие буквы, хвост-вопрос и граф заметок, борода до земли, хвост-моти, растущая горка песка, лозы и бутон, хвост-веер и лучи солнца',
       'wn.mochi1222.t': 'У кошки-моти своё имя', 'wn.mochi1222.d': 'В китайском и корейском порода, что растёт в снежок и облако, называлась так же, как кот-данго. Теперь это кошка-моти и там. Ваши коты не меняются',
       'tame.ask': 'Какая карточка связана с этой?',
@@ -43256,6 +43261,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   if (!I) return;
   I.NEWS = [
     // [Plus] 포크 릴리스는 '<상류>-plus.N' 으로 넣는다. 글은 i18n-plus.js 에
+    { v: '2.12.0-plus.5', rows: [['fur1222', 'sparkle', 'cats']] },
     { v: '2.12.0-plus.4', rows: [['forms1222', 'sparkle', 'cats'], ['mochi1222', 'paw', 'cats']] },
     { v: '2.12.0-plus.3', rows: [['star1219', 'sparkle', 'cats'], ['tame1219', 'paw', 'cats']] },
     { v: '2.12.0-plus.2', rows: [['connect1210', 'link', 'review']] },
@@ -43505,6 +43511,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': '카드 잇기 판', 'wn.connect1210.d': '카드 잇기가 오른쪽 사이드바 판이 됐어요. 제목을 누르면 편집기에서 열리고 올리면 미리보기가 떠요. 제목으로 찾아 잇고, 다음에 · 카드 아님으로 넘기고, 설정한 제목 아래 양쪽 카드에 써요',
       'wn.star1219.t': '별밤 고양이의 새 모습', 'wn.star1219.d': '별밤 고양이가 1단계부터 날씬한 허리 · 긴 다리 · 별 끝 꼬리 · 이마 별로 물방울 고양이와 한눈에 달라요. 털색은 검정이 기본이고, 꼬리가 생김새인 품종은 긴 꼬리로만 와요. 이미 모은 고양이도 맞춰져요',
       'wn.tame1219.t': '길들이기 문제가 섞여요', 'wn.tame1219.d': '길들이기 문제는 이유를 적은 카드로 절반까지만, 나머지는 이웃 카드로 내요. 이유를 적은 카드가 몇 장 없어도 매번 같은 문제만 나오지 않아요',
+      'wn.fur1222.t': '책벌레와 치즈 고양이는 진화하면 털이 달라져요', 'wn.fur1222.d': '2단계가 이제 1단계에 애니메이션만 얹은 모습이 아니에요. 책벌레는 볼에 책장 같은 갈기, 가슴에 글줄 무늬, 두루마리 꼬리가 생기고, 치즈 고양이는 머리가 넓어지고 줄무늬와 굵은 고리 꼬리가 생겨요. 3단계는 그대로 이어져요: 갈기가 어깨까지 내려오고 두루마리가 풀리며, 볼과 가슴 털이 하얗게 세고 고리 꼬리가 머리 위로 솟아요',
       'wn.forms1222.t': '진화 모습 아홉 가지를 다시 그렸어요', 'wn.forms1222.d': '책벌레 2 · 3단계, 치즈 2 · 3단계, 경단 · 모래시계 · 새싹 · 종달새 2단계. 몸은 그 품종의 1단계 그대로라 코스튬이 꼭 맞고, 바뀌는 건 꼬리 · 등 뒤 · 발치예요: 붓 꼬리와 먹 획, 도는 글자, 물음표 꼬리와 노트 그래프, 땅까지 늘어진 수염, 찹쌀떡 꼬리, 쌓이는 모래, 덩굴과 봉오리, 부채 꼬리와 햇살',
       'wn.mochi1222.t': '모찌 고양이로 이름이 바뀌었어요', 'wn.mochi1222.d': '눈뭉치 · 구름으로 자라는 품종은 경단 고양이와 이름이 같았어요. 이제 모찌 고양이예요. 모은 고양이는 그대로예요',
       'tame.ask': '이 카드와 이어진 카드는?',
@@ -43635,6 +43642,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': 'Connect cards panel', 'wn.connect1210.d': 'Connect cards is now a right-sidebar panel. Click a title to open it in the editor, hover for a preview. Find any card by title, press Later or Not a card to move on, and links go under your heading in both cards',
       'wn.star1219.t': 'The Stardust cat\'s new look', 'wn.star1219.d': 'From stage 1 the Stardust cat has a narrow waist, long legs, a star-tipped tail and a forehead star, so it no longer looks like the Droplet cat. Black fur by default, and breeds whose tail is part of the design only come with a long tail. Cats you already have are adjusted too',
       'wn.tame1219.t': 'Taming questions are mixed', 'wn.tame1219.d': 'Taming takes at most half of its questions from cards with a written reason and the rest from linked neighbors, so a vault with only a few reason cards doesn\'t ask the same questions every time',
+      'wn.fur1222.t': 'Bookworm and Cheese cats grow new fur as they evolve', 'wn.fur1222.d': 'Stage 2 is no longer stage 1 plus an animation. The Bookworm grows a ruff of pages on its cheeks, lines of text on its chest and a scroll for a tail; the Cheese cat gets a wider head, tabby stripes and a thick ringed tail. Stage 3 carries on: the ruff reaches the shoulders and the scroll unrolls; the cheek and chest fur turn white and the ringed tail rises above the head',
       'wn.forms1222.t': 'Nine evolution looks redrawn', 'wn.forms1222.d': 'Bookworm 2 and 3, Cheese 2 and 3, and stage 2 of the Dango, Hourglass, Sprout and Lark cats. The body stays the breed\'s stage-1 cat so costumes fit; what changes is the tail, what\'s behind the cat and the ground: a brush tail and ink swash, orbiting letters, a question-mark tail and a note graph, a beard down to the ground, a mochi tail, piling sand, vines and a bud, a fan tail and sun rays',
       'wn.mochi1222.t': 'The Mochi cat has its own name', 'wn.mochi1222.d': 'In Chinese and Korean the breed that grows into Snowball and Cloud shared its name with the Dango cat. It is the Mochi cat there too now. Your cats are unchanged',
       'tame.ask': 'Which card is linked to this one?',
@@ -43765,6 +43773,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': '串連卡片面板', 'wn.connect1210.d': '串連卡片改成右側邊欄的面板。點標題就在編輯器打開，滑過會有預覽。可以用標題找任何一張卡來連，「下次再看」「不是卡片」直接跳過，連結寫在你設定的標題下、兩張卡都有',
       'wn.star1219.t': '星塵貓的新外型', 'wn.star1219.d': '星塵貓從一階就有收腰、長腿、星形尾尖和額頭星星，不會再和水滴貓長得一樣。毛色預設黑色，尾巴是造型的品種只會以長尾出現。已經收服的貓也會一起調整',
       'wn.tame1219.t': '收服題會混著出', 'wn.tame1219.d': '收服題最多一半出自寫了理由的卡，其餘出自有連結的鄰居卡。寫了理由的卡只有幾張時，也不會每次都是同樣的題目',
+      'wn.fur1222.t': '書卷貓和起司貓進化會長出新毛', 'wn.fur1222.d': '二階不再只是一階加上動畫。書卷貓臉頰長出書頁般的鬃毛、胸口有字行花紋、尾巴變成卷軸；起司貓頭變寬，長出虎斑條紋和粗環尾。三階接著長：鬃毛到肩、卷軸攤開；頰毛和胸毛變白、環尾高過頭頂',
       'wn.forms1222.t': '九個進化外型重畫', 'wn.forms1222.d': '書卷貓二、三階，起司貓二、三階，糰子貓、沙漏貓、芽芽貓、雲雀貓二階。身體維持該品種一階的貓形，衣服合身；改變的是尾巴、背後和腳邊：毛筆尾和墨筆觸、環繞的字母、問號尾和筆記圖、垂到地面的鬍子、麻糬尾、堆高的沙、藤蔓與花苞、扇尾與光芒',
       'wn.mochi1222.t': '麻糬貓有自己的名字了', 'wn.mochi1222.d': '長成雪球、雲朵的那個品種原本和糰子貓同名，現在叫麻糬貓。已收服的貓不受影響',
       'tame.ask': '哪一張卡跟它連在一起？',
@@ -43895,6 +43904,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': 'Панель связывания', 'wn.connect1210.d': 'Связывание карточек теперь панель в правой боковой. Клик по названию открывает заметку в редакторе, наведение — предпросмотр. Ищи любую карточку по названию, жми «Позже» или «Не карточка», а ссылки пишутся под твоим заголовком в обе карточки',
       'wn.star1219.t': 'Новый облик звёздного кота', 'wn.star1219.d': 'С первой стадии у звёздного кота тонкая талия, длинные лапы, хвост со звездой на кончике и звезда на лбу, так что он больше не похож на кота-каплю. Шерсть по умолчанию чёрная, а породы с фигурным хвостом приходят только с длинным хвостом. Уже пойманные коты тоже подстраиваются',
       'wn.tame1219.t': 'Вопросы приручения перемешаны', 'wn.tame1219.d': 'Приручение берёт не больше половины вопросов из карточек с написанной причиной, остальные — из связанных соседей, так что с парой карточек с причинами вопросы не повторяются каждый раз',
+      'wn.fur1222.t': 'Книжница и сырная кошка отращивают новый мех', 'wn.fur1222.d': 'Вторая стадия больше не выглядит как первая с анимацией. У книжницы на щеках вырастает грива из страниц, на груди появляются строчки, а хвост становится свитком; у сырной кошки шире голова, появляются полоски и толстый хвост в кольцах. Третья стадия продолжает: грива доходит до плеч, свиток разворачивается; мех на щеках и груди белеет, а полосатый хвост поднимается выше головы',
       'wn.forms1222.t': 'Девять обликов эволюции перерисованы', 'wn.forms1222.d': 'Книжница 2 и 3, сырная кошка 2 и 3, вторая стадия данго, песочной кошки, ростка и жаворонка. Тело остаётся котом первой стадии своей породы, так что костюмы сидят как надо; меняются хвост, то, что за спиной, и земля под лапами: хвост-кисть и росчерк туши, кружащие буквы, хвост-вопрос и граф заметок, борода до земли, хвост-моти, растущая горка песка, лозы и бутон, хвост-веер и лучи солнца',
       'wn.mochi1222.t': 'У кошки-моти своё имя', 'wn.mochi1222.d': 'В китайском и корейском порода, что растёт в снежок и облако, называлась так же, как кот-данго. Теперь это кошка-моти и там. Ваши коты не меняются',
       'tame.ask': 'Какая карточка связана с этой?',
@@ -49680,28 +49690,17 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     this.pattern(mir(WING), a.left - 6, a.neck - 9 + up, m, false);
   });
 
-  /* ── 치즈: 고양이 → 공부 고양이(물음표처럼 말린 꼬리 · 머리 옆 물음표가 느낌표로 · 머리 뒤의 작은 노트 그래프)
-   *          → 현자(땅까지 늘어져 흔들리는 흰 수염 · 긴 흰 눈썹 · 이마 보석 · 끝이 하얗게 빛나는 긴 꼬리 · 발치의 안개) ──
+  /* ── 치즈: 고양이 → 공부 고양이(넓어진 머리 · 이마와 볼과 옆구리의 줄무늬 · 굵은 고리 꼬리 · 머리 옆 물음표가 느낌표로)
+   *          → 현자(하얗게 센 볼 갈기 · 가슴의 흰 수염 털 · 긴 흰 눈썹 · 머리 위까지 솟은 고리 꼬리) ──
    * 2026-12-22: 전엔 목도리 · 귀 뒤 연필 → 수염 · 후광 · 줄무늬 도포였다. 앉은 몸 · 종 모양 도포로 바꿨다가 옷과 겹쳐 접었다:
-   * 몸은 1단계 고양이 그대로(코스튬이 맞게), 바뀌는 건 꼬리 · 몸 뒤 · 발치 · 얼굴 털뿐 */
+   * 두 단계 다 머리 윤곽과 털 무늬가 바뀐다. 몸통 폭은 1단계 그대로라 코스튬이 맞는다 */
   const cheese1 = base;
-  const HEAD_CAT = ['.OBBBSBSBSBBBO.', '.OBBBBBSBBBBBO.', '.OBBBBBBBBBBBO.'];
-  // 공부 고양이: 물음표처럼 말린 꼬리. 머리 옆 물음표가 3초마다 느낌표가 되고, 머리 뒤 왼쪽에 점 넷이 선으로 이어지는 작은 노트 그래프가 떠 있다.
-  // 몸은 1단계 고양이 그대로라 코스튬이 꼭 맞는다 (2026-12-22, 책상다리 몸은 옷과 겹쳐 접었다)
-  const GRAPH_N = [[0, -4], [-4, 1], [4, 2], [1, 5]], GRAPH_E = [[0, 1], [0, 2], [1, 3], [2, 3]];
+  // 공부 고양이: 줄무늬가 생긴다. 넓어진 머리 · 이마와 볼 · 옆구리의 줄무늬 · 굵은 고리 꼬리. 머리 옆 물음표가 3초마다 느낌표가 된다.
+  // 2026-12-22: 물음표 꼬리 + 노트 그래프는 "1단계에 애니메이션만 얹은 것"으로 보여서, 털 무늬와 머리 윤곽이 바뀌게 (미리보기 후보 B)
   const cheese2 = form(
-    [...HEAD_CAT, '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OSBBBBBBBBBSO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBOOBBOOBBOO.', '..OO..OO..OO...'],
-    { x: 13, y: 2, rows: ['.OOO.', 'OBBBO', 'OBOBO', '.O.BO', '..OBO', '..OBO', '.OBO.', '.OBO.', 'OBO..', 'OO...'] },
+    ['.OBBBSBSBSBBBO.', 'OBBBBBSSSBBBBBO', 'OBBBBBBBBBBBBBO', 'OSSBBBBBBBBBSSO', 'OBBBBBBBBBBBBBO', '.OSSBBBBBBBSSO.', '.OBBBBBBBBBBBO.', '.OSSBBBBBBBSSO.', '.OBBBBBBBBBBBO.', '.OBBOOBBOOBBOO.', '..OO..OO..OO...'],
+    { x: 13, y: 2, rows: ['.OOO.', 'OLLLO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBO.', '.OO..'] },
     {
-      back: awake(function (g, a, t) {
-        // 노트 그래프: 1초마다 선이 하나 더 이어지고 4초마다 처음부터. 막 그어진 선은 깜빡인다
-        const cx = a.hx - 13, cy = a.top + 2, n = Math.floor(t % 4) + 1;
-        GRAPH_E.slice(0, n).forEach(([i, j], e) => {
-          const [x1, y1] = GRAPH_N[i], [x2, y2] = GRAPH_N[j], c = e === n - 1 && per(t, 0.4, 0.2) ? '#ffffff' : '#b9c6ff';
-          for (let k = 0; k <= 6; k++) this.px(cx + x1 + ((x2 - x1) * k) / 6, cy + y1 + ((y2 - y1) * k) / 6, c, false);
-        });
-        for (const [dx, dy] of GRAPH_N) this.pattern(['XX', 'XX'], cx + dx - 1, cy + dy - 1, { X: '#6f8bff' }, false);
-      }),
       mark: awake(function (g, a, t) {
         // 머리 옆에 떠서 까딱이는 물음표. 3초마다 느낌표가 되며 반짝 (알았다!)
         const p = (t % 3) / 3, x = a.right + 3;
@@ -49713,31 +49712,24 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       }),
     },
   );
+  // 현자: 줄무늬가 이어지고, 볼 갈기가 하얗게 세어 아래로 뾰족하게 뻗고, 가슴으로 V자 흰 수염 털이 내려온다(몸의 털이라 옷이 덮는다).
+  // 끝이 하얀 굵은 고리 꼬리가 머리 위까지 솟고, 흰 눈썹이 길다. 효과는 도는 빛 하나뿐
+  // 2026-12-22: 보석 · 안개 · 옷 위로 드리우던 수염은 "얹은 물건"이라 걷어 내고 몸의 털로 바꿨다
   const cheese3 = form(
-    [...HEAD_CAT, '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OSBBBBBBBBBSO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBOOBBOOBBOO.', '..OO..OO..OO...'],
-    // 끝이 하얗게 빛나는 긴 꼬리
-    { x: 13, y: 0, rows: ['.OOO.', 'OLLLO', 'OLLLO', '.OLO.', '.OBO.', '.OBO.', '.OBO.', '.OBO.', 'OBO..', 'OBO..', 'OO...'] },
+    ['.OBBBSBSBSBBBO.', 'OBBBBBSSSBBBBBO', 'OSSBBBBBBBBBSSO', 'OLLBBBBBBBBBLLO', 'OLLLBBBBBBBLLLO', 'OOLLLLBBBLLLLOO', '.OSSLLLLLLLSSO.', '.OBBBLLLLLBBBO.', '.OSSBBLLLBBSSO.', '.OBBBBBLBBBBBO.', '.OBBOOBBOOBBOO.', '..OO..OO..OO...'],
+    // 끝이 하얀 굵은 고리 꼬리
+    { x: 13, y: -1, rows: ['.OOO.', 'OLLLO', 'OLLLO', 'OLLLO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBBO', 'OBBO.', '.OO..'] },
     {
       sparkle: '#fffbe0',
-      back: awake(function (g, a, t) {
-        // 발치를 감도는 안개: 양옆으로 천천히 밀려 나가며 옅어진다
-        for (let k = 0; k < 3; k++) {
-          const p = (t * 0.25 + k / 3) % 1, w = 3 + Math.round(p * 5), c = `rgba(255,255,255,${(0.7 * (1 - p)).toFixed(2)})`;
-          for (const d of [-1, 1]) this.rect(a.cx + d * (3 + Math.round(p * 9)) - (d < 0 ? w - 1 : 0), a.ground - (k === 1 ? 1 : 0), w, 1, c);
-        }
-      }),
-      mark: marks(awake(function (g, a, t) {
-        const W = '#ffffff', s = per(t, 2.4, 1.2) ? 0 : 1;
-        // 이마의 보석, 길게 늘어진 흰 눈썹
-        this.pattern(['.C.', 'CWC', '.C.'], a.hx - 1, a.top + 1, { C: '#35c3dd', W });
+      mark: marks(awake(function (g, a) {
+        // 길게 늘어진 흰 눈썹
+        const W = '#ffffff';
         this.rect(a.eyeL - 1, a.ey - 2, a.ew + 1, 1, W);
         this.px(a.eyeL - 2, a.ey - 1, W);
         this.px(a.eyeL - 2, a.ey, W);
         this.rect(a.eyeR, a.ey - 2, a.ew + 1, 1, W);
         this.px(a.eyeR + a.ew + 1, a.ey - 1, W);
         this.px(a.eyeR + a.ew + 1, a.ey, W);
-        // 땅까지 늘어진 수염 (옷 위로 드리운다). 아래쪽이 좌우로 흔들린다
-        ['W.....W', 'WW...WW', '.WWWWW.', '.WWWWW.', '..WWW..', '..WWW..', '..WWW..'].forEach((row, j) => this.pattern([row], a.hx - 3 + (j > 4 ? s : 0), a.my + 1 + j, { W }, false));
       }), orbit('#9ff0ff', 3, 13, 1.1)),
     },
   );
@@ -49816,10 +49808,10 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     },
   );
 
-  /* ── 책벌레: 책벌레 → 먹물(큰 붓 꼬리 · 머리 위로 그어지는 먹 획 · 붓끝에서 떨어지는 먹)
-   *            → 박사(큰 깃펜 꼬리 · 머리 뒤를 도는 글자 셋 · 양옆에서 날아오르는 종이) ──
+  /* ── 책벌레: 책벌레 → 먹물(볼의 책장 갈기 · 가슴의 글줄 무늬 · 두루마리 꼬리)
+   *            → 박사(어깨까지 내려온 책장 갈기 · 종이가 풀려 내려온 큰 두루마리 꼬리 · 머리 뒤를 도는 글자 셋) ──
    * 2026-12-22: 전엔 두루마리를 메고 붓 꼬리 → 콧수염 · 나비넥타이 · 떠 있는 책이었다. 몸 윤곽이 그대로라 코스튬처럼 보여서, 거미줄 · 올빼미처럼 몸 자체가 바뀌게.
-   * 몸은 두 단계 다 1단계 고양이 그대로(코스튬이 맞게). 바뀌는 건 꼬리 · 몸 뒤(back) · 발치뿐 */
+   * 두 단계 다 볼 윤곽과 털 무늬가 바뀐다. 몸통 폭은 1단계 그대로라 코스튬이 맞는다 */
   const scholar1 = body(
     ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBBMMMMMBBO..', '..OBBOOOOOBBO..', '.OOOO.....OOOO.'],
     { x: 13, y: 3, rows: ['.OO.', 'OBBO', 'OBBO', 'OBBO', 'OBBO', 'OBBO', '.OO.'] },
@@ -49839,41 +49831,22 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   const scholarBase = grow(scholar1, null, glasses);
   const SCH_E = { eye: { w: 1, h: 2, spread: 2, dy: 0 } };
   const INK = '#2b3566';
-  // 먹물: 꼬리가 큰 붓(먹 먹은 검은 끝 · 밝은 붓털 · 어두운 자루). 등 뒤 머리 위로 큰 먹 획이 4초마다 그어졌다 지워지고, 붓끝에서 먹이 떨어져 발치에 고인다
-  // 몸은 1단계 고양이 그대로라 코스튬이 꼭 맞는다 (2026-12-22, 두루마리 몸은 옷이 뚫고 나오는 것처럼 보여 접었다)
-  function inkSwash(g, a, t) {
-    const p = (t % 4) / 4, n = 80, cx = a.hx, cy = a.top + 6;
-    if (p > 0.85) return;
-    const drawn = Math.min(1, p / 0.6);
-    const c = p > 0.7 ? '#8a93b8' : INK;
-    for (let i = 0; i <= n * drawn; i++) {
-      const ang = Math.PI * (1 + i / n); // 왼쪽에서 머리 위를 지나 오른쪽으로
-      const th = i < n * 0.15 || i > n * 0.75 ? 1 : 2;
-      const x = cx + Math.cos(ang) * 14, y = cy + Math.sin(ang) * 10;
-      for (let k = 0; k < th; k++) this.px(x, y - k, c, false);
-    }
-  }
+  // 먹물: 볼에 책장처럼 겹친 갈기(밝은 장 · 어두운 장), 가슴에 글줄 무늬, 꼬리는 끝에서 본 두루마리. 볼에 먹 얼룩 하나
+  // 2026-12-22: 붓 꼬리 + 먹 획은 "1단계에 애니메이션만 얹은 것"으로 보여서, 볼 윤곽과 털 무늬가 바뀌게 (미리보기 후보 A)
   const scholar2 = form(
-    ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBBMMMMMBBO..', '..OBBOOOOOBBO..', '.OOOO.....OOOO.'],
-    // 붓 꼬리
-    { x: 13, y: 1, rows: ['.OOO.', 'OOOOO', 'OLLLO', 'OLLLO', '.OLO.', '.OSO.', '.OSO.', '.OSO.', '.OSO.', '.OBO.', '.OO..'] },
-    {
-      ...SCH_E,
-      back: awake(inkSwash),
-      mark: marks(glasses, awake(function (g, a, t) {
-        // 붓끝에서 자루 옆으로 떨어지는 먹물과 발치의 먹 웅덩이
-        const d = (t * 14) % 14, y = a.top - 1 + d;
-        if (y < a.ground) this.px(a.right + 4, y, INK, false);
-        this.pattern(['.KK.', 'KKKK'], a.right + 3, a.ground - 1, { K: INK }, false);
-      })),
-    },
+    ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OLBBBBBBBBBBBLO', 'OSLBBBBBBBBBLSO', 'OLOBBBBBBBBBOLO', '.OOBMMMMMMMBOO.', '..OBMSMSMSMBO..', '..OBMMMMMMMBO..', '..OBBSMSMSBBO..', '..OBBOOOOOBBO..', '.OOOO.....OOOO.'],
+    // 두루마리 꼬리
+    { x: 13, y: 3, rows: ['.OOOO.', 'OLLLLO', 'OLSSLO', 'OLSLLO', 'OLLLLO', '.OOOO.', '.OBO..', 'OBO...', 'OO....'] },
+    { ...SCH_E, mark: marks(glasses, awake(function (g, a) { this.pattern(['K.', 'KK'], a.left + 1, a.my, { K: INK }); })) },
   );
-  // 박사: 꼬리가 큰 깃펜(넓은 깃 · 어두운 깃대). 머리 뒤로 글자 셋이 천천히 돌고, 양옆으로 글 쓰인 종이가 날아오른다. 몸은 1단계 그대로라 코스튬이 꼭 맞는다
+  // 박사: 볼 갈기가 책장 더미처럼 겹겹이(밝은 장 · 어두운 장) 어깨까지 내려오고 가장자리가 삐죽삐죽하다. 가슴 글줄 무늬가 늘고,
+  // 꼬리는 종이가 풀려 내려온 큰 두루마리. 효과는 머리 뒤를 도는 글자 셋뿐
+  // 2026-12-22: 깃펜 꼬리 · 날아오르는 종이는 "얹은 물건"이라 걷어 내고 먹물 단계의 갈기 · 두루마리를 키웠다
   const GLYPHS = [['XXX', 'X.X', 'XXX', 'X.X', 'X.X'], ['XX.', 'X.X', 'XX.', 'X.X', 'XX.'], ['.XX', 'X..', 'X..', 'X..', '.XX']];
   const scholar3 = form(
-    ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBBMMMMMBBO..', '..OBBOOOOOBBO..', '.OOOO.....OOOO.'],
-    // 깃펜 꼬리
-    { x: 13, y: 0, rows: ['...OO.', '..OLLO', '.OLLLO', '.OLLLO', 'OLLLLO', 'OLLLO.', 'OLLLO.', '.OLLO.', '.OLO..', '.OSO..', '.OSO..', '.OBO..', '.OO...'] },
+    ['.OBBBBBBBBBBBO.', 'OLOBBBBBBBBBOLO', '.OLSBBBBBBBSLO.', 'OLSLBBBBBBBLSLO', '.OLSBBBBBBBSLO.', 'OLSLMMMMMMMLSLO', '.OLSMSMSMSMSLO.', '..OLMMMMMMMLO..', '..OBMSMSMSMBO..', '..OBBMMMMMBBO..', '..OBBOOOOOBBO..', '.OOOO.....OOOO.'],
+    // 풀린 두루마리 꼬리: 큰 두루마리에서 글줄이 적힌 종이가 내려온다
+    { x: 13, y: 0, rows: ['.OOOOO.', 'OLLLLLO', 'OLSSSLO', 'OLSLSLO', 'OLSSSLO', 'OLLLLLO', '.OOOOO.', '.OLLO..', '.OLSO..', '.OLLO..', '.OLSO..', 'OLLO...', 'OOO....'] },
     {
       ...SCH_E,
       sparkle: '#eef2ff',
@@ -49882,11 +49855,6 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         for (let k = 0; k < 3; k++) {
           const ang = t * 0.9 + (k * Math.PI * 2) / 3;
           this.pattern(GLYPHS[k], a.hx + Math.cos(ang) * 16 - 1, a.top + 1 + Math.sin(ang) * 6, { X: Math.sin(ang) > 0 ? '#6f8bff' : '#b9c6ff' }, false);
-        }
-        // 글 쓰인 종이 두 장이 양옆에서 천천히 날아오른다
-        for (let k = 0; k < 2; k++) {
-          const p = (t * 0.2 + k / 2) % 1;
-          this.pattern(['PPP', 'PKP', 'PPP', 'PKP', 'PPP'], a.cx + (k ? 13 : -17) + Math.round(Math.sin(t * 1.2 + k * 2) * 2), a.ground - 2 - p * 30, { P: '#fbf6e8', K: INK }, false);
         }
       }),
       mark: glasses,
