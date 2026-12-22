@@ -183,8 +183,8 @@
         const m = { O: g.c.outline, W: g.c.light };
         for (const [x, y] of [[a.left - 3, a.top + 2], [a.left - 3, a.neck - 1], [a.left - 2, a.ground - 4], [a.right, a.top + 2], [a.right + 1, a.ground - 4]]) this.pattern(PUFF, x, y, m, false);
       }),
-      mark: marks(puffCheeks, puffTuft, snowflake),
-      top: awake(function (g, a, t) {
+      // 꼬리 위의 작은 무지개는 꼬리에 붙어 흔들려서 top 이 아니라 mark 에 그린다: 우다다가 잰 폭에 들어가 캔버스 끝에서 잘리지 않게
+      mark: marks(puffCheeks, puffTuft, snowflake, awake(function (g) {
         if (!g.tailAt) return;
         const c = g.tailAt(3, 0);
         ['#ff6b6b', '#ffd43b', '#74c0fc'].forEach((col, k) => {
@@ -194,7 +194,7 @@
             this.px(c.x + 3 + Math.cos(ang) * r, c.y + Math.sin(ang) * r, col, false);
           }
         });
-      }),
+      })),
     },
   );
 
