@@ -1,5 +1,5 @@
 /*
- * Vault Pet 2.12.0-plus.3 — Obsidian plugin (built 2026-12-22)
+ * Vault Pet 2.12.0-plus.4 — Obsidian plugin (built 2026-12-22)
  * 옵시디언에 글을 쓸수록 자라는 도트 고양이. 소스: src/ (node scripts/build.js 로 이 파일을 만든다)
  * 비공식 팬메이드. Anthropic 과 관련이 없습니다.
  */
@@ -25814,6 +25814,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   if (!I) return;
   I.NEWS = [
     // [Plus] 포크 릴리스는 '<상류>-plus.N' 으로 넣는다. 글은 i18n-plus.js 에
+    { v: '2.12.0-plus.4', rows: [['forms1222', 'sparkle', 'cats'], ['mochi1222', 'paw', 'cats']] },
     { v: '2.12.0-plus.3', rows: [['star1219', 'sparkle', 'cats'], ['tame1219', 'paw', 'cats']] },
     { v: '2.12.0-plus.2', rows: [['connect1210', 'link', 'review']] },
     { v: '2.12.0-plus.1', rows: [['kasa1205', 'sparkle', 'shop'], ['dango1205', 'heart', 'cats'], ['vary1205', 'paw', 'wardrobe']] },
@@ -26061,6 +26062,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': '카드 잇기 판', 'wn.connect1210.d': '카드 잇기가 오른쪽 사이드바 판이 됐어요. 제목을 누르면 편집기에서 열리고 올리면 미리보기가 떠요. 제목으로 찾아 잇고, 다음에 · 카드 아님으로 넘기고, 설정한 제목 아래 양쪽 카드에 써요',
       'wn.star1219.t': '별밤 고양이의 새 모습', 'wn.star1219.d': '별밤 고양이가 1단계부터 날씬한 허리 · 긴 다리 · 별 끝 꼬리 · 이마 별로 물방울 고양이와 한눈에 달라요. 털색은 검정이 기본이고, 꼬리가 생김새인 품종은 긴 꼬리로만 와요. 이미 모은 고양이도 맞춰져요',
       'wn.tame1219.t': '길들이기 문제가 섞여요', 'wn.tame1219.d': '길들이기 문제는 이유를 적은 카드로 절반까지만, 나머지는 이웃 카드로 내요. 이유를 적은 카드가 몇 장 없어도 매번 같은 문제만 나오지 않아요',
+      'wn.forms1222.t': '진화 모습 아홉 가지를 다시 그렸어요', 'wn.forms1222.d': '책벌레 2 · 3단계, 치즈 2 · 3단계, 경단 · 모래시계 · 새싹 · 종달새 2단계. 몸은 그 품종의 1단계 그대로라 코스튬이 꼭 맞고, 바뀌는 건 꼬리 · 등 뒤 · 발치예요: 붓 꼬리와 먹 획, 도는 글자, 물음표 꼬리와 노트 그래프, 땅까지 늘어진 수염, 찹쌀떡 꼬리, 쌓이는 모래, 덩굴과 봉오리, 부채 꼬리와 햇살',
+      'wn.mochi1222.t': '모찌 고양이로 이름이 바뀌었어요', 'wn.mochi1222.d': '눈뭉치 · 구름으로 자라는 품종은 경단 고양이와 이름이 같았어요. 이제 모찌 고양이예요. 모은 고양이는 그대로예요',
       'tame.ask': '이 카드와 이어진 카드는?',
       'tame.askReason': '내가 이 이유로 이은 카드는?',
       'plus.summary': '{total}장을 다시 보고 {links}줄을 이었어요 · +{xp} XP',
@@ -26189,6 +26192,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': 'Connect cards panel', 'wn.connect1210.d': 'Connect cards is now a right-sidebar panel. Click a title to open it in the editor, hover for a preview. Find any card by title, press Later or Not a card to move on, and links go under your heading in both cards',
       'wn.star1219.t': 'The Stardust cat\'s new look', 'wn.star1219.d': 'From stage 1 the Stardust cat has a narrow waist, long legs, a star-tipped tail and a forehead star, so it no longer looks like the Droplet cat. Black fur by default, and breeds whose tail is part of the design only come with a long tail. Cats you already have are adjusted too',
       'wn.tame1219.t': 'Taming questions are mixed', 'wn.tame1219.d': 'Taming takes at most half of its questions from cards with a written reason and the rest from linked neighbors, so a vault with only a few reason cards doesn\'t ask the same questions every time',
+      'wn.forms1222.t': 'Nine evolution looks redrawn', 'wn.forms1222.d': 'Bookworm 2 and 3, Cheese 2 and 3, and stage 2 of the Dango, Hourglass, Sprout and Lark cats. The body stays the breed\'s stage-1 cat so costumes fit; what changes is the tail, what\'s behind the cat and the ground: a brush tail and ink swash, orbiting letters, a question-mark tail and a note graph, a beard down to the ground, a mochi tail, piling sand, vines and a bud, a fan tail and sun rays',
+      'wn.mochi1222.t': 'The Mochi cat has its own name', 'wn.mochi1222.d': 'In Chinese and Korean the breed that grows into Snowball and Cloud shared its name with the Dango cat. It is the Mochi cat there too now. Your cats are unchanged',
       'tame.ask': 'Which card is linked to this one?',
       'tame.askReason': 'Which card did you link for this reason?',
       'plus.summary': 'Revisited {total} · {links} new links · +{xp} XP',
@@ -26317,6 +26322,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': '串連卡片面板', 'wn.connect1210.d': '串連卡片改成右側邊欄的面板。點標題就在編輯器打開，滑過會有預覽。可以用標題找任何一張卡來連，「下次再看」「不是卡片」直接跳過，連結寫在你設定的標題下、兩張卡都有',
       'wn.star1219.t': '星塵貓的新外型', 'wn.star1219.d': '星塵貓從一階就有收腰、長腿、星形尾尖和額頭星星，不會再和水滴貓長得一樣。毛色預設黑色，尾巴是造型的品種只會以長尾出現。已經收服的貓也會一起調整',
       'wn.tame1219.t': '收服題會混著出', 'wn.tame1219.d': '收服題最多一半出自寫了理由的卡，其餘出自有連結的鄰居卡。寫了理由的卡只有幾張時，也不會每次都是同樣的題目',
+      'wn.forms1222.t': '九個進化外型重畫', 'wn.forms1222.d': '書卷貓二、三階，起司貓二、三階，糰子貓、沙漏貓、芽芽貓、雲雀貓二階。身體維持該品種一階的貓形，衣服合身；改變的是尾巴、背後和腳邊：毛筆尾和墨筆觸、環繞的字母、問號尾和筆記圖、垂到地面的鬍子、麻糬尾、堆高的沙、藤蔓與花苞、扇尾與光芒',
+      'wn.mochi1222.t': '麻糬貓有自己的名字了', 'wn.mochi1222.d': '長成雪球、雲朵的那個品種原本和糰子貓同名，現在叫麻糬貓。已收服的貓不受影響',
       'tame.ask': '哪一張卡跟它連在一起？',
       'tame.askReason': '你用這個理由連到了哪一張卡？',
       'plus.summary': '拜訪 {total} 張 · 牽了 {links} 條線 · +{xp} XP',
@@ -26445,6 +26452,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': 'Панель связывания', 'wn.connect1210.d': 'Связывание карточек теперь панель в правой боковой. Клик по названию открывает заметку в редакторе, наведение — предпросмотр. Ищи любую карточку по названию, жми «Позже» или «Не карточка», а ссылки пишутся под твоим заголовком в обе карточки',
       'wn.star1219.t': 'Новый облик звёздного кота', 'wn.star1219.d': 'С первой стадии у звёздного кота тонкая талия, длинные лапы, хвост со звездой на кончике и звезда на лбу, так что он больше не похож на кота-каплю. Шерсть по умолчанию чёрная, а породы с фигурным хвостом приходят только с длинным хвостом. Уже пойманные коты тоже подстраиваются',
       'wn.tame1219.t': 'Вопросы приручения перемешаны', 'wn.tame1219.d': 'Приручение берёт не больше половины вопросов из карточек с написанной причиной, остальные — из связанных соседей, так что с парой карточек с причинами вопросы не повторяются каждый раз',
+      'wn.forms1222.t': 'Девять обликов эволюции перерисованы', 'wn.forms1222.d': 'Книжница 2 и 3, сырная кошка 2 и 3, вторая стадия данго, песочной кошки, ростка и жаворонка. Тело остаётся котом первой стадии своей породы, так что костюмы сидят как надо; меняются хвост, то, что за спиной, и земля под лапами: хвост-кисть и росчерк туши, кружащие буквы, хвост-вопрос и граф заметок, борода до земли, хвост-моти, растущая горка песка, лозы и бутон, хвост-веер и лучи солнца',
+      'wn.mochi1222.t': 'У кошки-моти своё имя', 'wn.mochi1222.d': 'В китайском и корейском порода, что растёт в снежок и облако, называлась так же, как кот-данго. Теперь это кошка-моти и там. Ваши коты не меняются',
       'tame.ask': 'Какая карточка связана с этой?',
       'tame.askReason': 'Какую карточку ты связал по этой причине?',
       'plus.summary': 'Пересмотрено: {total} · новых ссылок: {links} · +{xp} XP',
@@ -43247,6 +43256,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   if (!I) return;
   I.NEWS = [
     // [Plus] 포크 릴리스는 '<상류>-plus.N' 으로 넣는다. 글은 i18n-plus.js 에
+    { v: '2.12.0-plus.4', rows: [['forms1222', 'sparkle', 'cats'], ['mochi1222', 'paw', 'cats']] },
     { v: '2.12.0-plus.3', rows: [['star1219', 'sparkle', 'cats'], ['tame1219', 'paw', 'cats']] },
     { v: '2.12.0-plus.2', rows: [['connect1210', 'link', 'review']] },
     { v: '2.12.0-plus.1', rows: [['kasa1205', 'sparkle', 'shop'], ['dango1205', 'heart', 'cats'], ['vary1205', 'paw', 'wardrobe']] },
@@ -43495,6 +43505,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': '카드 잇기 판', 'wn.connect1210.d': '카드 잇기가 오른쪽 사이드바 판이 됐어요. 제목을 누르면 편집기에서 열리고 올리면 미리보기가 떠요. 제목으로 찾아 잇고, 다음에 · 카드 아님으로 넘기고, 설정한 제목 아래 양쪽 카드에 써요',
       'wn.star1219.t': '별밤 고양이의 새 모습', 'wn.star1219.d': '별밤 고양이가 1단계부터 날씬한 허리 · 긴 다리 · 별 끝 꼬리 · 이마 별로 물방울 고양이와 한눈에 달라요. 털색은 검정이 기본이고, 꼬리가 생김새인 품종은 긴 꼬리로만 와요. 이미 모은 고양이도 맞춰져요',
       'wn.tame1219.t': '길들이기 문제가 섞여요', 'wn.tame1219.d': '길들이기 문제는 이유를 적은 카드로 절반까지만, 나머지는 이웃 카드로 내요. 이유를 적은 카드가 몇 장 없어도 매번 같은 문제만 나오지 않아요',
+      'wn.forms1222.t': '진화 모습 아홉 가지를 다시 그렸어요', 'wn.forms1222.d': '책벌레 2 · 3단계, 치즈 2 · 3단계, 경단 · 모래시계 · 새싹 · 종달새 2단계. 몸은 그 품종의 1단계 그대로라 코스튬이 꼭 맞고, 바뀌는 건 꼬리 · 등 뒤 · 발치예요: 붓 꼬리와 먹 획, 도는 글자, 물음표 꼬리와 노트 그래프, 땅까지 늘어진 수염, 찹쌀떡 꼬리, 쌓이는 모래, 덩굴과 봉오리, 부채 꼬리와 햇살',
+      'wn.mochi1222.t': '모찌 고양이로 이름이 바뀌었어요', 'wn.mochi1222.d': '눈뭉치 · 구름으로 자라는 품종은 경단 고양이와 이름이 같았어요. 이제 모찌 고양이예요. 모은 고양이는 그대로예요',
       'tame.ask': '이 카드와 이어진 카드는?',
       'tame.askReason': '내가 이 이유로 이은 카드는?',
       'plus.summary': '{total}장을 다시 보고 {links}줄을 이었어요 · +{xp} XP',
@@ -43623,6 +43635,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': 'Connect cards panel', 'wn.connect1210.d': 'Connect cards is now a right-sidebar panel. Click a title to open it in the editor, hover for a preview. Find any card by title, press Later or Not a card to move on, and links go under your heading in both cards',
       'wn.star1219.t': 'The Stardust cat\'s new look', 'wn.star1219.d': 'From stage 1 the Stardust cat has a narrow waist, long legs, a star-tipped tail and a forehead star, so it no longer looks like the Droplet cat. Black fur by default, and breeds whose tail is part of the design only come with a long tail. Cats you already have are adjusted too',
       'wn.tame1219.t': 'Taming questions are mixed', 'wn.tame1219.d': 'Taming takes at most half of its questions from cards with a written reason and the rest from linked neighbors, so a vault with only a few reason cards doesn\'t ask the same questions every time',
+      'wn.forms1222.t': 'Nine evolution looks redrawn', 'wn.forms1222.d': 'Bookworm 2 and 3, Cheese 2 and 3, and stage 2 of the Dango, Hourglass, Sprout and Lark cats. The body stays the breed\'s stage-1 cat so costumes fit; what changes is the tail, what\'s behind the cat and the ground: a brush tail and ink swash, orbiting letters, a question-mark tail and a note graph, a beard down to the ground, a mochi tail, piling sand, vines and a bud, a fan tail and sun rays',
+      'wn.mochi1222.t': 'The Mochi cat has its own name', 'wn.mochi1222.d': 'In Chinese and Korean the breed that grows into Snowball and Cloud shared its name with the Dango cat. It is the Mochi cat there too now. Your cats are unchanged',
       'tame.ask': 'Which card is linked to this one?',
       'tame.askReason': 'Which card did you link for this reason?',
       'plus.summary': 'Revisited {total} · {links} new links · +{xp} XP',
@@ -43751,6 +43765,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': '串連卡片面板', 'wn.connect1210.d': '串連卡片改成右側邊欄的面板。點標題就在編輯器打開，滑過會有預覽。可以用標題找任何一張卡來連，「下次再看」「不是卡片」直接跳過，連結寫在你設定的標題下、兩張卡都有',
       'wn.star1219.t': '星塵貓的新外型', 'wn.star1219.d': '星塵貓從一階就有收腰、長腿、星形尾尖和額頭星星，不會再和水滴貓長得一樣。毛色預設黑色，尾巴是造型的品種只會以長尾出現。已經收服的貓也會一起調整',
       'wn.tame1219.t': '收服題會混著出', 'wn.tame1219.d': '收服題最多一半出自寫了理由的卡，其餘出自有連結的鄰居卡。寫了理由的卡只有幾張時，也不會每次都是同樣的題目',
+      'wn.forms1222.t': '九個進化外型重畫', 'wn.forms1222.d': '書卷貓二、三階，起司貓二、三階，糰子貓、沙漏貓、芽芽貓、雲雀貓二階。身體維持該品種一階的貓形，衣服合身；改變的是尾巴、背後和腳邊：毛筆尾和墨筆觸、環繞的字母、問號尾和筆記圖、垂到地面的鬍子、麻糬尾、堆高的沙、藤蔓與花苞、扇尾與光芒',
+      'wn.mochi1222.t': '麻糬貓有自己的名字了', 'wn.mochi1222.d': '長成雪球、雲朵的那個品種原本和糰子貓同名，現在叫麻糬貓。已收服的貓不受影響',
       'tame.ask': '哪一張卡跟它連在一起？',
       'tame.askReason': '你用這個理由連到了哪一張卡？',
       'plus.summary': '拜訪 {total} 張 · 牽了 {links} 條線 · +{xp} XP',
@@ -43879,6 +43895,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.connect1210.t': 'Панель связывания', 'wn.connect1210.d': 'Связывание карточек теперь панель в правой боковой. Клик по названию открывает заметку в редакторе, наведение — предпросмотр. Ищи любую карточку по названию, жми «Позже» или «Не карточка», а ссылки пишутся под твоим заголовком в обе карточки',
       'wn.star1219.t': 'Новый облик звёздного кота', 'wn.star1219.d': 'С первой стадии у звёздного кота тонкая талия, длинные лапы, хвост со звездой на кончике и звезда на лбу, так что он больше не похож на кота-каплю. Шерсть по умолчанию чёрная, а породы с фигурным хвостом приходят только с длинным хвостом. Уже пойманные коты тоже подстраиваются',
       'wn.tame1219.t': 'Вопросы приручения перемешаны', 'wn.tame1219.d': 'Приручение берёт не больше половины вопросов из карточек с написанной причиной, остальные — из связанных соседей, так что с парой карточек с причинами вопросы не повторяются каждый раз',
+      'wn.forms1222.t': 'Девять обликов эволюции перерисованы', 'wn.forms1222.d': 'Книжница 2 и 3, сырная кошка 2 и 3, вторая стадия данго, песочной кошки, ростка и жаворонка. Тело остаётся котом первой стадии своей породы, так что костюмы сидят как надо; меняются хвост, то, что за спиной, и земля под лапами: хвост-кисть и росчерк туши, кружащие буквы, хвост-вопрос и граф заметок, борода до земли, хвост-моти, растущая горка песка, лозы и бутон, хвост-веер и лучи солнца',
+      'wn.mochi1222.t': 'У кошки-моти своё имя', 'wn.mochi1222.d': 'В китайском и корейском порода, что растёт в снежок и облако, называлась так же, как кот-данго. Теперь это кошка-моти и там. Ваши коты не меняются',
       'tame.ask': 'Какая карточка связана с этой?',
       'tame.askReason': 'Какую карточку ты связал по этой причине?',
       'plus.summary': 'Пересмотрено: {total} · новых ссылок: {links} · +{xp} XP',
