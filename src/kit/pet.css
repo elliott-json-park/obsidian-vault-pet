@@ -500,3 +500,52 @@ body.no-cursor #pet {
 .bubble .choices button:hover {
   background: #ffe9c7;
 }
+
+/* ---------- 작은 카드 (3.0 시안) ---------- */
+#pcard {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  width: 232px;
+  box-sizing: border-box;
+  padding: 10px 11px 11px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 rgba(58, 33, 24, 0.25);
+  font-size: 12px;
+  line-height: 1.35;
+  transform: translate(-50%, 6px);
+  opacity: 0;
+  transition: transform 0.14s ease-out, opacity 0.12s;
+}
+#pcard[hidden] { display: none; }
+#pcard.show { transform: translate(-50%, 0); opacity: 1; }
+#pcard::before, #pcard::after { content: ''; position: absolute; left: calc(50% + var(--tail-x, 0px)); width: 0; height: 0; border: solid transparent; }
+#pcard::before { bottom: -10px; margin-left: -7px; border-width: 8px 7px 0; border-top-color: var(--ink); }
+#pcard::after { bottom: -6px; margin-left: -4px; border-width: 5px 4px 0; border-top-color: var(--paper); }
+#pcard button { font: inherit; color: inherit; cursor: pointer; }
+#pcard button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pc-head { display: flex; align-items: baseline; gap: 6px; }
+.pc-head span { color: var(--muted); font-size: 11px; }
+.pc-head .pc-house { margin-left: auto; padding: 2px 0; border: 0; background: none; color: var(--muted); font-size: 11px; text-decoration: underline; text-underline-offset: 2px; }
+.pc-head .pc-house:hover { color: var(--ink); }
+.pc-goal { margin-top: 7px; }
+.pc-num { display: flex; align-items: baseline; gap: 4px; }
+.pc-num b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.pc-num span { color: var(--muted); font-size: 11px; }
+.pc-bar { height: 6px; margin-top: 4px; background: rgba(58, 33, 24, 0.14); border-radius: 2px; overflow: hidden; }
+.pc-bar i { display: block; height: 100%; background: var(--accent); }
+.pc-goal.done .pc-bar i { background: #5a9e5f; }
+.pc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.pc-btns button { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 32px; padding: 5px 6px; border: 2px solid var(--ink); border-radius: 4px; background: transparent; white-space: nowrap; }
+.pc-btns button:hover { background: rgba(58, 33, 24, 0.07); }
+.pc-btns button:active { transform: translateY(1px); }
+.pc-btns .main { background: var(--accent); color: #2b140b; }
+.pc-btns .main:hover { background: #e0876a; }
+.pc-btns .on { background: #fff0c2; }
+.pc-btns .hungry { background: #ffe1d6; }
+.pc-btns em { font-style: normal; font-size: 10px; color: var(--muted); }
+.pc-left { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { #pcard { transition: none; } }

@@ -225,7 +225,7 @@ pet.onBubble((b) => {
     const i = queue.findIndex((q) => CHATTY.has(q.kind));
     queue.splice(i >= 0 ? i : queue.length - 1, 1);
   }
-  if (!current) nextBubble();
+  if (!current && !card) nextBubble();
 });
 // 홍보 모드: 말풍선 지우기
 pet.onBubbleClear(() => {
@@ -302,6 +302,98 @@ bubbleEl.addEventListener('click', () => {
   if (current && current.link && current.link.startsWith('play:')) pet.play(current.link.slice(5));
   else if (current && current.link) pet.open(current.link);
   nextBubble();
+});
+
+// ---------- 작은 카드 (3.0 시안) ----------
+// 고양이를 한 번 누르면 쓰다듬기와 함께 뜬다. 하우스를 열지 않고 목표를 보고, 집중을 켜고, 밥을 준다.
+// 마우스가 고양이 · 카드에서 벗어나면 저절로 닫힌다. 떠 있는 동안 말풍선은 기다린다
+const cardEl = document.createElement('div');
+cardEl.id = 'pcard';
+cardEl.hidden = true;
+document.body.appendChild(cardEl);
+let card = null;
+let cardTimer = null;
+let cardTick = null;
+const cardIcon = (k, px = 13) => PixelArt.svg(k, px);
+const escC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function cardHtml(d) {
+  const n = (v) => Number(v || 0).toLocaleString(T.locale);
+  const s = Math.max(0, Math.ceil((d.focus.end - Date.now()) / 1000));
+  const left = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const goal = d.goal.on
+    ? `<div class="pc-goal ${d.goal.done ? 'done' : ''}"><div class="pc-num"><b>${n(d.goal.value)}</b><span>${escC(T.t('home.goalSlash' + (d.goal.unit === 'words' ? 'W' : 'C'), { target: n(d.goal.target) }))}</span></div><div class="pc-bar"><i style="width:${Math.round(d.goal.pct * 100)}%"></i></div></div>`
+    : '';
+  const focus = d.focus.on
+    ? `<button data-do="focusStop" class="on">${cardIcon('hourglass')}<b class="pc-left">${left}</b><span>${escC(T.t('card.stop'))}</span></button>`
+    : `<button data-do="focusStart" class="main">${cardIcon('hourglass')}<span>${escC(T.t('card.focus', { m: d.focus.min }))}</span></button>`;
+  return `<div class="pc-head"><b>${escC(d.name)}</b><span>Lv.${d.lv}</span><button data-do="house" class="pc-house">${escC(T.t('card.house'))}</button></div>${goal}
+    <div class="pc-btns">${focus}<button data-do="feed" class="${d.food < 25 ? 'hungry' : ''}">${cardIcon('ricebowl')}<span>${escC(T.t(d.meals ? 'card.feed' : 'card.buy'))}</span><em>${d.food}%</em></button></div>`;
+}
+function paintCard(d) {
+  if (!d || !cardEl) return;
+  const html = cardHtml(d);
+  if (cardEl.dataset.h === html) return;
+  cardEl.dataset.h = html;
+  cardEl.innerHTML = html;
+}
+async function openCard() {
+  const d = await pet.card();
+  if (!d || dragging) return;
+  // 떠 있던 말풍선은 치우고 카드만 보인다
+  if (current) {
+    clearTimeout(hideTimer);
+    clearInterval(typeTimer);
+    current = null;
+    bubbleEl.classList.remove('show');
+    bubbleEl.hidden = true;
+  }
+  paintCard(d);
+  strollTo = null;
+  cardLeave(false);
+  if (card) return;
+  card = d;
+  cardEl.hidden = false;
+  placeOverlays();
+  requestAnimationFrame(() => cardEl.classList.add('show'));
+  cardTick = setInterval(async () => {
+    const x = await pet.card();
+    if (card) paintCard(x);
+  }, 1000);
+  recheckHover();
+}
+function closeCard() {
+  clearTimeout(cardTimer);
+  cardTimer = null;
+  if (!card) return;
+  card = null;
+  clearInterval(cardTick);
+  cardEl.classList.remove('show');
+  setTimeout(() => !card && (cardEl.hidden = true), 140);
+  nextStroll = Math.max(nextStroll, performance.now() + 4000);
+  // 기다리던 말풍선. 쓰다듬기 대답은 이미 지난 말이라 버린다
+  for (let i = queue.length - 1; i >= 0; i--) if (queue[i].kind === 'poke') queue.splice(i, 1);
+  if (!current && queue.length) setTimeout(() => !current && !card && nextBubble(), 200);
+  recheckHover();
+}
+function cardLeave(out) {
+  if (!out) {
+    clearTimeout(cardTimer);
+    cardTimer = null;
+  } else if (!cardTimer) cardTimer = setTimeout(closeCard, 1300);
+}
+function isOverCard(e) {
+  if (!card) return false;
+  const r = cardEl.getBoundingClientRect();
+  return e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 14;
+}
+cardEl.addEventListener('mousedown', (e) => e.stopPropagation());
+cardEl.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-do]');
+  if (!b) return;
+  const what = b.dataset.do;
+  const d = await pet.cardDo(what);
+  if (what === 'house' || what === 'feed') return closeCard(); // 밥은 고양이가 걸어가 먹는 걸 보여 준다
+  paintCard(d);
 });
 
 // ---------- 걸어 다니기 ----------
@@ -1705,7 +1797,7 @@ pet.onTreat(({ key }) => {
 function placeOverlays() {
   if (catX == null) return;
   const focusOn = !!focusEl && !focusEl.hidden;
-  if (bubbleEl.hidden && hintEl.hidden && loadingEl.hidden && !focusOn) return;
+  if (bubbleEl.hidden && hintEl.hidden && loadingEl.hidden && !focusOn && !card) return;
   const headPx = (PetSprite.GRID - sprite.headTop()) * scale + catLift;
   const keepInX = (el) => {
     const half = el.offsetWidth / 2 + 6;
@@ -1721,6 +1813,13 @@ function placeOverlays() {
     focusEl.style.bottom = `${Math.round(headPx + 6 + hintUp)}px`;
     focusEl.style.left = `${keepInX(focusEl)}px`;
     hintUp += 22;
+  }
+  if (card) {
+    cardEl.style.bottom = `${Math.round(Math.max(4, Math.min(window.innerHeight - cardEl.offsetHeight - 6, headPx + 12 + hintUp)))}px`;
+    const cx = keepInX(cardEl);
+    cardEl.style.left = `${cx}px`;
+    const cr = Math.max(0, cardEl.offsetWidth / 2 - 14);
+    cardEl.style.setProperty('--tail-x', `${Math.round(clamp(catX - cx, -cr, cr))}px`);
   }
   if (!bubbleEl.hidden) {
     // 높이 들어 올려서 머리 위에 자리가 없으면 고양이 발 밑으로 내린다. 그래도 모자라면 화면 안에 붙여 둔다
@@ -2736,7 +2835,7 @@ function setOver(v) {
 
 // 이 자리에서 창이 클릭을 받아야 하나 (고양이·말풍선·친구·바닥 물건·흔드는 장난감)
 function hoverTest(e) {
-  return isOverPet(e) || isOverBubble(e) || isOverFriendUi(e) || !!itemAt(e) || isCursorToy() || !!(toy && toy.C && toy.C.wantsMouse && toy.C.wantsMouse(toy, e));
+  return isOverPet(e) || isOverCard(e) || isOverBubble(e) || isOverFriendUi(e) || !!itemAt(e) || isCursorToy() || !!(toy && toy.C && toy.C.wantsMouse && toy.C.wantsMouse(toy, e));
 }
 
 // 마우스가 안 움직여도 마지막 자리로 다시 본다. 누르고 있는 중에는 건드리지 않는다
@@ -2822,6 +2921,7 @@ window.addEventListener('mousemove', (e) => {
   mouseY = e.clientY;
   updateGaze();
   trackRub(e);
+  if (card) cardLeave(!isOverCard(e) && !isOverPet(e));
   // 친구 카드를 끄는 중이면 카드가 따라온다
   if (moveCard(e)) return;
   // 들고 있는 동네 친구는 마우스를 따라온다
@@ -2841,6 +2941,7 @@ window.addEventListener('mousemove', (e) => {
   if (press && !press.noDrag && !dragging && Math.hypot(e.screenX - press.x, e.screenY - press.y) > 4) {
     dragging = true;
     lifted = true;
+    closeCard();
     liftAt = performance.now();
     swing.said = false;
     strollTo = null;
@@ -2863,6 +2964,7 @@ window.addEventListener('mousemove', (e) => {
 
 window.addEventListener('mouseleave', (e) => {
   sprite.gaze = null;
+  if (card) cardLeave(true);
   if (e.buttons === 0 && (dragging || held || cursorDown || fcardDrag || (friend && friend.held))) onMouseUp(e);
   if (!dragging) setOver(false);
 });
@@ -2969,6 +3071,7 @@ function onMouseUp(e) {
     } else pokeTimer = setTimeout(() => {
       pokeTimer = null;
       pet.poke();
+      if (!toy) openCard();
     }, 260);
   }
   press = null;
@@ -2976,6 +3079,7 @@ function onMouseUp(e) {
 let pokeTimer = null;
 
 canvas.addEventListener('dblclick', (e) => {
+  closeCard();
   if (isOverPet(e)) pet.open();
 });
 

@@ -15,13 +15,6 @@ const read = (rel) => fs.readFileSync(path.join(src, rel), 'utf8');
 
 // 펫 창·하우스 창이 읽는 스크립트 (데스크톱판 pet.html · house.html 의 <script> 순서 그대로)
 const COMMON = [
-  'kit/i18n.js',
-  'kit/i18n-obsidian.js',
-  'kit/i18n-goals.js',
-  'kit/i18n-v2.js',
-  'kit/i18n-lp.js', // 2.10.0 LP 플레이어 글
-  'kit/i18n-news.js', // 2.11.0 새로 생긴 것 목록 · 꼬리 모양 글
-  'kit/pixelart.js',
   'kit/sprite.js',
   'kit/friends.js', // 동네 친구 동물 그림 (2.2.0 에 돌아왔다)
   'kit/accessories.js',
@@ -35,6 +28,7 @@ const COMMON = [
   'kit/accessories-sets6.js',
   'kit/accessories-7.js',
   'kit/accessories-star.js',
+  'kit/accessories-xmas.js', // 크리스마스 9벌
   'kit/motions.js',
   'kit/reactions.js',
   'kit/toys.js',
@@ -142,12 +136,8 @@ const HOUSE_BODY = `
       </div>
       <nav class="tabs" id="tabs" role="tablist">
         <button role="tab" aria-selected="false" aria-controls="view" data-tab="home" data-icon="home"><span class="tx"></span></button>
-        <button role="tab" aria-selected="false" aria-controls="view" data-tab="achievements" data-icon="medal"><span class="tx"></span></button>
-        <button role="tab" aria-selected="false" aria-controls="view" data-tab="wardrobe" data-icon="ribbon"><span class="tx"></span><span class="dot" id="dot-wardrobe" hidden></span></button>
-        <button role="tab" aria-selected="false" aria-controls="view" data-tab="shop" data-icon="coin"><span class="tx"></span><span class="dot" id="dot-shop" hidden></span></button>
-        <button role="tab" aria-selected="false" aria-controls="view" data-tab="friends" data-icon="paw"><span class="tx"></span></button>
-        <button role="tab" aria-selected="false" aria-controls="view" data-tab="workshop" data-icon="gem"><span class="tx"></span></button>
-        <button role="tab" aria-selected="false" aria-controls="view" data-tab="stats" data-icon="chart"><span class="tx"></span></button>
+        <button role="tab" aria-selected="false" aria-controls="view" data-tab="cat" data-icon="catface"><span class="tx"></span><span class="dot" id="dot-cat" hidden></span></button>
+        <button role="tab" aria-selected="false" aria-controls="view" data-tab="record" data-icon="chart"><span class="tx"></span></button>
         <button role="tab" aria-selected="false" aria-controls="view" data-tab="settings" data-icon="gear"><span class="tx"></span></button>
       </nav>
     </header>
@@ -192,7 +182,7 @@ const sync = EXPORTS.map((n) => `if (window.${n} !== undefined) ${n} = window.${
 const wrap = (list) => list.map((f) => `/* ${f} */
 ${read(f)}
 ;${sync}`).join('\n');
-const RUN = `function run(window, document, pet, kind) {
+const RUN = `function run(window, document, pet, kind, shared) {
   var module, exports, require;
   var globalThis = window, self = window;
   var setTimeout = window.setTimeout.bind(window), clearTimeout = window.clearTimeout.bind(window);
@@ -202,6 +192,8 @@ const RUN = `function run(window, document, pet, kind) {
   var performance = window.performance, history = window.history, location = window.location;
   var AudioContext = window.AudioContext;
   var ${EXPORTS.join(', ')};
+  window.I18N = I18N = shared.I18N;
+  window.PixelArt = PixelArt = shared.PixelArt;
 ${wrap(COMMON)}
   if (kind === 'pet') {
 ${wrap(PET)}
