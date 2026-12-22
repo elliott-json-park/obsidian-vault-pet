@@ -32,7 +32,7 @@ const BREEDS = [
   // 책벌레: 둥근 안경 무늬, 접힌 귀. 복습을 맞히면 자란다
   {
     key: 'scholar', rarity: 'common', fur: 'gray', ears: 'fold',
-    vary: { fur: ['gray', 'silver', 'blue'], ears: ['fold', 'small'] },
+    vary: { fur: ['gray', 'silver', 'blue'], ears: ['fold', 'small'], tail: ['long'] }, // 붓 꼬리는 짧게 못 자른다 (2026-12-22)
     stages: [
       { key: 'scholar', need: { level: 1 } },
       { key: 'scholar2', need: { level: 12, correct: 30 } },
@@ -168,9 +168,9 @@ const BREEDS = [
 // 단계 전용 모션 (kit/motions.js 의 이름). 2단계부터, 심심할 때 세트 전용 모션처럼 저절로 섞여 나온다 (plugin/host.js idlePool).
 // 첫 것은 진화 직후 한 번 보여 준다. 상점 · 설정에는 안 나온다
 const STAGE_MOTIONS = {
-  cat2: ['slowblink', 'shinyfur'], cat3: ['aura', 'glowup', 'coronation'],
+  cat2: ['dozebook', 'slowblink'], cat3: ['aura', 'glowup', 'coronation'],
   puff2: ['bubbleplay'], puff3: ['cloudloop', 'bubbleplay'],
-  scholar2: ['dozebook'], scholar3: ['calligraphy', 'examboard', 'dozebook'],
+  scholar2: ['calligraphy', 'dozebook'], scholar3: ['examboard', 'calligraphy', 'dozebook'],
   weaver2: ['webhang'], weaver3: ['spider', 'webhang'],
   owl2: ['slowblink'], owl3: ['starcall', 'slowblink'],
   dash2: ['airpunch'], dash3: ['rocket', 'zoomies'],

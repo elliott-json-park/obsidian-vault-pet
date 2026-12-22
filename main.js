@@ -1,5 +1,5 @@
 /*
- * Vault Pet 2.12.0-plus.3 — Obsidian plugin (built 2026-12-18)
+ * Vault Pet 2.12.0-plus.3 — Obsidian plugin (built 2026-12-22)
  * 옵시디언에 글을 쓸수록 자라는 도트 고양이. 소스: src/ (node scripts/build.js 로 이 파일을 만든다)
  * 비공식 팬메이드. Anthropic 과 관련이 없습니다.
  */
@@ -802,7 +802,7 @@ const BREEDS = [
   // 책벌레: 둥근 안경 무늬, 접힌 귀. 복습을 맞히면 자란다
   {
     key: 'scholar', rarity: 'common', fur: 'gray', ears: 'fold',
-    vary: { fur: ['gray', 'silver', 'blue'], ears: ['fold', 'small'] },
+    vary: { fur: ['gray', 'silver', 'blue'], ears: ['fold', 'small'], tail: ['long'] }, // 붓 꼬리는 짧게 못 자른다 (2026-12-22)
     stages: [
       { key: 'scholar', need: { level: 1 } },
       { key: 'scholar2', need: { level: 12, correct: 30 } },
@@ -938,9 +938,9 @@ const BREEDS = [
 // 단계 전용 모션 (kit/motions.js 의 이름). 2단계부터, 심심할 때 세트 전용 모션처럼 저절로 섞여 나온다 (plugin/host.js idlePool).
 // 첫 것은 진화 직후 한 번 보여 준다. 상점 · 설정에는 안 나온다
 const STAGE_MOTIONS = {
-  cat2: ['slowblink', 'shinyfur'], cat3: ['aura', 'glowup', 'coronation'],
+  cat2: ['dozebook', 'slowblink'], cat3: ['aura', 'glowup', 'coronation'],
   puff2: ['bubbleplay'], puff3: ['cloudloop', 'bubbleplay'],
-  scholar2: ['dozebook'], scholar3: ['calligraphy', 'examboard', 'dozebook'],
+  scholar2: ['calligraphy', 'dozebook'], scholar3: ['examboard', 'calligraphy', 'dozebook'],
   weaver2: ['webhang'], weaver3: ['spider', 'webhang'],
   owl2: ['slowblink'], owl3: ['starcall', 'slowblink'],
   dash2: ['airpunch'], dash3: ['rocket', 'zoomies'],
@@ -26071,9 +26071,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'plus.tidyChanged': '노트가 그사이 바뀌었어요. 다시 찾았어요',
       'plus.imported': '원래 Vault Pet 기록을 가져왔어요 (Lv.{lv}). 원래 플러그인은 꺼 두었어요',
       'tab.cats': '고양이 도감',
-      'breed.cheese': '치즈 고양이', 'breed.puff': '경단 고양이', 'breed.scholar': '책벌레 고양이', 'breed.weaver': '거미줄 고양이',
+      'breed.cheese': '치즈 고양이', 'breed.puff': '모찌 고양이', 'breed.scholar': '책벌레 고양이', 'breed.weaver': '거미줄 고양이',
       'breed.owl': '올빼미 고양이', 'breed.dash': '바람 고양이', 'breed.star': '별가루 고양이', 'breed.twin': '두꼬리 고양이',
-      'stage.puff': '경단 고양이', 'stage.puff2': '눈뭉치 경단', 'stage.puff3': '구름 경단',
+      'stage.puff': '모찌 고양이', 'stage.puff2': '눈뭉치 모찌', 'stage.puff3': '구름 모찌',
       'stage.scholar': '책벌레 고양이', 'stage.scholar2': '먹물 책벌레', 'stage.scholar3': '박사 책벌레',
       'stage.weaver': '거미줄 고양이', 'stage.weaver2': '실타래 거미줄', 'stage.weaver3': '별그물 거미줄',
       'stage.owl': '올빼미 고양이', 'stage.owl2': '달깃 올빼미', 'stage.owl3': '별밤 올빼미',
@@ -26327,9 +26327,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'plus.tidyChanged': '筆記剛剛被改過了，已重新搜尋',
       'plus.imported': '已匯入原本 Vault Pet 的存檔（Lv.{lv}），原版外掛已停用',
       'tab.cats': '貓咪圖鑑',
-      'breed.cheese': '起司貓', 'breed.puff': '糰子貓', 'breed.scholar': '書卷貓', 'breed.weaver': '織網貓',
+      'breed.cheese': '起司貓', 'breed.puff': '麻糬貓', 'breed.scholar': '書卷貓', 'breed.weaver': '織網貓',
       'breed.owl': '夜梟貓', 'breed.dash': '疾風貓', 'breed.star': '星塵貓', 'breed.twin': '雙尾貓',
-      'stage.puff': '糰子貓', 'stage.puff2': '雪球糰子', 'stage.puff3': '雲朵糰子',
+      'stage.puff': '麻糬貓', 'stage.puff2': '雪球麻糬', 'stage.puff3': '雲朵麻糬',
       'stage.scholar': '書卷貓', 'stage.scholar2': '墨香書卷貓', 'stage.scholar3': '博士書卷貓',
       'stage.weaver': '織網貓', 'stage.weaver2': '牽絲織網貓', 'stage.weaver3': '星網織網貓',
       'stage.owl': '夜梟貓', 'stage.owl2': '月羽夜梟貓', 'stage.owl3': '星夜梟貓',
@@ -43505,9 +43505,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'plus.tidyChanged': '노트가 그사이 바뀌었어요. 다시 찾았어요',
       'plus.imported': '원래 Vault Pet 기록을 가져왔어요 (Lv.{lv}). 원래 플러그인은 꺼 두었어요',
       'tab.cats': '고양이 도감',
-      'breed.cheese': '치즈 고양이', 'breed.puff': '경단 고양이', 'breed.scholar': '책벌레 고양이', 'breed.weaver': '거미줄 고양이',
+      'breed.cheese': '치즈 고양이', 'breed.puff': '모찌 고양이', 'breed.scholar': '책벌레 고양이', 'breed.weaver': '거미줄 고양이',
       'breed.owl': '올빼미 고양이', 'breed.dash': '바람 고양이', 'breed.star': '별가루 고양이', 'breed.twin': '두꼬리 고양이',
-      'stage.puff': '경단 고양이', 'stage.puff2': '눈뭉치 경단', 'stage.puff3': '구름 경단',
+      'stage.puff': '모찌 고양이', 'stage.puff2': '눈뭉치 모찌', 'stage.puff3': '구름 모찌',
       'stage.scholar': '책벌레 고양이', 'stage.scholar2': '먹물 책벌레', 'stage.scholar3': '박사 책벌레',
       'stage.weaver': '거미줄 고양이', 'stage.weaver2': '실타래 거미줄', 'stage.weaver3': '별그물 거미줄',
       'stage.owl': '올빼미 고양이', 'stage.owl2': '달깃 올빼미', 'stage.owl3': '별밤 올빼미',
@@ -43761,9 +43761,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'plus.tidyChanged': '筆記剛剛被改過了，已重新搜尋',
       'plus.imported': '已匯入原本 Vault Pet 的存檔（Lv.{lv}），原版外掛已停用',
       'tab.cats': '貓咪圖鑑',
-      'breed.cheese': '起司貓', 'breed.puff': '糰子貓', 'breed.scholar': '書卷貓', 'breed.weaver': '織網貓',
+      'breed.cheese': '起司貓', 'breed.puff': '麻糬貓', 'breed.scholar': '書卷貓', 'breed.weaver': '織網貓',
       'breed.owl': '夜梟貓', 'breed.dash': '疾風貓', 'breed.star': '星塵貓', 'breed.twin': '雙尾貓',
-      'stage.puff': '糰子貓', 'stage.puff2': '雪球糰子', 'stage.puff3': '雲朵糰子',
+      'stage.puff': '麻糬貓', 'stage.puff2': '雪球麻糬', 'stage.puff3': '雲朵麻糬',
       'stage.scholar': '書卷貓', 'stage.scholar2': '墨香書卷貓', 'stage.scholar3': '博士書卷貓',
       'stage.weaver': '織網貓', 'stage.weaver2': '牽絲織網貓', 'stage.weaver3': '星網織網貓',
       'stage.owl': '夜梟貓', 'stage.owl2': '月羽夜梟貓', 'stage.owl3': '星夜梟貓',
@@ -49662,36 +49662,55 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     this.pattern(mir(WING), a.left - 6, a.neck - 9 + up, m, false);
   });
 
-  /* ── 치즈: 고양이 → 공부 고양이(목도리 · 갈기 볼 · 줄무늬 꼬리) → 현자(수염 · 이마 보석 · 후광 · 도포) ── */
+  /* ── 치즈: 고양이 → 공부 고양이(물음표처럼 말린 꼬리 · 머리 옆 물음표가 느낌표로 · 머리 뒤의 작은 노트 그래프)
+   *          → 현자(땅까지 늘어져 흔들리는 흰 수염 · 긴 흰 눈썹 · 이마 보석 · 끝이 하얗게 빛나는 긴 꼬리 · 발치의 안개) ──
+   * 2026-12-22: 전엔 목도리 · 귀 뒤 연필 → 수염 · 후광 · 줄무늬 도포였다. 앉은 몸 · 종 모양 도포로 바꿨다가 옷과 겹쳐 접었다:
+   * 몸은 1단계 고양이 그대로(코스튬이 맞게), 바뀌는 건 꼬리 · 몸 뒤 · 발치 · 얼굴 털뿐 */
   const cheese1 = base;
   const HEAD_CAT = ['.OBBBSBSBSBBBO.', '.OBBBBBSBBBBBO.', '.OBBBBBBBBBBBO.'];
+  // 공부 고양이: 물음표처럼 말린 꼬리. 머리 옆 물음표가 3초마다 느낌표가 되고, 머리 뒤 왼쪽에 점 넷이 선으로 이어지는 작은 노트 그래프가 떠 있다.
+  // 몸은 1단계 고양이 그대로라 코스튬이 꼭 맞는다 (2026-12-22, 책상다리 몸은 옷과 겹쳐 접었다)
+  const GRAPH_N = [[0, -4], [-4, 1], [4, 2], [1, 5]], GRAPH_E = [[0, 1], [0, 2], [1, 3], [2, 3]];
   const cheese2 = form(
-    [...HEAD_CAT, 'OOBBBBBBBBBBBOO', 'OLBBBBBBBBBBBLO', '.OLBBBBBBBBBLO.', '..OBBBBBBBBBO..', '.OBBBMMMMMBBBO.', '.OBBBMMMMMBBBO.', '.OBBOOBBBOOBBO.', '..OO..OOO..OO..'],
-    { x: 13, y: 3, rows: ['.OOO.', 'OLLLO', 'OBBBO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBO.', '.OO..'] },
+    [...HEAD_CAT, '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OSBBBBBBBBBSO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBOOBBOOBBOO.', '..OO..OO..OO...'],
+    { x: 13, y: 2, rows: ['.OOO.', 'OBBBO', 'OBOBO', '.O.BO', '..OBO', '..OBO', '.OBO.', '.OBO.', 'OBO..', 'OO...'] },
     {
+      back: awake(function (g, a, t) {
+        // 노트 그래프: 1초마다 선이 하나 더 이어지고 4초마다 처음부터. 막 그어진 선은 깜빡인다
+        const cx = a.hx - 13, cy = a.top + 2, n = Math.floor(t % 4) + 1;
+        GRAPH_E.slice(0, n).forEach(([i, j], e) => {
+          const [x1, y1] = GRAPH_N[i], [x2, y2] = GRAPH_N[j], c = e === n - 1 && per(t, 0.4, 0.2) ? '#ffffff' : '#b9c6ff';
+          for (let k = 0; k <= 6; k++) this.px(cx + x1 + ((x2 - x1) * k) / 6, cy + y1 + ((y2 - y1) * k) / 6, c, false);
+        });
+        for (const [dx, dy] of GRAPH_N) this.pattern(['XX', 'XX'], cx + dx - 1, cy + dy - 1, { X: '#6f8bff' }, false);
+      }),
       mark: awake(function (g, a, t) {
-        const R = '#e0453a', r = '#b0302a';
-        this.rect(a.left + 1, a.neck, 11, 1, R);
-        this.rect(a.left + 3, a.neck + 1, 2, 1, r);
-        const f = per(t, 1.4, 0.7) ? 0 : 1;
-        this.pattern(f ? ['RR.', '.RR', '..R'] : ['RR.', '.R.', '.RR'], a.left - 1, a.neck, { R }, false);
-        // 귀 뒤에 꽂은 연필
-        this.pattern(['..Y', '.Y.', 'K..'], a.right - 2, a.top - 1, { Y: GOLD, K: '#5a4632' }, false);
+        // 머리 옆에 떠서 까딱이는 물음표. 3초마다 느낌표가 되며 반짝 (알았다!)
+        const p = (t % 3) / 3, x = a.right + 3;
+        if (p < 0.72) this.pattern(['XXX', '..X', '.XX', '...', '.X.'], x, a.top - 6 + (per(t, 1, 0.5) ? 0 : 1), { X: '#6f8bff' }, false);
+        else {
+          this.pattern(['.Y.', '.Y.', '.Y.', '...', '.Y.'], x, a.top - 6, { Y: GOLD }, false);
+          if (p < 0.85) this.pattern(['W...W', '.....', '.....', '.....', 'W...W'], x - 1, a.top - 6, { W: '#fff3a8' }, false);
+        }
       }),
     },
   );
   const cheese3 = form(
-    [...HEAD_CAT, 'OOBBBBBBBBBBBOO', 'OLBBBBBBBBBBBLO', 'OLLBBBBBBBBBLLO', '.OOBBBBBBBBBOO.', '.OBBBBMMMBBBBO.', 'OBBBBBMMMBBBBBO', 'OBBSBBMMMBBSBBO', 'OBBOOOBBBOOOBBO', '.OO...OOO...OO.'],
-    { x: 13, y: 1, rows: ['..OOO.', '.OLLLO', 'OLLLLO', 'OLLBBO', 'OBBBBO', 'OBBBBO', 'OBBBO.', 'OBBBO.', 'OBBO..', 'OBBO..', '.OO...'] },
+    [...HEAD_CAT, '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OSBBBBBBBBBSO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBOOBBOOBBOO.', '..OO..OO..OO...'],
+    // 끝이 하얗게 빛나는 긴 꼬리
+    { x: 13, y: 0, rows: ['.OOO.', 'OLLLO', 'OLLLO', '.OLO.', '.OBO.', '.OBO.', '.OBO.', '.OBO.', 'OBO..', 'OBO..', 'OO...'] },
     {
       sparkle: '#fffbe0',
-      // 머리 뒤에서 도는 금빛 후광
       back: awake(function (g, a, t) {
-        headRing.call(this, g, a, t, { n: 14, rx: 10.5, ry: 9.5, spin: 0.6, color: (k) => (k % 2 ? GOLD : '#fff3a8') });
+        // 발치를 감도는 안개: 양옆으로 천천히 밀려 나가며 옅어진다
+        for (let k = 0; k < 3; k++) {
+          const p = (t * 0.25 + k / 3) % 1, w = 3 + Math.round(p * 5), c = `rgba(255,255,255,${(0.7 * (1 - p)).toFixed(2)})`;
+          for (const d of [-1, 1]) this.rect(a.cx + d * (3 + Math.round(p * 9)) - (d < 0 ? w - 1 : 0), a.ground - (k === 1 ? 1 : 0), w, 1, c);
+        }
       }),
       mark: marks(awake(function (g, a, t) {
-        const W = '#ffffff';
-        // 이마의 보석, 길게 늘어진 흰 눈썹, 가슴까지 오는 수염
+        const W = '#ffffff', s = per(t, 2.4, 1.2) ? 0 : 1;
+        // 이마의 보석, 길게 늘어진 흰 눈썹
         this.pattern(['.C.', 'CWC', '.C.'], a.hx - 1, a.top + 1, { C: '#35c3dd', W });
         this.rect(a.eyeL - 1, a.ey - 2, a.ew + 1, 1, W);
         this.px(a.eyeL - 2, a.ey - 1, W);
@@ -49699,7 +49718,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         this.rect(a.eyeR, a.ey - 2, a.ew + 1, 1, W);
         this.px(a.eyeR + a.ew + 1, a.ey - 1, W);
         this.px(a.eyeR + a.ew + 1, a.ey, W);
-        this.pattern(['W.....W', 'WW...WW', '.WWWWW.', '.WWWWW.', '..WWW..', '..WWW..', '...W...'], a.hx - 3, a.my + 1, { W });
+        // 땅까지 늘어진 수염 (옷 위로 드리운다). 아래쪽이 좌우로 흔들린다
+        ['W.....W', 'WW...WW', '.WWWWW.', '.WWWWW.', '..WWW..', '..WWW..', '..WWW..'].forEach((row, j) => this.pattern([row], a.hx - 3 + (j > 4 ? s : 0), a.my + 1 + j, { W }, false));
       }), orbit('#9ff0ff', 3, 13, 1.1)),
     },
   );
@@ -49778,7 +49798,10 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     },
   );
 
-  /* ── 책벌레: 책벌레 → 먹물(붓 꼬리 · 먹 묻은 발 · 두루마리) → 박사(콧수염 · 나비넥타이 · 깃펜 꼬리 · 떠 있는 책) ── */
+  /* ── 책벌레: 책벌레 → 먹물(큰 붓 꼬리 · 머리 위로 그어지는 먹 획 · 붓끝에서 떨어지는 먹)
+   *            → 박사(큰 깃펜 꼬리 · 머리 뒤를 도는 글자 셋 · 양옆에서 날아오르는 종이) ──
+   * 2026-12-22: 전엔 두루마리를 메고 붓 꼬리 → 콧수염 · 나비넥타이 · 떠 있는 책이었다. 몸 윤곽이 그대로라 코스튬처럼 보여서, 거미줄 · 올빼미처럼 몸 자체가 바뀌게.
+   * 몸은 두 단계 다 1단계 고양이 그대로(코스튬이 맞게). 바뀌는 건 꼬리 · 몸 뒤(back) · 발치뿐 */
   const scholar1 = body(
     ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBBMMMMMBBO..', '..OBBOOOOOBBO..', '.OOOO.....OOOO.'],
     { x: 13, y: 3, rows: ['.OO.', 'OBBO', 'OBBO', 'OBBO', 'OBBO', 'OBBO', '.OO.'] },
@@ -49795,56 +49818,60 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     }
     this.px(Math.round((a.eyeL + a.eyeR + a.ew) / 2) - 1, a.ey - 1, Y);
   }
-  function letters(g, a, t) {
-    const glyphs = [['XXX', 'X.X', 'XXX', 'X.X', 'X.X'], ['XX.', 'X.X', 'XX.', 'X.X', 'XX.'], ['.XX', 'X..', 'X..', 'X..', '.XX']];
-    const k = Math.floor(t / 1.6) % glyphs.length;
-    const p = (t % 1.6) / 1.6;
-    this.pattern(glyphs[k], a.right + 4, a.top - 4 - Math.round(p * 5), { X: p < 0.7 ? '#6f8bff' : '#b9c6ff' }, false);
-  }
   const scholarBase = grow(scholar1, null, glasses);
   const SCH_E = { eye: { w: 1, h: 2, spread: 2, dy: 0 } };
-  const SCH_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBMMMMMMMBO..', '...OMMMMMMMO...', '..OBBMMMMMBBO..'];
   const INK = '#2b3566';
+  // 먹물: 꼬리가 큰 붓(먹 먹은 검은 끝 · 밝은 붓털 · 어두운 자루). 등 뒤 머리 위로 큰 먹 획이 4초마다 그어졌다 지워지고, 붓끝에서 먹이 떨어져 발치에 고인다
+  // 몸은 1단계 고양이 그대로라 코스튬이 꼭 맞는다 (2026-12-22, 두루마리 몸은 옷이 뚫고 나오는 것처럼 보여 접었다)
+  function inkSwash(g, a, t) {
+    const p = (t % 4) / 4, n = 80, cx = a.hx, cy = a.top + 6;
+    if (p > 0.85) return;
+    const drawn = Math.min(1, p / 0.6);
+    const c = p > 0.7 ? '#8a93b8' : INK;
+    for (let i = 0; i <= n * drawn; i++) {
+      const ang = Math.PI * (1 + i / n); // 왼쪽에서 머리 위를 지나 오른쪽으로
+      const th = i < n * 0.15 || i > n * 0.75 ? 1 : 2;
+      const x = cx + Math.cos(ang) * 14, y = cy + Math.sin(ang) * 10;
+      for (let k = 0; k < th; k++) this.px(x, y - k, c, false);
+    }
+  }
   const scholar2 = form(
-    [...SCH_HEAD, '..OBBBMMMBBBO..', '..OSSOOOOOSSO..', '.OOOO.....OOOO.'],
-    // 붓 꼬리: 먹 묻은 붓털이 위로
-    { x: 13, y: 2, rows: ['..O..', '.OSO.', '.OSO.', 'OSSSO', 'OSSSO', '.OLO.', '.OBO.', '.OBO.', '.OBO.', '..O..'] },
+    ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBBMMMMMBBO..', '..OBBOOOOOBBO..', '.OOOO.....OOOO.'],
+    // 붓 꼬리
+    { x: 13, y: 1, rows: ['.OOO.', 'OOOOO', 'OLLLO', 'OLLLO', '.OLO.', '.OSO.', '.OSO.', '.OSO.', '.OSO.', '.OBO.', '.OO..'] },
     {
       ...SCH_E,
-      // 등에 멘 두루마리
-      back: awake(function (g, a) {
-        this.pattern(['.OO.....', 'OPPO....', 'OPRPO...', '.OPPPO..', '..OPPPO.'], a.left - 4, a.top - 2, { O: g.c.outline, P: '#f3e2b8', R: '#c0392b' }, false);
-      }),
+      back: awake(inkSwash),
       mark: marks(glasses, awake(function (g, a, t) {
-        // 이마의 먹 붓자국, 발밑에 떨어지는 먹물
-        this.pattern(['K...K', '.KKK.', '..K..'], a.hx - 2, a.top + 1, { K: INK });
-        const d = (t * 4) % 6;
-        this.px(a.right + 2, a.neck - 2 + d, INK, false);
-        this.pattern(['.KK.', 'KKKK'], a.right + 1, a.ground - 1, { K: INK }, false);
+        // 붓끝에서 자루 옆으로 떨어지는 먹물과 발치의 먹 웅덩이
+        const d = (t * 14) % 14, y = a.top - 1 + d;
+        if (y < a.ground) this.px(a.right + 4, y, INK, false);
+        this.pattern(['.KK.', 'KKKK'], a.right + 3, a.ground - 1, { K: INK }, false);
       })),
     },
   );
+  // 박사: 꼬리가 큰 깃펜(넓은 깃 · 어두운 깃대). 머리 뒤로 글자 셋이 천천히 돌고, 양옆으로 글 쓰인 종이가 날아오른다. 몸은 1단계 그대로라 코스튬이 꼭 맞는다
+  const GLYPHS = [['XXX', 'X.X', 'XXX', 'X.X', 'X.X'], ['XX.', 'X.X', 'XX.', 'X.X', 'XX.'], ['.XX', 'X..', 'X..', 'X..', '.XX']];
   const scholar3 = form(
-    [...SCH_HEAD, '.OBBBSMMMSBBBO.', '.OBBBSMMMSBBBO.', 'OBBBBSMMMSBBBBO', '.OOOO.OOO.OOOO.'],
+    ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBMMMMMMMBO..', '..OBBMMMMMBBO..', '..OBBOOOOOBBO..', '.OOOO.....OOOO.'],
     // 깃펜 꼬리
-    { x: 13, y: 1, rows: ['...OO', '..OLO', '.OLLO', '.OLLO', 'OLLLO', 'OLLO.', 'OLLO.', '.OLO.', '.OBO.', '.OBO.', '..O..'] },
+    { x: 13, y: 0, rows: ['...OO.', '..OLLO', '.OLLLO', '.OLLLO', 'OLLLLO', 'OLLLO.', 'OLLLO.', '.OLLO.', '.OLO..', '.OSO..', '.OSO..', '.OBO..', '.OO...'] },
     {
       ...SCH_E,
       sparkle: '#eef2ff',
-      mark: marks(glasses, awake(function (g, a, t) {
-        const W = '#ffffff';
-        // 풍성한 콧수염, 나비넥타이
-        this.pattern(['.WWW.WWW.', 'WWW...WWW', 'W.......W'], a.hx - 4, a.my + 2, { W });
-        this.pattern(['R...R', 'RRYRR', 'R...R'], a.hx - 2, a.neck, { R: '#c0392b', Y: GOLD });
-        // 옆에 떠서 저절로 넘어가는 책
-        const bob = Math.round(Math.sin(t * 1.5));
-        const flip = per(t, 2.4, 0.3);
-        const K = '#3b4a8a', L = '#9fb0e8';
-        this.pattern(
-          flip ? ['OOOOOOOOOOO', 'OWWWWOWWWWO', 'OWLLWOWWLWO', 'OWWWWOWLLWO', 'OWLLWOWWWWO', '.OOOOOOOOO.'] : ['OOOOO.OOOOO', 'OWWWWOWWWWO', 'OWLLWOWLLWO', 'OWWWWOWWWWO', 'OWLLWOWLLWO', '.OOOOOOOOO.'],
-          a.left - 13, a.top + 1 + bob, { O: K, W, L }, false,
-        );
-      }), letters),
+      back: awake(function (g, a, t) {
+        // 머리 뒤를 도는 글자 셋 (뒤로 돌 때 옅어진다)
+        for (let k = 0; k < 3; k++) {
+          const ang = t * 0.9 + (k * Math.PI * 2) / 3;
+          this.pattern(GLYPHS[k], a.hx + Math.cos(ang) * 16 - 1, a.top + 1 + Math.sin(ang) * 6, { X: Math.sin(ang) > 0 ? '#6f8bff' : '#b9c6ff' }, false);
+        }
+        // 글 쓰인 종이 두 장이 양옆에서 천천히 날아오른다
+        for (let k = 0; k < 2; k++) {
+          const p = (t * 0.2 + k / 2) % 1;
+          this.pattern(['PPP', 'PKP', 'PPP', 'PKP', 'PPP'], a.cx + (k ? 13 : -17) + Math.round(Math.sin(t * 1.2 + k * 2) * 2), a.ground - 2 - p * 30, { P: '#fbf6e8', K: INK }, false);
+        }
+      }),
+      mark: glasses,
     },
   );
 
@@ -50154,7 +50181,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
 
   /* ══ 새 품종 넷 (2026-11) ══ */
 
-  /* ── 새싹: 머리에 떡잎 → 꽃봉오리(큰 잎 · 덩굴 목걸이) → 숲지기(가지 뿔 · 꽃 · 나비 · 꽃잎) ── */
+  /* ── 새싹: 머리에 떡잎 → 꽃봉오리(잎 꼬리 끝의 분홍 봉오리 · 양옆 땅에서 몸 뒤로 타고 오르는 덩굴 · 발치의 새싹과 작은 꽃) → 숲지기(가지 뿔 · 꽃 · 나비 · 꽃잎) ── */
   const LEAF = { G: '#6fcf5a', g: '#3f9a3a', P: '#ff8fb5', p: '#e0608a', Y: GOLD, K: '#7a5a32', O: '#2f5a2a' };
   const SPR_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBMMMMMBBBBO', '.OBBBMMMMMBBBO.'];
   const SPR_FEET = ['..OBBOOOOOBBO..', '..OOO.....OOO..'];
@@ -50164,23 +50191,31 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   }
   const sprout1 = form([...SPR_HEAD, '.OBBBBMMMBBBBO.', ...SPR_FEET], { x: 13, y: 5, rows: ['..OO', '.OLO', 'OLLO', 'OLO.', 'OO..'] }, { mark: sproutLeaf });
   const PETAL = ['..OO.', '.OGGO', 'OGgGO', 'OGgGO', 'OGgGO', '.OGO.'];
+  // 꽃봉오리: 잎 꼬리 끝에 봉오리가 맺히고, 양옆 땅에서 덩굴이 몸 뒤로 타고 오르며, 발치에 새싹과 작은 꽃이 돋는다. 몸은 1단계 그대로 (코스튬이 맞게, 2026-12-22)
   const sprout2 = form(
     [...SPR_HEAD, '.OBBBBMMMBBBBO.', '.OBBBBMMMBBBBO.', ...SPR_FEET],
-    { x: 13, y: 4, rows: ['...OO', '..OLO', '.OLLO', 'OLBLO', 'OLLO.', 'OBO..', 'OO...'] },
+    { x: 13, y: 3, rows: ['...OO', '..OLO', '.OLLO', 'OLBLO', 'OLLO.', 'OBO..', 'OO...'] },
     {
-      back: awake(function (g, a) {
-        this.pattern(PETAL, a.right - 1, a.top, LEAF, false);
-        this.pattern(mir(PETAL), a.left - 3, a.top, LEAF, false);
-        this.pattern(PETAL.slice(1), a.right + 1, a.top + 5, LEAF, false);
-        this.pattern(mir(PETAL.slice(1)), a.left - 5, a.top + 5, LEAF, false);
+      back: awake(function (g, a, t) {
+        const s = per(t, 3, 1.5) ? 0 : 1;
+        for (const d of [-1, 1]) {
+          const x0 = d < 0 ? a.left - 6 : a.right + 6; // 꼬리 · 봉오리와 엉키지 않게 한 발 떨어져서
+          for (let j = 0; j < 12; j++) {
+            const y = a.ground - j, x = x0 + d * Math.round(Math.sin(j * 0.8) * 1.5) + (j > 8 ? d * s : 0);
+            this.px(x, y, LEAF.g, false);
+            if (j % 4 === 2) this.pattern(d < 0 ? ['GG.', '.GG'] : ['.GG', 'GG.'], x + (d < 0 ? -3 : 1), y - 1, LEAF, false);
+          }
+        }
       }),
-      mark: awake(function (g, a, t) {
-        // 머리 위 꽃봉오리 (가끔 살짝 벌어진다), 덩굴 목걸이
-        const open = per(t, 4, 1);
-        this.pattern(open ? ['.P.P.', 'PPYPP', '.PpP.', 'GGgGG', '..g..'] : ['..P..', '.PPP.', '.PpP.', 'GGgGG', '..g..'], a.hx - 2, a.top - 4, LEAF);
-        for (let i = 0; i < 11; i++) this.px(a.left + 1 + i, a.neck, i % 2 ? LEAF.g : LEAF.G);
-        this.pattern(['P.P', '.Y.', 'P.P'], a.hx - 1, a.neck - 1, LEAF);
-      }),
+      mark: marks(sproutLeaf, awake(function (g, a, t) {
+        // 꼬리 끝의 봉오리 (가끔 살짝 벌어진다)
+        this.pattern(per(t, 4, 1) ? ['P.P', 'PYP', '.p.'] : ['.P.', 'PPP', '.p.'], a.right + 3, a.top + 1, LEAF, false);
+        // 발치의 새싹. 둘은 가끔 작은 꽃이 핀다
+        for (const [dx, f] of [[-9, 0], [-7, 1], [8, 1], [10, 0]]) {
+          this.px(a.cx + dx, a.ground, LEAF.g, false);
+          this.px(a.cx + dx, a.ground - 1, f && per(t + dx, 5, 2.5) ? LEAF.P : LEAF.G, false);
+        }
+      })),
     },
   );
   const BRANCH = ['....G..GG', '.GG.GK.G.', '.GPG.K.K.', '..GK.KK..', '...KKK...', '....K....', '....K....'];
@@ -50396,7 +50431,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     },
   );
 
-  /* ── 종달새: 이마의 작은 해 · 깃털 꼬리 → 아침해(깃 장식 · 가슴 털 · 등 뒤로 떠오르는 해) → 햇살(해 후광 · 날개 · 빛가루) ── */
+  /* ── 종달새: 이마의 작은 해 · 깃털 꼬리 → 아침해(세 깃 부채 꼬리 · 등 뒤로 떠오르며 빛살을 뻗는 해) → 햇살(해 후광 · 날개 · 빛가루) ── */
   const SUN = { Y: GOLD, y: '#fff3a8', R: '#ffa64d', O: '#c7742a' };
   const LARK_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', '.OBBBBBBBBBBBO.', '.OBBBBMMMBBBBO.'];
   const LARK_FEET = ['..OBBBBBBBBBO..', '...OBOOOOOBO...', '...OOO...OOO...'];
@@ -50412,17 +50447,23 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     this.pattern(['R.y.R', '.RyR.', '..R..'], a.hx - 2 + s, a.top - 5, SUN);
   }
   const lark1 = form([...LARK_HEAD, '..OBBBMMMBBBO..', ...LARK_FEET], { x: 13, y: 4, rows: ['..OO.', '.OLLO', 'OLBLO', 'OLLO.', 'OBO..', 'OO...'] }, { ...LARK_E, mark: larkSun });
+  // 아침해: 꼬리가 세 깃의 부채 꼬리가 되고, 등 뒤 아침해가 빛살을 뻗는다. 몸은 1단계 그대로 (코스튬이 맞게, 2026-12-22)
   const lark2 = form(
     [...LARK_HEAD, '.OBBBBMMMBBBBO.', '..OBBBMMMBBBO..', ...LARK_FEET],
-    { x: 13, y: 3, rows: ['...OO', '..OLO', '.OLLO', 'OLBLO', 'OLLO.', 'OBO..', 'OO...'] },
+    { x: 13, y: 2, rows: ['O.O.O', 'OLOLO', 'OLLLO', 'OLBLO', '.OLO.', '.OBO.', 'OBO..', 'OO...'] },
     {
       ...LARK_E,
-      // 등 뒤에서 떠오르는 아침해 (천천히 오르락내리락)
       back: awake(function (g, a, t) {
-        const up = per(t, 4, 2) ? 0 : 1;
-        this.pattern(['...YYYY...', '.YYyyyyYY.', 'YYyyyyyyYY', 'YYyyyyyyYY'], a.hx - 4, a.top - 7 + up, SUN, false);
+        // 등 뒤에서 떠오르는 아침해 (천천히 오르락내리락) 와 길어졌다 짧아지는 빛살
+        const cx = a.hx, cy = a.top - 5 + (per(t, 4, 2) ? 0 : 1);
+        this.pattern(['...YYYY...', '.YYyyyyYY.', 'YYyyyyyyYY', 'YYyyyyyyYY'], cx - 4, cy - 2, SUN, false);
+        const len = 2 + Math.round((Math.sin(t * 1.5) + 1) * 1.5);
+        for (let k = 0; k <= 6; k++) {
+          const ang = Math.PI + (k * Math.PI) / 6;
+          for (let r = 7; r < 7 + len; r++) this.px(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r * 0.8, r % 2 ? SUN.Y : SUN.R, false);
+        }
       }),
-      mark: marks(larkSun, awake(larkCrest), awake(ruff)),
+      mark: marks(larkSun, awake(larkCrest)),
     },
   );
   const lark3 = form(
@@ -50446,7 +50487,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     },
   );
 
-  /* ── 모래시계: 이마의 모래시계 · 잘록한 허리 · 추 꼬리 → 흐르는 모래(허리띠 · 떨어지는 모래알) → 시간지기(등 뒤 시계판 · 도는 바늘 · 모래알 고리) ── */
+  /* ── 모래시계: 이마의 모래시계 · 잘록한 허리 · 추 꼬리 → 흐르는 모래(커진 추 꼬리 · 추에서 발치로 줄줄 떨어져 쌓이는 모래) → 시간지기(등 뒤 시계판 · 도는 바늘 · 모래알 고리) ── */
   const SAND = { G: '#8a5a2b', g: '#f4c86a', S: '#d9a23f', W: '#fff1c2' };
   const HG_HEAD = ['.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..'];
   const HG_FEET = ['..OBBOOOOOBBO..', '...OO.....OO...'];
@@ -50460,15 +50501,20 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     this.pattern(['gSg'], a.hx - 1, a.neck + 1, SAND);
   }
   const hourglass1 = form([...HG_HEAD, '.OBBBMMMMMBBBO.', '.OBBBMMMMMBBBO.', ...HG_FEET], { x: 13, y: 5, rows: ['.OO', 'OLO', '.OO', '.O.', '.O.'] }, { mark: hourglassMark });
+  // 흐르는 모래: 꼬리 끝 추가 커지고, 추에서 모래가 줄줄 떨어져 발치에 쌓이다가 3초마다 흩어진다. 몸은 1단계 그대로 (코스튬이 맞게, 2026-12-22)
   const hourglass2 = form(
-    [...HG_HEAD, '.OBBBMMMMMBBBO.', 'OBBBBMMMMMBBBBO', '.OBBBMMMMMBBBO.', ...HG_FEET],
-    { x: 13, y: 4, rows: ['.OO.', 'OLLO', '.OO.', '.O..', '.O..', '.O..'] },
+    [...HG_HEAD, '.OBBBMMMMMBBBO.', '.OBBBMMMMMBBBO.', '.OBBBMMMMMBBBO.', ...HG_FEET],
+    { x: 13, y: 2, rows: ['.OOO.', 'OLLLO', 'OLSLO', '.OOO.', '..O..', '..O..', '..O..', '..O..'] },
     {
-      mark: marks(hourglassMark, awake(sash), awake(function (g, a, t) {
-        // 허리띠에서 발 사이로 떨어지는 모래알
-        for (let k = 0; k < 4; k++) {
-          const p = (t * 0.5 + k / 4) % 1;
-          this.px(a.hx - 1 + (k % 3), a.neck + 2 + Math.round(p * (a.ground - a.neck - 4)), k % 2 ? SAND.g : SAND.W, false);
+      mark: marks(hourglassMark, awake(function (g, a, t) {
+        const p = (t % 3) / 3, x = a.right + 3;
+        // 추 옆으로 떨어지는 모래 줄기
+        for (let y = a.top + 4; y < a.ground; y += 2) this.px(x, y + (Math.floor(t * 8) % 2), SAND.g, false);
+        // 발치에 쌓이는 모래 더미 (3초마다 흩어진다)
+        const h = Math.floor(p * 4);
+        for (let j = 0; j < h; j++) {
+          const w = 2 * (h - j) - 1;
+          this.rect(x - (w - 1) / 2, a.ground - j, w, 1, j === h - 1 ? SAND.W : SAND.g);
         }
       })),
     },
@@ -50488,7 +50534,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     },
   );
 
-  /* ── 경단: 접힌 귀 · 동글동글 통통한 줄무늬 몸 · 발그레한 볼 · 흰 턱 → 찹쌀떡(찹쌀가루 점) → 가가미모치(두 켤 몸 · 머리 위 잎 · 따뜻한 빛) ──
+  /* ── 경단: 접힌 귀 · 동글동글 통통한 줄무늬 몸 · 발그레한 볼 · 흰 턱 → 찹쌀떡(동그란 찹쌀떡 꼬리 · 머리 뒤로 오르는 김 · 찹쌀가루 점 · 발치에 흩어진 가루) → 가가미모치(두 켤 몸 · 머리 위 잎 · 따뜻한 빛) ──
    * 2026-12-05: 처음엔 삿갓 고양이였다. 삿갓 · 초록 목걸이는 코스튬이 됐다 (kit/accessories-plus.js) */
   const DANGO_HEAD = ['.OBBBSBSBSBBBO.', '.OBBBBBSBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO'];
   const DANGO_SIDE = ['OBSBBBMMMBBBSBO', 'OBBSBBMMMBBSBBO'];
@@ -50507,10 +50553,22 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     const b = per(t, 2.6, 1.3) ? 0 : 1;
     for (const [dx, dy] of [[-4, 1], [-1, 0], [2, 1], [5, 2], [-6, 3], [4, 4]]) this.px(a.hx + dx, a.top + dy + (dx % 2 ? b : 0), '#fffaf0');
   }
+  // 찹쌀떡: 꼬리가 동그란 찹쌀떡 뭉치. 갓 쪄낸 듯 머리 뒤로 김이 오르고 발치에 찹쌀가루가 흩어져 있다. 몸은 1단계 그대로 (코스튬이 맞게, 2026-12-22)
   const dango2 = form(
     [...DANGO_HEAD, DANGO_SIDE[0], DANGO_SIDE[1], DANGO_SIDE[0], DANGO_SIDE[1], ...DANGO_FEET],
-    { x: 13, y: 4, rows: ['.OO.', 'OBBO', 'OSSO', 'OBBO', 'OSSO', 'OBBO', '.OO.'] },
-    { ...DANGO_E, mark: marks(dangoFace, dangoPowder) },
+    { x: 13, y: 5, rows: ['.OOO.', 'OLLLO', 'OLLLO', 'OLLLO', '.OOO.', '.OBO.', '.OO..'] },
+    {
+      ...DANGO_E,
+      back: awake(function (g, a, t) {
+        for (let k = 0; k < 3; k++) {
+          const p = (t * 0.35 + k / 3) % 1;
+          this.pattern(['.W', 'W.', '.W'], a.hx - 4 + k * 4 + Math.round(Math.sin(t * 2 + k)), a.top - 3 - Math.round(p * 7), { W: `rgba(255,255,255,${(0.8 * (1 - p)).toFixed(2)})` }, false);
+        }
+      }),
+      mark: marks(dangoFace, dangoPowder, awake(function (g, a) {
+        for (const dx of [-9, -7, -3, 5, 7, 9]) this.px(a.cx + dx, a.ground, '#fffaf0', false);
+      })),
+    },
   );
   // 머리 위 귤잎 한 가지 (가가미모치의 꼭대기)
   function dangoLeaf(g, a) {
