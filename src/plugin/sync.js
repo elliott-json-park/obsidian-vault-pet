@@ -211,6 +211,8 @@ const STATE = objOf({
   lastLevel: MAX, lastStage: MAX, stageScheme: MAX, starsPaid: MAX, maxStreakMin: MAX, attendDay: MAX, mealDay: MAX, restDay: MAX, earlyDay: MAX,
   goalLog: mapOf(MAX), toyRecords: DEEP_MAX,
   startedAt: MIN_NZ,
+  // 후원 보상 (3.0): 두 기기에서 같이 넣어도 한 번 받은 것으로 합친다
+  supporterAt: MIN_NZ, supportCoins: MAX,
   greeted: OR, onboarded: OR, starAsked: OR, starPending: OR, initialized: OR, bubbleSplit: OR, keyFix1004: OR, keyFix1009: OR, v2: OR,
   // 모으는 것: 합집합
   items: unionOf(String),

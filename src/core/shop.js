@@ -348,6 +348,16 @@ const ACCESSORIES = [
   { key: 'magiccircle', price: 3000, level: 70, slot: 'effect' },
   { key: 'heavenbeam', price: 4400, level: 78, slot: 'effect' },
   { key: 'dragonaura', price: 5200, level: 80, slot: 'effect' },
+  // ---- 크리스마스 9벌 (2026-12-22). 그림은 kit/accessories-xmas.js ----
+  { key: 'snowmanset', price: 1300, level: 23, slot: 'set', covers: ['head', 'face', 'neck'] },
+  { key: 'snowglobe', price: 700, level: 33, slot: 'head' },
+  { key: 'treeglasses', price: 450, level: 20, slot: 'face' },
+  { key: 'uglysweater', price: 600, level: 30, slot: 'neck' },
+  { key: 'giftsack', price: 700, level: 33, slot: 'back' },
+  { key: 'fireplace', price: 1200, level: 50, slot: 'back' },
+  { key: 'candycane', price: 500, level: 25, slot: 'hand' },
+  { key: 'charitybell', price: 600, level: 30, slot: 'hand' },
+  { key: 'moonsleigh', price: 900, level: 45, slot: 'effect' },
   // ---- 별 상점 끝판왕 코스튬 (8차, 2026-10-09). 코인 값 없이 별(stars)로만 산다. 레벨 잠금 대신 Lv80 뒤 별이 있어야 한다 ----
   // 별 값: 얼굴 1~2 · 몸 2 · 머리 2~3 · 손 3 · 등 3~4 · 효과 4 · 세트 5~6 (사용자 결정). 세트는 효과 칸만 남기고 다 덮는다. 그림은 renderer/accessories-star.js
   { key: 'xcelestialemperor', price: 0, stars: 6, slot: 'set', covers: ['head', 'face', 'neck', 'hand', 'back'] },
@@ -936,7 +946,7 @@ class Shop {
     const tokens = this.usage.totals(this.since()).c;
     // 토큰 코인은 하루씩 계단식으로 센다 (coinsForDay). 업적 보상으로 받은 코인(이미 가진 걸 또 받았을 때)도 번 코인에 넣는다
     // 폴더를 빼기 전에 그 폴더로 번 코인(walletKept)도 번 코인이다 (2.4.0)
-    const earned = this.writtenCoins() + WELCOME_COINS + (this.state.get('walletBonus') || 0) + (this.state.get('walletKept') || 0);
+    const earned = this.writtenCoins() + WELCOME_COINS + (this.state.get('walletBonus') || 0) + (this.state.get('walletKept') || 0) + (this.state.get('supportCoins') || 0);
     const spent = this.state.get('walletSpent') || 0;
     return {
       earned,
@@ -961,6 +971,16 @@ class Shop {
   keepCoins(delta) {
     if (!delta) return;
     this.state.set({ walletKept: Math.max(0, (this.state.get('walletKept') || 0) + delta) });
+  }
+
+  // 후원 감사 선물 (core/support.js 가 코드를 확인한 뒤): 별 코스튬을 모두 옷장에 넣고 코인을 준다. 평생 한 번.
+  // 별 털색은 넣지 않는다 (별로만 산다). 별로 직접 연 것은 starLog 에 남아 있어 '직접 모음' 으로 보인다
+  openSupport(coins, at = Date.now()) {
+    if (this.state.get('supporterAt')) return null;
+    const items = this.state.get('items') || [];
+    const add = ACCESSORIES.filter((x) => isStar(x) && !items.includes(x.key)).map((x) => x.key);
+    this.state.set({ items: [...items, ...add], supporterAt: at, supportCoins: coins });
+    return { coins, opened: add.length };
   }
 
   // 별 지갑: 딴 별(경험치에서 바로 나온다) − 별 상점에서 쓴 별
@@ -1253,6 +1273,7 @@ class Shop {
   summary() {
     const g = this.getGrowth();
     const level = g ? g.level : 1;
+    const byStar = new Set(this.state.get('supporterAt') ? (this.state.get('starLog') || []).map((x) => x.key) : []);
     const row = (it) => ({
       key: it.key,
       kind: it.kind,
@@ -1269,6 +1290,7 @@ class Shop {
       locked: !!(it.level && level < it.level) && !this.dev(),
       blocker: this.blocker(it.key),
       stars: it.stars || undefined,
+      byStar: byStar.has(it.key) || undefined, // 후원자인데 별로 직접 연 것
       fur: it.fur || undefined,
       lpKind: it.lpKind || undefined,
       hex: it.hex || undefined,

@@ -784,6 +784,36 @@ test('꿈틀 문어 모자: 상점 세트(머리·목·등), 네 언어 이름, 
   assert.ok(/octopushat: \{[\s\S]*?back\(g, a, c, t\)[\s\S]*?front\(g, a, c, t\)/.test(kit));
 });
 
+test('크리스마스 코스튬 9벌: 상점 값, 칸, 네 언어 이름, 그림이 있고 빌드 목록에 들어간다', () => {
+  const fs = require('fs');
+  const shop = require('../src/core/shop.js');
+  const kit = fs.readFileSync(path.join(__dirname, '..', 'src/kit/accessories-xmas.js'), 'utf8');
+  const want = { snowmanset: 'set', snowglobe: 'head', treeglasses: 'face', uglysweater: 'neck', giftsack: 'back', fireplace: 'back', candycane: 'hand', charitybell: 'hand', moonsleigh: 'effect' };
+  for (const [k, slot] of Object.entries(want)) {
+    const it = shop.ACCESSORIES.filter((x) => x.key === k);
+    assert.strictEqual(it.length, 1, k);
+    assert.ok(it[0].slot === slot && it[0].price > 0 && it[0].level > 0 && !it[0].stars, k);
+    for (const lang of I18N.LANGS) assert.ok(I18N.UI[lang]['item.' + k], lang + ' item.' + k);
+    assert.ok(new RegExp('^    ' + k + ': \\{', 'm').test(kit), k + ' 그림');
+  }
+  assert.deepStrictEqual(shop.ACCESSORIES.find((x) => x.key === 'snowmanset').covers, ['head', 'face', 'neck']);
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'scripts/build.js'), 'utf8').includes("'kit/accessories-xmas.js'"));
+});
+
+test('홈 타일 (3.0): 아는 타일마다 타일과 시트가 있고, 할 일 입력칸은 폼에 이어진다', () => {
+  const house = require('fs').readFileSync(path.join(__dirname, '..', 'src/kit/house.js'), 'utf8');
+  const tiles = house.match(/const TILES = \{([^}]*)\}/)[1];
+  const sheets = house.match(/const SHEETS = \{(.*)\};/)[1];
+  const ids = JSON.parse(house.match(/const HOME_SECTIONS = (\[[^\]]*\]);/)[1].replace(/'/g, '"'));
+  for (const id of ids) {
+    assert.ok(new RegExp('\\b' + id + ': ').test(tiles), '타일 ' + id);
+    if (id !== 'focus' && id !== 'map') assert.ok(new RegExp('\\b' + id + ': ').test(sheets), '시트 ' + id); // 집중과 노트 지도는 타일에서 다 한다
+  }
+  // 빈 자리(div.todo-add)를 폼으로 잘못 잡으면 시트에서 Enter 를 눌렀을 때 하우스가 통째로 새로 읽힌다
+  assert.ok(house.includes("$('form.todo-add', view)"));
+  for (const lang of I18N.LANGS) for (const k of ['focusGo', 'focusOn', 'breakOn', 'pet', 'more', 'quests', 'questsAll', 'notes', 'links']) assert.ok(I18N.UI[lang]['tile.' + k], lang + ' tile.' + k);
+});
+
 test('i18n: 의견 보내기·저장 파일 안내·자랑 카드에 플러그인 이름', () => {
   for (const lang of I18N.LANGS) {
     for (const k of ['obs.feedback', 'obs.feedbackDesc', 'obs.feedbackBtn', 'obs.dataRestored', 'obs.dataLost', 'obs.costumeIdea', 'obs.costumeIdeaBtn']) assert.ok(I18N.UI[lang][k], lang + ' ' + k);
@@ -1270,7 +1300,7 @@ test('focus: 포모도로 반복은 집중 → 5분 쉬기를 4판 잇고, 네 �
   const { host, sent } = makeHost();
   host.setSettings({ focusCycle: true });
   assert.strictEqual(host.settings.get('focusCycle'), true);
-  let now = Date.now();
+  let now = new Date().setHours(9, 0, 0, 0); // 밤에 돌려도 네 판이 자정을 넘지 않게
   host.focusStart(25, 0, now);
   for (let n = 1; n <= 4; n++) {
     const f = host.goals.focusInfo(now);
@@ -1318,6 +1348,13 @@ test('vaultmap: 노트 지도 · 외톨이 노트 · 최근 노트는 읽기만 
   assert.deepStrictEqual(g.nodes.map((n) => n.path).sort(), ['a.md', 'b.md', 'c.md', 'x/d.md'], '두 걸음까지 · 뺀 폴더 빼고');
   assert.ok(g.edges.length >= 3);
   assert.strictEqual(vm.localGraph(app, 'nope.md'), null);
+  // 3.0 홈 타일: 자리가 남으면 볼트의 다른 노트로 채운다. 두 걸음 안쪽은 그대로이고 뺀 폴더는 안 들어간다
+  const all = app.vault.getMarkdownFiles().map((f) => f.path).filter((p) => !ex(p));
+  const gf = vm.localGraph(app, 'a.md', ex, undefined, true);
+  assert.deepStrictEqual(gf.nodes.slice(0, g.nodes.length), g.nodes);
+  assert.deepStrictEqual(gf.nodes.map((n) => n.path).sort(), [...new Set([...all, 'a.md'])].sort());
+  assert.strictEqual(vm.localGraph(app, 'a.md', ex, 3, true).nodes.length, 3, '넘치지 않는다');
+  assert.ok(all.includes(vm.hubNote(app, ex)), '연 노트가 없을 때의 가운데');
   assert.deepStrictEqual(vm.orphanNotes(app, ex), ['lonely.md']);
   assert.deepStrictEqual(vm.recentNotes(app, ex).map((x) => x.path), ['b.md', 'a.md']);
   // 플러그인의 노트 열기: 있는 것만
@@ -1384,11 +1421,11 @@ test('house · 펫 화면: 하우스가 부르는 pet.* 통로는 frame.js 에 �
   assert.ok(!fs.existsSync(path.join(src, 'core/craving.js')), 'craving.js');
 });
 
-test('home: 칸 순서 · 보이기 설정은 아는 칸만 겹치지 않게, 기본 순서는 목표 · 오늘 · 노트 지도 · 할 일 · 고양이 · 퀘스트 · 최근 노트 (2.0.1)', async () => {
+test('home: 칸 순서 · 보이기 설정은 아는 칸만 겹치지 않게, 기본 순서는 목표 · 집중 · 고양이 · 할 일 · 퀘스트 · LP · 노트 지도 (3.0)', async () => {
   const fs = require('fs');
   const house = fs.readFileSync(path.join(src, 'kit/house.js'), 'utf8');
   const order = (code) => JSON.parse(code.match(/const HOME_SECTIONS = (\[[^\]]*\]);/)[1].replace(/'/g, '"'));
-  const want = ['goal', 'today', 'map', 'todo', 'cat', 'lp', 'quests', 'recent'];
+  const want = ['goal', 'focus', 'cat', 'todo', 'quests', 'lp', 'map'];
   assert.deepStrictEqual(order(house), want);
   assert.deepStrictEqual(order(fs.readFileSync(path.join(src, 'plugin/host.js'), 'utf8')), want, '호스트와 같은 목록');
   const { host, settings } = makeHost();
@@ -1434,7 +1471,7 @@ test('펫 · 하우스 화면: 함께 올라가는 스크립트에 같은 맨 �
   const PET = list('PET');
   const HOUSE = list('HOUSE');
   assert.ok(PET.includes('kit/toyplay5.js'), 'toyplay5');
-  assert.ok(COMMON.includes('kit/i18n-v2.js'), 'i18n-v2');
+  assert.ok(!COMMON.some((f) => /i18n|pixelart/.test(f)), '문구 · 아이콘은 호스트 것을 같이 쓴다 (3.0)');
   assert.ok(COMMON.includes('kit/friends.js'), 'friends.js 가 돌아왔다 (2.2.0)');
   const NAME = /^(?:async\s+)?function\s+([A-Za-z0-9_$]+)|^(?:const|let|var|class)\s+([A-Za-z0-9_$]+)/gm;
   for (const [page, files] of [['pet', [...COMMON, ...PET]], ['house', [...COMMON, ...HOUSE]]]) {
@@ -2057,7 +2094,7 @@ test('features: 동네 친구 · 보물 공방 스위치는 처음부터 켜져 
   }
   // 하우스 탭 버튼
   const build = fs.readFileSync(path.join(__dirname, '..', 'scripts/build.js'), 'utf8');
-  for (const tab of ['friends', 'workshop']) assert.ok(build.includes(`data-tab="${tab}"`), tab);
+  for (const tab of ['friends', 'workshop']) assert.ok(!build.includes(`data-tab="${tab}"`) && /cat: \[[^\]]*\]/.exec(house)[0].includes(`'${tab}'`), tab);
 });
 
 test('workshop: 깜짝 이벤트 → 바닥 보물 → 줍기. 떨군 보물만 받고, 건너뛴 이벤트는 오늘 횟수를 돌려준다', async () => {
@@ -2589,7 +2626,7 @@ test('lp: 집중 시간과 같이 틀기는 켰을 때만, 직접 멈춘 음악�
 test('lp: 홈 칸 · 상점 쪽 · 판 그림 · 글이 연결돼 있다', () => {
   const fs = require('fs');
   const house = fs.readFileSync(path.join(src, 'kit/house.js'), 'utf8');
-  assert.ok(house.includes("lp: lpPanel"), '홈 칸');
+  assert.ok(house.includes('lp: lpTile') && house.includes('lp: () => lpPanel()'), '홈 타일 · 시트');
   assert.ok(house.includes("'toy', 'lp'"), '상점 페이지');
   const LpArt = require(path.join(src, 'kit/lp'));
   let drawn = 0;
@@ -2758,6 +2795,80 @@ test('lp: LP 테이블은 장난감 코너 · 우클릭 장난감에서 감상 �
   host.lpListen(false);
   assert.strictEqual(host.lpListenUntil, 0);
   assert.ok(sent.some(([ch, v]) => ch === 'pet:action' && v === 'happy'));
+});
+
+test('notice: 3.0.0 안내 두 쪽의 글이 네 말 모두 있고, 가리키는 코스튬이 상점에 있다', () => {
+  const shop = require(path.join(src, 'core/shop'));
+  const house = require('fs').readFileSync(path.join(src, 'kit/house.js'), 'utf8');
+  const used = [...house.matchAll(/t\('(upd\.[a-zA-Z]+)'/g)].map((m) => m[1]);
+  assert.ok(used.length >= 12, used.join());
+  const pics = (name) => [...house.match(new RegExp('const ' + name + ' = (.+);'))[1].matchAll(/\['(\w+)', '\w+'\]/g)].map((m) => m[1]);
+  const xmas = pics('XMAS_PICS');
+  assert.strictEqual(xmas.length, 9);
+  for (const k of xmas) assert.ok(shop.find(k).price > 0, k);
+  for (const k of pics('STAR_PICS')) assert.ok(shop.find(k).stars > 0, k);
+  for (const lang of I18N.LANGS) for (const k of [...used, 'shop.xmas', ...xmas.map((x) => 'upd.x.' + x)]) assert.ok(I18N.UI[lang][k], `${lang} ${k}`);
+  assert.strictEqual(I18N.NEWS.filter((g) => g.notice).length, 1);
+});
+
+test('support: 후원자 코드로 별 코스튬 모두 + 코인, 평생 한 번 (3.0)', async () => {
+  const S = require(path.join(src, 'core/support'));
+  const shop = require(path.join(src, 'core/shop'));
+  const { mergeData } = require(path.join(src, 'plugin/sync'));
+  assert.strictEqual(S.SUPPORT_LIVE, true, '3.0.0 에서 켰다 (README 의 Supporting Vault Pet 고지와 짝)');
+  assert.ok(S.HASHES.every((h) => /^[0-9a-f]{64}$/.test(h)), '코드 원문이 아니라 지문만');
+  assert.ok(S.PLACES.every((p) => p.url.startsWith('https://')));
+  const hashes = [await S.hashOf('TESTCODE1234')];
+  assert.ok(await S.codeOk(' test-code 1234 ', hashes), '소문자 · 빈칸 · 줄표');
+  assert.ok(!(await S.codeOk('', [await S.hashOf('')])), '빈 코드는 안 된다');
+
+  const { host } = makeHost();
+  assert.strictEqual(host.supportInfo(false), null, '끄면 칸이 없다');
+  const opened = [];
+  host.plugin.openSupport = (url) => opened.push(url);
+  assert.strictEqual(await host.onInvoke('support:open', null, 'github'), false, '승인 전인 곳은 안 연다');
+  assert.strictEqual(await host.onInvoke('support:open', null, 'bmc'), true);
+  assert.deepStrictEqual(opened, ['https://buymeacoffee.com/elliottpark']);
+  const info = host.housePayload().support;
+  assert.deepStrictEqual([info.at, info.usd, info.coins, info.count, info.places.map((p) => p.key).join()], [0, 3, 5000, 56, 'bmc']);
+  assert.strictEqual((await host.onInvoke('support:redeem', null, 'nope')).reason, 'wrong');
+  assert.strictEqual((await host.onInvoke('support:redeem', null, ' - ')).reason, 'empty');
+  assert.ok(!host.state.get('supporterAt'));
+
+  // 별로 하나 직접 열어 둔 사람
+  host.growth = { ...host.growth, stars: 6, maxed: true };
+  const mine = shop.ACCESSORIES.find((x) => x.stars === 1).key;
+  assert.ok(host.shop.buy(mine).ok);
+  const base = JSON.parse(JSON.stringify({ version: 1, settings: {}, state: host.state.data, usage: {} }));
+  const before = host.shop.wallet().balance;
+  const kinds = host.shop.ownedCounts().acc;
+  const r = await host.redeemSupport('testcode-1234', hashes);
+  assert.ok(r.ok);
+  assert.strictEqual(r.opened, 55);
+  assert.strictEqual(host.shop.wallet().balance - before, 5000);
+  const star = r.payload.shop.star;
+  assert.ok(star.filter((x) => x.kind === 'acc').every((x) => x.owned), '별 코스튬은 모두');
+  assert.ok(star.filter((x) => x.kind === 'fur').every((x) => !x.owned), '별 털색은 그대로 별로');
+  assert.deepStrictEqual(star.filter((x) => x.byStar).map((x) => x.key), [mine], '직접 모은 것 표시');
+  assert.strictEqual(host.shop.ownedCounts().acc, kinds, '코스튬 개수 업적에는 안 들어간다');
+  assert.strictEqual(host.shop.starWallet().spent, 1, '별은 안 쓴다');
+  assert.ok(host.supportInfo(false).at > 0, '이미 후원자면 꺼도 감사 줄이 보인다');
+  assert.strictEqual((await host.redeemSupport('testcode-1234', hashes)).reason, 'already');
+  assert.strictEqual(host.shop.wallet().balance - before, 5000, '두 번 넣어도 한 번');
+
+  // 두 기기에서 따로 넣어도 코인은 한 번
+  const a = JSON.parse(JSON.stringify({ version: 1, settings: {}, state: host.state.data, usage: {} }));
+  const b = JSON.parse(JSON.stringify(a));
+  b.state.supporterAt += 1000;
+  for (const root of [base, null]) {
+    const m = mergeData(root, a, b).state;
+    assert.strictEqual(m.supportCoins, 5000);
+    assert.strictEqual(m.supporterAt, a.state.supporterAt);
+    assert.strictEqual(new Set(m.items).size, m.items.length);
+  }
+  const keys = Object.keys(I18N.UI.ko).filter((k) => k.startsWith('sup.'));
+  assert.ok(keys.length > 15);
+  for (const lang of I18N.LANGS) for (const k of keys) assert.ok(I18N.UI[lang][k], lang + ' ' + k);
 });
 
 (async () => {

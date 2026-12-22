@@ -4089,10 +4089,6 @@ input[type='time'],
   padding: 2px 8px;
 }
 
-/* 노트 지도 */
-.map-panel {
-  padding: 10px 12px;
-}
 /* 2.9.0: 칸 크기 그대로 그린다(늘려 그리지 않음). 배경 없이 옵시디언 그래프 뷰처럼 */
 .mini-graph {
   display: block;
@@ -4142,20 +4138,6 @@ input[type='time'],
   stroke-width: calc(3px / var(--k, 1));
   stroke-linejoin: round;
   pointer-events: none;
-}
-.map-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-}
-.map-foot b {
-  margin-left: 3px;
-}
-.map-sum {
-  margin: 4px 0 0;
 }
 
 /* 최근 노트 */
@@ -4614,10 +4596,6 @@ input[type='time'],
 }
 .mini-graph .gn.me text {
   font-weight: 700;
-}
-.map-hint {
-  margin: 4px 0 0;
-  font-size: 11px;
 }
 
 /* ---------- [옵시디언 2.9.0] 홈 다듬기: 좁은 사이드바 · 방해 금지 자리 · 끝났을 때 반짝임 ---------- */
@@ -5259,4 +5237,845 @@ body.lp-grabbing .lp-tl li .g {
   .lp-bar {
     justify-content: center;
   }
+}
+
+/* ---------- [3.0 시안] 고양이 · 기록 탭 안의 작은 탭 ---------- */
+.subtabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.subtabs button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.subtabs button:hover { color: var(--ink); }
+.subtabs button.on { background: var(--panel, var(--bg)); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.subtabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.subtabs .dot { top: 5px; right: 7px; border-radius: 50%; border: 0; }
+/* 탭이 넷뿐이라 좁은 사이드바에서도 이름을 다 보여 준다 */
+.tabs button .tx, .tabs button:not(.on) .tx, .tabs button.on .tx { display: block; }
+.tabs button { font-size: 12px; }
+/* 좁은 사이드바에서 집중 타이머 설명이 세 줄로 접히지 않게 */
+@media (max-width: 520px) {
+  .fz .fz-main .small { display: none; }
+}
+#view > .subtabs + .h2-row { margin-top: 0; padding-top: 0; border-top: 0; }
+html.theme-dark .subtabs button.on { background: color-mix(in srgb, var(--ink) 20%, var(--bg)); }
+/* 사이드바 기본 너비(300px): 작은 탭 이름을 자르지 않고, 막대가 있는 설정은 설명을 한 줄 위로 올린다 */
+@media (max-width: 380px) {
+  .subtabs { flex-wrap: wrap; }
+  .subtabs button { flex: 1 1 auto; padding: 7px 5px; }
+  .subtabs.four button { flex-basis: 45%; }
+  .field.wide { flex-wrap: wrap; }
+  .field.wide > .lbl { flex: 1 1 100%; }
+}
+
+/* ---------- [3.0] 홈: 한눈에 타일 + 올라오는 시트 ---------- */
+/* 탭이 늘 맨 위다. 고양이 머리(이름 · 레벨)는 고양이 · 기록 탭에서만 그 아래에 보인다. 홈에서는 고양이가 타일에 앉는다 */
+.top {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0;
+}
+.top .tabs {
+  order: -1;
+  flex: none;
+  margin-top: 0;
+}
+.top .hero {
+  padding: 10px 0;
+}
+/* 탭 그림: 폭과 상관없이 늘 이름 위에 */
+.top .tabs button > svg,
+.top .tabs button > .pxi {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+body[data-group='home'] .top .hero,
+body[data-group='settings'] .top .hero {
+  display: none;
+}
+#view[data-tab='home'] {
+  padding: 10px;
+  container-type: inline-size;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 118px;
+  padding: 12px;
+  border-radius: var(--r);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+}
+.tile.full {
+  grid-column: 1 / -1;
+}
+.t-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 20px;
+}
+.t-h h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-open {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+/* 제목 단추가 타일 전체를 덮는다. 안의 단추 · 입력칸 · 체크는 그 위로 올린다 */
+.t-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--r) - 1px);
+}
+.t-open:focus-visible {
+  outline: none;
+}
+.t-open:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tile button:not(.t-open),
+.tile form,
+.tile .todo-check {
+  position: relative;
+  z-index: 1;
+}
+@media (hover: hover) {
+  .t-open:hover::after {
+    box-shadow: inset 0 0 0 1px var(--edge-strong);
+  }
+}
+.t-n {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.t-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.t-sub .pxi,
+.t-sub svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+.t-sub.good {
+  color: var(--good);
+  font-weight: 700;
+}
+.t-ic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -5px -6px -5px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  cursor: pointer;
+}
+.t-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+.t-btns .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* 오늘의 목표 */
+.t-goal .gc-bar {
+  margin: 0;
+}
+.t-goal.off .btn {
+  align-self: flex-start;
+}
+.t-fire {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tg-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tg-v {
+  margin: 0;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tg-v b {
+  font-size: 32px;
+  line-height: 1;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.tg-v span {
+  white-space: nowrap;
+}
+.tg-week {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 36px;
+}
+.tg-week i {
+  width: 9px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 22%, var(--panel));
+}
+.tg-week i.on {
+  background: var(--good);
+}
+.tg-week i.today:not(.on) {
+  background: var(--accent);
+}
+.t-goal.done .gc-bar > i {
+  background: var(--good);
+}
+.t-goal.done .t-sub {
+  color: var(--good);
+  font-weight: 700;
+}
+
+/* 집중: 홈에서 가장 먼저 눈에 띄는 단추 하나 */
+.t-focus {
+  --on: #fff;
+  background: color-mix(in srgb, var(--accent) 80%, #000);
+  border-color: transparent;
+  color: var(--on);
+}
+.t-focus.brk {
+  background: color-mix(in srgb, var(--good) 72%, #000);
+}
+:root.dark {
+  .t-focus {
+    --on: #24140d;
+    background: var(--accent);
+  }
+  .t-focus.brk {
+    background: var(--good);
+  }
+}
+.tf-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: auto 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.t-focus .t-open:focus-visible::after {
+  outline-color: var(--ink);
+}
+.t-focus .t-ic:hover,
+.tf-seg button:hover {
+  background: color-mix(in srgb, var(--on) 18%, transparent);
+}
+.t-focus .t-ic.on {
+  background: color-mix(in srgb, var(--on) 28%, transparent);
+}
+.tf-seg {
+  display: flex;
+  gap: 2px;
+  margin: 0 -4px -4px;
+}
+.tf-seg button {
+  flex: 1;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tf-seg button.on {
+  background: color-mix(in srgb, var(--on) 26%, transparent);
+  font-weight: 700;
+}
+/* 시작 단추: 타일에서 가장 밝은 것 하나. 반쪽 타일이면 맨 아래, 한 줄 타일이면 시간 옆 */
+.tf-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+.tf-main .tf-seg {
+  margin: 0 -4px;
+}
+.t-focus .tf-go {
+  justify-content: center;
+  min-height: 34px;
+  border-color: transparent;
+  background: var(--on);
+  color: color-mix(in srgb, var(--accent) 70%, #000);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.t-focus .tf-go:hover {
+  background: color-mix(in srgb, var(--on) 88%, var(--accent));
+}
+.t-focus .tf-go:focus-visible {
+  outline: 2px solid var(--on);
+  outline-offset: 2px;
+}
+.t-focus.full .tf-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(40%, auto);
+  align-items: center;
+}
+.t-focus.full .tf-go {
+  grid-area: 1 / 2;
+}
+.t-focus.full .tf-seg {
+  grid-column: 1 / -1;
+}
+:root.dark {
+  .t-focus .tf-go {
+    color: var(--accent);
+  }
+}
+.tf-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--on) 30%, transparent);
+  overflow: hidden;
+}
+.tf-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--on);
+  transition: width 1s linear;
+}
+.t-focus .t-btns .btn {
+  border-color: color-mix(in srgb, var(--on) 60%, transparent);
+  background: transparent;
+  color: inherit;
+}
+.t-focus .t-btns .btn:hover {
+  background: color-mix(in srgb, var(--on) 18%, transparent);
+}
+
+/* 고양이 */
+.t-cat {
+  background: color-mix(in srgb, var(--top-tint) 70%, var(--panel));
+}
+.tc-cat {
+  align-self: center;
+  flex: 1;
+  min-height: 72px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.tc-cat #hero {
+  display: block;
+  width: 128px;
+  height: 128px;
+  margin: -44px 0 0;
+  background: none;
+  pointer-events: none; /* 그림의 빈 위쪽이 제목 단추를 가리지 않게. 누르는 곳은 감싼 단추다 */
+}
+.tc-food {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tc-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  overflow: hidden;
+}
+.tc-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--good);
+}
+.t-cat.hungry .tc-bar i {
+  background: var(--accent);
+}
+.tc-food .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 할 일 */
+.t-todo {
+  min-height: 0;
+}
+.t-todo .todos {
+  margin: 0;
+}
+.t-todo .todo {
+  padding: 5px 0;
+  border: 0;
+}
+.t-todo .todo-check {
+  margin: -6px;
+  padding: 6px;
+}
+.t-todo .todo-t {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-todo .todo-add {
+  margin: 0;
+}
+.t-todo .todo-add.ph {
+  height: 32px;
+}
+
+/* 퀘스트 */
+.tq {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.tq li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+.tq-t {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.4;
+}
+.tq-n {
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tq li.done .tq-t {
+  color: var(--muted);
+}
+.tq-bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.tq-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.tq li.done .tq-bar i {
+  background: var(--good);
+}
+.t-quests:not(.full) .tq {
+  margin-top: auto;
+}
+.t-quests:not(.full) .tq li {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* LP */
+.tl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tl-row .lp-disc {
+  flex: 0 0 44px;
+}
+.tl-song {
+  margin: auto 0 0;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 노트 지도: 늘 한 줄. 그래프가 타일 양옆 끝까지 닿는다 */
+.t-map .mini-graph-wrap {
+  margin: 0 -11px;
+  border-block: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--soft) 35%, var(--panel));
+  overflow: hidden;
+}
+.t-map .mini-graph {
+  border-radius: 0;
+}
+.tm-none {
+  margin: auto 0;
+  text-align: center;
+}
+
+/* 아주 좁은 사이드바: 그림을 빼고 글자를 지킨다 */
+@container (max-width: 262px) {
+  .tf-time .pxi,
+  .tf-time svg,
+  .tc-food .btn .pxi,
+  .tc-food .btn svg {
+    display: none;
+  }
+  .tl-row {
+    gap: 6px;
+  }
+  .tl-row .lp-disc {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+  }
+}
+.tl-row .lp-ic {
+  flex: none;
+}
+/* 넓은 탭: 한 줄에 네 칸 */
+@container (min-width: 560px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .tile,
+  .t-todo {
+    min-height: 168px;
+  }
+  .tile.full,
+  .tile.wfill {
+    grid-column: span 2;
+  }
+  .tile.full.wfill {
+    grid-column: 1 / -1;
+  }
+  .t-goal .tg-row {
+    flex: 1;
+  }
+  .tg-v b {
+    font-size: 40px;
+  }
+  .tg-week {
+    height: 64px;
+  }
+  .tg-week i {
+    width: 12px;
+  }
+  .t-todo .todo-add {
+    margin-top: auto;
+  }
+}
+.home-foot {
+  margin: 10px 0 0;
+}
+
+/* 시트: 좁으면 아래에서 올라오고, 넓으면 가운데 아래에 같은 모양으로 뜬다 */
+.sheet-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  background: rgba(30, 18, 12, 0.45);
+}
+.sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  max-height: 88%;
+  translate: -50% 0;
+  background: var(--bg);
+  border-radius: 16px 16px 0 0;
+  outline: none;
+}
+.sheet-h {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 12px 10px 10px 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.sheet-h h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+}
+.sheet-h .hsec-acts {
+  margin-left: auto;
+}
+.sheet-x {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  border-color: transparent;
+  font-size: 18px;
+  line-height: 1;
+}
+.sheet-b {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px 20px;
+}
+.sheet .quest-sub {
+  margin-top: 0;
+}
+.sheet.opening {
+  animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet-bg.opening {
+  animation: sheet-dim 0.22s ease;
+}
+.sheet.closing {
+  animation: sheet-in 0.15s ease-in reverse forwards;
+}
+.sheet-bg.closing {
+  animation: sheet-dim 0.15s ease reverse forwards;
+}
+@keyframes sheet-in {
+  from {
+    translate: -50% 100%;
+  }
+}
+@keyframes sheet-dim {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet.opening,
+  .sheet-bg.opening {
+    animation: none;
+  }
+}
+/* 목표 시트: 최근 7일 */
+.gw {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.gw li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(44px, auto) 14px;
+  align-items: center;
+  gap: 8px;
+}
+.gw li b {
+  text-align: right;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.gw li.today > span:first-child,
+.gw li.today b {
+  font-weight: 700;
+}
+.gw-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.gw-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 30%, var(--panel));
+}
+.gw li.on .gw-bar i {
+  background: var(--good);
+}
+.gw li.today:not(.on) .gw-bar i {
+  background: var(--accent);
+}
+.gw-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 14px 0 0;
+  font-size: 12px;
+}
+/* 고양이 시트 */
+.cs-mood {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.gauge .cs-xp {
+  flex: none;
+  width: auto;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.cs-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.cs-btns .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+/* 할 일 입력칸: 글꼴과 안쪽 여백 (타일 · 시트 같이) */
+.todo-add input[type='text'] {
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: inherit;
+}
+.todo-add input[type='text']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.sheet .gauge {
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+}
+
+/* ---------- [3.0] 후원하고 별 코스튬 모두 열기 (별 상점) ---------- */
+.panel.sup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px 14px; }
+.sup-row .sup-tx { flex: 1 1 170px; display: flex; flex-direction: column; gap: 2px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.sup-row .btn { flex: 0 0 auto; margin: 0; }
+.sup-modal .modal-box { max-width: 400px; }
+.sup-modal h3 { margin: 16px 0 6px; font-size: 13px; }
+.sup-modal p { margin: 6px 0 0; word-break: keep-all; overflow-wrap: anywhere; }
+.sup-get { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.sup-get li { display: flex; align-items: center; gap: 8px; }
+.sup-places { display: flex; flex-wrap: wrap; gap: 8px; }
+.sup-places .btn { flex: 1 1 140px; margin: 0; justify-content: center; text-align: center; }
+.sup-form { display: flex; flex-wrap: wrap; gap: 8px; }
+.sup-form input[type='text'] { flex: 1 1 180px; min-width: 0; width: auto; height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit; font-size: 13px; }
+.sup-form .btn { flex: 0 0 auto; margin: 0; }
+.sup-modal .sup-err:empty { display: none; }
+.sup-modal .sup-err { font-size: 12px; font-weight: 700; color: #b3372b; }
+:root.dark {
+  .sup-modal .sup-err { color: #ff9d8f; }
+}
+
+/* 업데이트 안내 두 쪽 (3.0): 1쪽 후원으로 별 코스튬 열기, 2쪽 크리스마스 코스튬과 GitHub 별 부탁 */
+.upd-modal .modal-box { max-width: 336px; padding: 0; border-radius: 12px; border-width: 1.5px; font-size: 14px; line-height: 1.5; word-break: keep-all; overflow-wrap: break-word; }
+.upd-body { display: grid; gap: 12px; padding: 18px 18px 0; }
+.upd-body h2 { margin: 0; font-size: 21px; line-height: 1.3; letter-spacing: -0.02em; text-wrap: balance; outline: none; }
+.upd-body p { margin: 0; font-size: 13px; }
+.upd-cmp { border-radius: 10px; overflow: hidden; }
+.upd-cmp > div { display: grid; gap: 1px; padding: 10px 12px 12px; }
+.upd-cmp .k { font-size: 12.5px; opacity: 0.85; }
+.upd-old { background: var(--soft); }
+.upd-new { background: #28234a; color: #fff; }
+.upd-new b { font-size: 16px; line-height: 1.35; }
+.upd-cats { display: flex; justify-content: space-between; margin: 0 -6px 4px; }
+.upd-cats canvas { width: 25%; max-width: 68px; height: auto; aspect-ratio: 1; }
+.upd-old canvas { filter: brightness(0); opacity: 0.26; }
+.upd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; margin: 0; padding: 0; list-style: none; text-align: center; font-size: 12px; line-height: 1.3; }
+.upd-pic { display: block; position: relative; aspect-ratio: 48 / 39; margin-bottom: 4px; border-radius: 8px; overflow: hidden; background: var(--soft); }
+.upd-pic canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; aspect-ratio: 1; }
+.upd-pic.moonsleigh canvas { left: 10%; width: 80%; }
+.upd-btn { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 6px 14px; border: 0; border-radius: 8px; background: var(--soft); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.upd-btn:hover { background: color-mix(in srgb, var(--soft) 88%, var(--ink)); }
+.upd-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.upd-btn.main { background: color-mix(in srgb, var(--accent) 74%, #2a0f06); color: #fff; }
+.upd-btn.main:hover { background: color-mix(in srgb, var(--accent) 64%, #2a0f06); }
+.upd-btn.git { background: #24292f; color: #fff; }
+.upd-btn.git:hover { background: #3a4149; }
+.upd-star { display: grid; gap: 10px; margin: 2px -18px 0; padding: 14px 18px 16px; background: color-mix(in srgb, var(--soft) 55%, var(--panel)); }
+.upd-star p b, .upd-star p span { display: block; }
+.upd-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 18px 18px; }
+.upd-foot .muted { margin-right: auto; font-size: 13px; }
+:root.dark {
+  .upd-old canvas { filter: brightness(0) invert(1); opacity: 0.2; }
+  .upd-pic { background: #d8cbbd; }
+  .upd-btn.git { background: #f0e6dc; color: #231c18; }
+  .upd-btn.git:hover { background: #fff; }
 }

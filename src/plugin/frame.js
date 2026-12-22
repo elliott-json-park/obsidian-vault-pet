@@ -5,6 +5,8 @@
 //  - window.innerWidth·document.body 처럼 '창 하나를 통째로 쓴다'는 가정이 그대로 맞는다
 // preload.js 가 contextBridge 로 넣어 주던 window.pet 을 여기서 똑같은 이름으로 넣어 준다.
 const ASSETS = require('./kit-assets');
+// 문구(네 언어 90만 자)와 도트 아이콘은 호스트가 이미 읽어 둔 것을 같이 쓴다. 전에는 고양이 · 하우스 화면이 저마다 다시 읽었다
+const SHARED = { I18N: require('../kit/i18n'), PixelArt: require('../kit/pixelart') };
 
 // preload.js 의 표. [이름, 종류, 채널]. 종류: send = 보내기만, invoke = 답을 기다림, on = 알림 받기
 const API = [
@@ -38,6 +40,8 @@ const API = [
   ['onTreat', 'on', 'pet:treat'],
   ['open', 'send', 'pet:open'],
   ['context', 'send', 'pet:context'],
+  ['card', 'invoke', 'pet:card'], // 고양이를 누르면 뜨는 작은 카드 (3.0 시안)
+  ['cardDo', 'invoke', 'pet:card-do'],
   ['onConfig', 'on', 'pet:config'],
   ['onState', 'on', 'pet:state'],
   ['onBubble', 'on', 'pet:bubble'],
@@ -81,6 +85,8 @@ const API = [
   ['feedback', 'invoke', 'app:feedback'],
   ['star', 'invoke', 'app:star'], // GitHub 별 안내 (누를 때만 브라우저로 연다)
   ['costumeIdea', 'invoke', 'app:costume-idea'], // 코스튬 제안하기 (2.7.0): 양식이 채워진 GitHub 새 이슈
+  ['supportOpen', 'invoke', 'support:open'], // 후원 페이지 열기 (3.0)
+  ['supportRedeem', 'invoke', 'support:redeem'], // 후원자 코드 넣기
   ['starShown', 'invoke', 'app:star-shown'], // 별 안내 창을 띄웠다 (한 번만)
   ['onData', 'on', 'house:data'],
   ['onMood', 'on', 'house:mood'],
@@ -163,7 +169,7 @@ class KitFrame {
   run() {
     const win = this.win;
     try {
-      ASSETS.run(win, win.document, win.pet, this.kind);
+      ASSETS.run(win, win.document, win.pet, this.kind, SHARED);
       win.__kcLoaded = true;
     } catch (e) {
       this.failed = true;

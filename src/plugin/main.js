@@ -97,7 +97,11 @@ class HouseView extends ItemView {
   async onOpen() {
     this.contentEl.empty();
     this.contentEl.addClass('kitcommit-house-view');
-    this.mountFrame();
+    // 사이드바에 새로 열면 옵시디언이 화면에 붙이기 전에 onOpen 을 부른다. 그때 iframe 에는 창이 없어서
+    // 열 때마다 콘솔에 'Failed to open view' 가 남았다. 붙은 다음(onResize)에 올린다
+    this.waiting = !this.contentEl.isConnected;
+    if (this.waiting) setTimeout(() => this.onResize(), 0);
+    else this.mountFrame();
   }
 
   mountFrame() {
@@ -117,6 +121,15 @@ class HouseView extends ItemView {
     const fw = this.frame && this.frame.win;
     if (!fw) return;
     const ws = this.app.workspace;
+    // 고양이가 하우스 위에 서 있으면(하우스를 가운데 탭에 연 경우. 처음 설치하면 이렇다) 마우스 움직임이 하우스 iframe 안에 갇혀
+    // 고양이가 눌리지 않았다. 옵시디언 창 좌표로 바꿔 펫 창에 넘긴다. 하우스 안에서 뭔가를 끄는 중에는 넘기지 않는다
+    fw.addEventListener('mousemove', (e) => {
+      const st = this.plugin.stage;
+      const el = this.frame && this.frame.iframe;
+      if (!st || !el || e.buttons || el.ownerDocument !== document) return;
+      const r = el.getBoundingClientRect();
+      st.forward({ clientX: r.left + e.clientX, clientY: r.top + e.clientY, screenX: e.screenX, screenY: e.screenY, buttons: 0, target: el });
+    }, { passive: true });
     fw.addEventListener('mousedown', () => {
       if (ws.getActiveViewOfType(HouseView) !== this) ws.setActiveLeaf(this.leaf, { focus: false });
     }, { capture: true });
@@ -143,6 +156,11 @@ class HouseView extends ItemView {
   // 탭을 새 창(팝아웃)이나 다른 분할 창으로 옮기면 iframe 이 새로 읽히면서 비어 버린다. 그러면 다시 올린다
   // (같은 창 안에서 옮기면 문서는 같지만 iframe 안 창이 새것으로 바뀐다)
   onResize() {
+    if (this.waiting && this.contentEl.isConnected) {
+      this.waiting = false;
+      this.mountFrame();
+      return;
+    }
     const fr = this.frame;
     if (!fr) return;
     const stale = !fr.win || !fr.iframe || fr.iframe.contentWindow !== fr.win || fr.iframe.ownerDocument !== this.contentEl.ownerDocument;
@@ -151,6 +169,7 @@ class HouseView extends ItemView {
   }
 
   async onClose() {
+    this.waiting = false;
     if (this.frame) {
       this.plugin.host.detachHouse(this.frame);
       this.frame.destroy();
@@ -359,6 +378,9 @@ class KitCommitPlugin extends Plugin {
       if (legacy && legacy.petName) this.settings.data.petName = legacy.petName;
       else if (DEFAULT_PET_NAME[this.settings.data.language]) this.settings.data.petName = DEFAULT_PET_NAME[this.settings.data.language];
     }
+    if (firstInstall) Object.assign(this.settings.data, { friendsOn: false, workshopOn: false }, raw.settings);
+    else if (!this.meta.home3 && !this.settings.get('homeLayout')) this.settings.data.homeLayout = ['goal', 'map', 'todo', 'cat', 'lp', 'quests'].map((id) => ({ id, on: true }));
+    this.meta.home3 = true;
     this.pending = new Set();
     this.typed = new Map(); // 노트 경로 → 이 기기 편집기에서 마지막으로 손댄 때
     this.foreign = new Map(); // 노트 경로 → 이 기기에서 쓰지 않은 변화를 처음 본 때 (FOREIGN_WAIT)
@@ -939,8 +961,9 @@ class KitCommitPlugin extends Plugin {
   homeData() {
     const ex = (p) => this.isExcludedPath(p);
     const orphans = this.orphanList();
+    this._links = null; // 지도와 같은 때의 링크 수 (막 켰을 때 덜 읽힌 수가 2분 동안 남지 않게)
     return {
-      graph: vaultmap.localGraph(this.app, this.graphCenter(), ex),
+      graph: vaultmap.localGraph(this.app, this.graphCenter() || vaultmap.hubNote(this.app, ex), ex, undefined, true),
       recent: vaultmap.recentNotes(this.app, ex),
       orphans: vaultmap.orphanSummary(this.app, orphans),
       editedToday: vaultmap.editedToday(this.app, ex),
@@ -1321,6 +1344,11 @@ class KitCommitPlugin extends Plugin {
 
   openStar() {
     window.open(STAR_URL);
+  }
+
+  // 후원 페이지 (core/support.js 의 PLACES). 누를 때만 브라우저로 연다
+  openSupport(url) {
+    window.open(url);
   }
 
   openCostumeIdea() {

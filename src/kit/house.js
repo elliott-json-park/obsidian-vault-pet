@@ -72,6 +72,10 @@ const MOOD_ICON = { thinking: 'laptop', waiting: 'bang', active: 'eye', idle: 'l
 
 let D = null;
 // [옵시디언] 처음 열 탭은 플러그인이 window.KC_TAB 으로 넣어 준다 (iframe 이라 주소 # 을 못 쓴다)
+// [3.0 시안] 위 탭은 넷. 나머지 화면은 그 안의 작은 탭이 된다. tab 은 지금처럼 속 화면 이름이라 말풍선 · 명령 링크가 그대로 통한다
+const GROUPS = { cat: ['wardrobe', 'shop', 'friends', 'workshop'], record: ['achievements', 'stats'] };
+const groupOf = (t) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(t)) || t;
+const groupLast = {};
 let tab = (window.KC_TAB ? '#' + window.KC_TAB : location.hash || '#home').slice(1) || 'home';
 let minis = [];
 // 통계 맨 위에서 고양이가 건네는 위로 한마디. 탭에 들어올 때마다 새로 고른다 (데이터가 바뀔 때마다 바뀌면 읽다가 사라진다)
@@ -166,12 +170,15 @@ $('#modal').addEventListener('mousedown', (e) => {
   if (e.target.id === 'modal') closeModal();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeModal();
+  if (e.key !== 'Escape') return;
+  if (!$('#modal').hidden) closeModal();
+  else closeSheet();
 });
 
 // ---------- 스프라이트 ----------
 
 const hero = new PetSprite.PetRenderer($('#hero'));
+const heroHome = $('.hero');
 
 function mini(canvas) {
   const r = new PetSprite.PetRenderer(canvas);
@@ -1334,17 +1341,27 @@ function renderTop() {
   // 끈 기능의 탭은 숨기고, 보고 있던 탭이 숨었으면 홈으로 (다른 창 · 다른 기기에서 껐을 때)
   for (const b of $$('#tabs button')) b.hidden = tabHidden(b.dataset.tab);
   if (tabHidden(tab)) tab = 'home';
-  $('#dot-wardrobe').hidden = !D.game.items.some((it) => it.unlocked && !seenItems.has(it.key));
-  $('#dot-shop').hidden = !newUnlocks().length;
+  $('#dot-cat').hidden = !subDot('wardrobe') && !subDot('shop');
   $$('#tabs button').forEach((b) => {
-    b.classList.toggle('on', b.dataset.tab === tab);
-    b.setAttribute('aria-selected', String(b.dataset.tab === tab));
-    b.tabIndex = b.dataset.tab === tab ? 0 : -1;
-    if (b.dataset.tab === tab) $('#view').setAttribute('aria-label', $('.tx', b).textContent);
+    const on = b.dataset.tab === groupOf(tab);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+    if (on) $('#view').setAttribute('aria-label', $('.tx', b).textContent);
     // 영어처럼 글이 길어지면 탭 줄이 넘치니, 고른 탭은 항상 보이게 끌어온다
-    if (b.dataset.tab === tab) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
 }
+
+const subDot = (k) => (k === 'wardrobe' ? D.game.items.some((it) => it.unlocked && !seenItems.has(it.key)) : k === 'shop' ? !!newUnlocks().length : false);
+// 고양이 · 기록 탭 맨 위의 작은 탭. 끈 기능(친구 · 공방)은 여기서도 빠진다
+function subNav() {
+  const g = GROUPS[groupOf(tab)];
+  if (!g) return '';
+  const list = g.filter((k) => !tabHidden(k));
+  return `<nav class="subtabs${list.length > 3 ? ' four' : ''}" role="tablist">${list.map((k) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-sub="${k}">${esc(t('tab.' + k))}${subDot(k) ? '<span class="dot"></span>' : ''}</button>`).join('')}</nav>`;
+}
+const tabHtml = () => (isTab(tab) ? subNav() + TABS[tab]() : '');
 
 // ---------- 탭 ----------
 
@@ -1362,64 +1379,13 @@ function gaugePanel() {
 }
 
 // [옵시디언 1.5.0] 오늘의 목표 + 집중 시간 (호스트의 D.goal · D.focus = core/goals.js)
-// 2.0.1: 한 장짜리 카드로 다시 짰다. 위는 오늘 쓴 양(큰 숫자 · 얇은 막대 · 남은 양 · 최근 7일 · 연속),
-// 아래는 집중 타이머 한 줄(길이 고르기 · 시작 → 남은 시간 · 막대 → 마친 뒤 쉬기 제안 → 쉬는 중)
+// 3.0: 목표와 집중 타이머가 저마다 타일이 되었다 (goalTile · focusTile)
 const focusLeft = (end) => {
   const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 const spanPct = (start, end) => Math.max(0, Math.min(100, ((Date.now() - start) / Math.max(1, end - start)) * 100));
 const BREAK_OFFER_MS = 30 * 60_000; // 집중을 마친 뒤 이만큼은 '잠깐 쉴까요?' 를 보여 준다
-function focusRow() {
-  const f = D.focus || { on: false, min: 25 };
-  const tot = f.total || {};
-  // 진행 중 (집중 · 쉬기): 큰 남은 시간 + 지난 만큼 차는 막대
-  const running = (ic, cls, start, end, label, btns) => `<div class="fz on ${cls}">
-      <span class="fz-ic">${icon(ic, 15)}</span>
-      <div class="fz-main"><div class="fz-top"><b class="fz-time" data-left="${end}">${focusLeft(end)}</b><span class="muted small">${label}</span></div>
-      <div class="fz-bar"><i data-span="${start}|${end}" style="width:${spanPct(start, end)}%"></i></div></div>
-      <div class="fz-btns">${btns}</div></div>`;
-  // 포모도로 반복 중이면 몇 번째 판인지 덧붙인다 (2.8.0, 이슈 #22)
-  const rnd = (n) => (n ? ' ' + t('home.cycleRound', { n, of: f.rounds || 4 }) : '');
-  // 방해 금지 1시간 (2.9.0: 오늘 숫자 칸 제목 줄에서 이리로). 종 아이콘 하나, 이름은 마우스를 올리면
-  const qk = D.quiet ? 'home.quietOff' : 'home.quietOn';
-  const quiet = `<button class="btn ghost small fz-quiet ${D.quiet ? 'on' : ''}" data-act="quiet" aria-pressed="${!!D.quiet}" title="${esc(t(qk))}" aria-label="${esc(t(qk))}">${icon(D.quiet ? 'bellOff' : 'bell', 12)}</button>`;
-  if (f.on) return running('hourglass', '', f.start, f.end, esc(t('home.focusRunning', { m: f.min }) + rnd(f.round)), `<button class="btn ghost small" data-act="focusStop">${t('home.focusStop')}</button>${quiet}`);
-  if (f.brk)
-    return running('pillow', 'brk', f.brk.end - f.brk.min * 60_000, f.brk.end, esc(t('home.breakRunning', { m: f.brk.min }) + rnd(f.brk.round)),
-      `<button class="btn primary small" data-act="focusStart">${t('home.focusAgain')}</button><button class="btn ghost small" data-act="breakStop">${t('home.breakStop')}</button>${quiet}`);
-  const seg = (f.lengths || [15, 25, 50]).map((m) => `<button class="${m === f.min ? 'on' : ''}" data-focus-min="${m}" aria-pressed="${m === f.min}">${t('home.focusMin', { m })}</button>`).join('');
-  const sub = tot.today ? t('home.focusToday', { n: fmt(tot.today), m: fmt(tot.todayMin || 0) }) : t('home.focusSub', { coins: fmt(f.min * 2) });
-  const offer = tot.lastAt && Date.now() - tot.lastAt < BREAK_OFFER_MS
-    ? `<div class="fz-offer"><span>${icon('pillow', 12)}${t('home.breakAsk')}</span>${(f.breaks || [5, 10]).map((m) => `<button class="btn ghost small" data-act="breakStart" data-min="${m}">${t('home.breakBtn', { m })}</button>`).join('')}</div>`
-    : '';
-  return `<div class="fz">
-      <span class="fz-ic">${icon('hourglass', 15)}</span>
-      <div class="fz-main"><div class="fz-top"><b>${t('home.focusLabel')}</b></div><span class="muted small">${esc(sub)}</span></div>
-      <div class="fz-btns"><div class="seg-mini" role="group" aria-label="${esc(t('focus.setLen'))}">${seg}</div><button class="btn primary small" data-act="focusStart">${icon('hourglass', 11)}${t('home.focusGo')}</button>${quiet}</div>
-    </div>${offer}`;
-}
-function goalPanel() {
-  const g = D.goal;
-  const edit = `<button class="btn head-act" data-act="goalEdit">${icon('gear', 12)}${t(g && g.on ? 'home.goalEdit' : 'home.goalSet')}</button>`;
-  let top = '';
-  if (g && !g.on) top = `<p class="muted small gc-off">${t('home.goalOffDesc', { coins: fmt(g.coins) })}</p>`;
-  else if (g) {
-    const W = g.unit === 'words' ? 'W' : 'C';
-    const pct = Math.round(g.pct * 100);
-    const week = g.week.map((d, i) => `<i class="${d.done ? 'on' : ''} ${i === g.week.length - 1 ? 'today' : ''}"></i>`).join('');
-    // 2.9.0: 불꽃은 머리의 출석 연속 하나만 쓴다. 목표 연속은 트로피
-    const streak = g.current ? `<span class="gc-streak">${icon('trophy', 11)}${t('home.goalStreak', { d: g.current })}</span>` : g.best ? `<span class="muted">${t('home.goalBest', { d: g.best })}</span>` : '';
-    top = `<div class="gc ${g.done ? 'done' : ''}">
-        <div class="gc-row"><div class="gc-v"><b>${fmt(g.value)}</b><span>${t('home.goalSlash' + W, { target: fmt(g.target) })}</span></div>
-          <span class="gc-pct">${g.done ? icon('check', 13) + t('home.goalDoneShort') : pct + '%'}</span></div>
-        <div class="gc-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-        <div class="gc-meta"><span>${g.done ? t('home.goalDone', { coins: fmt(g.coins) }) : t('home.goalLeft' + W, { n: fmt(g.left) })}</span>
-          <span class="gc-week" title="${esc(t('home.goalWeek'))}"><span class="dots" aria-hidden="true">${week}</span>${streak}</span></div>
-      </div>`;
-  }
-  return homeSec('goal', t('home.goalTitle'), edit, `<div class="panel goal-card">${top}${top ? '<div class="gc-sep"></div>' : ''}${focusRow()}</div>`);
-}
 // 집중 · 쉬기 남은 시간과 막대를 1초마다 (호스트는 끝 시각만 준다)
 setInterval(() => {
   for (const el of $$('[data-left]')) el.textContent = focusLeft(Number(el.dataset.left));
@@ -1428,33 +1394,63 @@ setInterval(() => {
     el.style.width = spanPct(a, b) + '%';
   }
 }, 1000);
-// ---------- 홈 (2.0.0) ----------
-// 칸마다 접을 수 있다. 접은 칸은 하우스 저장소(KC_STORE)에 남는다 (기기마다)
-let homeFold = new Set();
-try {
-  homeFold = new Set(JSON.parse(window.KC_STORE.get('homeFold') || '[]'));
-} catch {
-  // 저장소를 못 쓰면 다 펼친 채로
-}
-function toggleFold(id) {
-  if (homeFold.has(id)) homeFold.delete(id);
-  else homeFold.add(id);
-  try {
-    window.KC_STORE.set('homeFold', JSON.stringify([...homeFold]));
-  } catch {
-    // 무시
-  }
-}
-// 홈 칸 순서 · 보이기 (2.0.1, 설정 homeLayout = [{ id, on }]. 없으면 기본 순서로 모두 보인다)
-const HOME_SECTIONS = ['goal', 'today', 'map', 'todo', 'cat', 'lp', 'quests', 'recent'];
+// ---------- 홈 타일 (3.0) ----------
+// 홈은 스크롤 없이 한눈에 보이는 타일이다. 자주 하는 일(집중 시작 · 할 일 체크와 추가 · 밥 · 재생)은 타일에서 바로 하고,
+// 타일의 빈 곳을 누르면 자세한 내용이 아래에서 올라온다 (시트). 시트는 #view 안에 같이 그려서 누르는 동작 · 다시 그리기를 그대로 쓴다.
+// 순서 · 보이기는 설정 homeLayout = [{ id, on }]. 없으면 기본 순서
+const HOME_SECTIONS = ['goal', 'focus', 'cat', 'todo', 'quests', 'lp', 'map'];
+const HOME_FULL = ['goal', 'todo', 'map']; // 한 줄을 다 쓰는 타일. 나머지는 둘이 한 줄
+const TODO_ROWS = 3; // 할 일 타일에 보이는 줄 수
 function homeLayout() {
   const raw = Array.isArray(D.settings.homeLayout) ? D.settings.homeLayout : [];
   const out = raw.filter((x) => x && HOME_SECTIONS.includes(x.id)).map((x) => ({ id: x.id, on: x.on !== false }));
-  for (const id of HOME_SECTIONS) if (!out.some((x) => x.id === id)) out.push({ id, on: true });
+  if (!out.length) return HOME_SECTIONS.map((id) => ({ id, on: true }));
+  // 저장해 둔 순서에 없는 새 타일은 기본 순서에서 바로 앞에 있던 타일 뒤에 끼운다
+  HOME_SECTIONS.forEach((id, i) => {
+    if (out.some((x) => x.id === id)) return;
+    const at = i ? out.findIndex((x) => x.id === HOME_SECTIONS[i - 1]) : -1;
+    // 집중 타이머는 원래 목표 칸 안에 있었다. 목표를 숨겨 둔 사람에게는 같이 숨긴다
+    out.splice(at + 1, 0, { id, on: id === 'focus' && at >= 0 ? out[at].on : true });
+  });
   return out;
 }
 const homeSecName = (id) =>
-  ({ goal: t('home.goalTitle'), today: t('home.today'), map: t('home.mapTitle'), todo: t('todo.title'), cat: t('home.secCat', { name: D.settings.petName }), quests: t('quests.title'), recent: t('home.recentTitle'), lp: t('lp.title') })[id];
+  ({ goal: t('home.goalTitle'), focus: t('home.focusLabel'), map: t('home.mapTitle'), todo: t('todo.title'), cat: D.settings.petName, quests: t('quests.title'), lp: t('lp.title') })[id];
+
+// 시트 (타일을 누르면 올라오는 자세한 화면)
+let sheet = null; // 열린 시트 id
+let sheetPainted = null; // 지금 그려져 있는 시트 id (새로 열 때만 올라오는 움직임을 준다)
+function sheetHtml() {
+  if (!sheet) return '';
+  if (!SHEETS[sheet] || (sheet === 'lp' && !(D.lp && D.lp.owned))) {
+    sheet = null;
+    return '';
+  }
+  return `<div class="sheet-bg ${sheetPainted === sheet ? '' : 'opening'}" data-sheet-close></div>${SHEETS[sheet]()}`;
+}
+function homeRepaint() {
+  if (tab === 'home') renderView();
+}
+function openSheet(id, focusSel) {
+  sheet = id;
+  homeRepaint();
+  const el = (focusSel && $(focusSel)) || $('.sheet');
+  if (el) el.focus({ preventScroll: true });
+}
+function closeSheet() {
+  if (!sheet) return;
+  const from = sheet;
+  sheet = null;
+  const done = () => {
+    if (tab !== 'home' || sheet) return;
+    renderView();
+    const b = $(`.t-open[data-sheet="${from}"]`);
+    if (b) b.focus({ preventScroll: true });
+  };
+  if (reduceMotion()) return done();
+  $$('.sheet, .sheet-bg').forEach((e) => e.classList.add('closing'));
+  setTimeout(done, 150);
+}
 
 // 홈 꾸미기 창: 끌어서 순서, 스위치로 보이기. 바꾸면 바로 저장
 function openHomeLayout() {
@@ -1560,13 +1556,195 @@ function dragList(ul, rowSel, onMove) {
   });
 }
 
-// 홈 칸 하나: 제목 줄(오른쪽에 그 칸의 버튼 + 접기) + 내용
+// 시트 하나: 제목 줄(그 칸의 버튼 + 닫기) + 내용
 function homeSec(id, title, acts, body) {
-  const folded = homeFold.has(id);
-  return `<section class="hsec ${folded ? 'folded' : ''}" id="hs-${id}">
-    <div class="h2-row"><h2>${title}</h2><div class="hsec-acts">${folded ? '' : acts}<button class="btn ghost fold" data-fold="${id}" aria-expanded="${!folded}" title="${esc(t(folded ? 'home.unfold' : 'home.fold'))}">${folded ? '+' : '−'}</button></div></div>
-    ${folded ? '' : body}
+  return `<section class="sheet ${sheetPainted === id ? '' : 'opening'}" id="hs-${id}" role="dialog" aria-modal="true" aria-labelledby="hs-t-${id}" tabindex="-1">
+    <div class="sheet-h"><h2 id="hs-t-${id}">${title}</h2><div class="hsec-acts">${acts}<button class="btn ghost sheet-x" data-sheet-close aria-label="${esc(t('modal.close'))}" title="${esc(t('modal.close'))}">×</button></div></div>
+    <div class="sheet-b">${body}</div>
   </section>`;
+}
+// 타일 하나. 제목 단추가 타일 전체로 늘어나 있어서(::after) 빈 곳 어디를 눌러도 시트가 열린다. 안의 단추 · 입력칸은 그 위에 있다
+const tile = (id, cls, title, right, body) => `<section class="tile t-${id} ${cls}">
+    <div class="t-h"><h2><button class="t-open" data-sheet="${id}" aria-haspopup="dialog">${title}</button></h2>${right}</div>${body}
+  </section>`;
+
+// 오늘의 목표: 숫자 · 최근 7일 · 남은 양. 목표를 껐으면 정하기 단추
+function goalWeek() {
+  const g = D.goal;
+  const key = g.unit === 'words' ? 'w' : 'c';
+  const rows = (D.daily || []).slice(-7).map((d, i, a) => ({ day: d.day, today: i === a.length - 1, n: i === a.length - 1 ? g.value : d[key] || 0, done: !!(g.week[i] && g.week[i].done) }));
+  const max = Math.max(g.target, ...rows.map((r) => r.n), 1);
+  return rows.map((r) => ({ ...r, pct: Math.round((r.n / max) * 100) }));
+}
+function goalTile() {
+  const g = D.goal;
+  if (!g) return tile('goal', 'full', t('home.goalTitle'), '', '');
+  const st = D.game.streak;
+  const fire = st.current ? `<span class="t-fire" title="${esc(t('top.streakTitle'))}">${icon('fire', 14)}<b>${fmt(st.current)}</b></span>` : '';
+  if (!g.on)
+    return `<section class="tile t-goal full off"><div class="t-h"><h2>${t('home.goalOffTitle')}</h2>${fire}</div>
+      <p class="t-sub">${t('home.goalOffDesc', { coins: fmt(g.coins) })}</p><button class="btn primary small" data-act="goalEdit">${t('home.goalSet')}</button></section>`;
+  const W = g.unit === 'words' ? 'W' : 'C';
+  const pct = Math.round(g.pct * 100);
+  const bars = goalWeek().map((r) => `<i class="${r.done ? 'on' : ''} ${r.today ? 'today' : ''}" style="height:${Math.max(6, r.pct)}%"></i>`).join('');
+  return tile('goal', `full ${g.done ? 'done' : ''}`, t('home.goalTitle'), fire, `
+    <div class="tg-row"><p class="tg-v"><b>${fmt(g.value)}</b> <span>${t('home.goalSlash' + W, { target: fmt(g.target) })}</span></p><span class="tg-week" aria-hidden="true">${bars}</span></div>
+    <div class="gc-bar" role="progressbar" aria-label="${esc(t('home.goalTitle'))}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    <p class="t-sub">${g.done ? icon('check', 12) + t('home.goalDone', { coins: fmt(g.coins) }) : t('home.goalLeft' + W, { n: fmt(g.left) })}</p>`);
+}
+function goalSheet() {
+  const g = D.goal;
+  const W = g.unit === 'words' ? 'W' : 'C';
+  const pct = Math.round(g.pct * 100);
+  const wd = new Intl.DateTimeFormat(T.locale, { weekday: 'short' });
+  const rows = goalWeek()
+    .map((r) => `<li class="${r.done ? 'on' : ''} ${r.today ? 'today' : ''}"><span>${esc(wd.format(new Date(r.day + 'T12:00')))}</span><span class="gw-bar"><i style="width:${r.pct}%"></i></span><b>${fmt(r.n)}</b>${r.done ? icon('check', 12) : '<span></span>'}</li>`)
+    .join('');
+  const streak = [g.current ? `<span class="gc-streak">${icon('trophy', 12)}${t('home.goalStreak', { d: g.current })}</span>` : '', g.best ? `<span class="muted">${t('home.goalBest', { d: g.best })}</span>` : ''].join('');
+  return homeSec('goal', t('home.goalTitle'), `<button class="btn head-act" data-act="goalEdit">${icon('gear', 12)}${t('home.goalEdit')}</button>`, `
+    <div class="gc ${g.done ? 'done' : ''}">
+      <div class="gc-row"><div class="gc-v"><b>${fmt(g.value)}</b><span>${t('home.goalSlash' + W, { target: fmt(g.target) })}</span></div><span class="gc-pct">${g.done ? icon('check', 13) + t('home.goalDoneShort') : pct + '%'}</span></div>
+      <div class="gc-bar"><i style="width:${pct}%"></i></div>
+      <div class="gc-meta"><span>${g.done ? t('home.goalDone', { coins: fmt(g.coins) }) : t('home.goalLeft' + W, { n: fmt(g.left) })}</span></div>
+    </div>
+    <ul class="gw">${rows}</ul>${streak ? `<p class="gw-foot">${streak}</p>` : ''}`);
+}
+
+// 집중 타이머: 길이를 고르고 시작 단추를 누른다 (타일의 빈 곳은 눌러도 시작하지 않는다). 하는 중에는 남은 시간과 그만하기
+function focusTile() {
+  const f = D.focus || { on: false, min: 25 };
+  const tot = f.total || {};
+  const qk = D.quiet ? 'home.quietOff' : 'home.quietOn';
+  const quiet = `<button class="t-ic ${D.quiet ? 'on' : ''}" data-act="quiet" aria-pressed="${!!D.quiet}" title="${esc(t(qk))}" aria-label="${esc(t(qk))}">${icon(D.quiet ? 'bellOff' : 'bell', 14)}</button>`;
+  const rnd = (n) => (n ? ` ${n}/${f.rounds || 4}` : ''); // 포모도로 몇 번째 판인지
+  const running = (cls, start, end, label, btns) => `<section class="tile t-focus ${cls}">
+      <div class="t-h"><h2>${label}</h2>${quiet}</div>
+      <p class="tf-time" data-left="${end}">${focusLeft(end)}</p>
+      <div class="tf-bar"><i data-span="${start}|${end}" style="width:${spanPct(start, end)}%"></i></div>
+      <div class="t-btns">${btns}</div></section>`;
+  if (f.on) return running('on', f.start, f.end, esc(t('tile.focusOn') + rnd(f.round)), `<button class="btn small" data-act="focusStop">${t('home.focusStop')}</button>`);
+  if (f.brk)
+    return running('on brk', f.brk.end - f.brk.min * 60_000, f.brk.end, esc(t('tile.breakOn') + rnd(f.brk.round)),
+      `<button class="btn small" data-act="focusStart">${t('home.focusAgain')}</button><button class="btn small" data-act="breakStop">${t('home.breakStop')}</button>`);
+  const min = f.min || 25;
+  const offer = tot.lastAt && Date.now() - tot.lastAt < BREAK_OFFER_MS;
+  const seg = `<div class="tf-seg" role="group" aria-label="${esc(t('focus.setLen'))}">${(f.lengths || [15, 25, 50]).map((m) => `<button class="${m === min ? 'on' : ''}" data-focus-min="${m}" aria-pressed="${m === min}" aria-label="${esc(t('home.focusMin', { m }))}">${m}</button>`).join('')}</div>`;
+  const rest = offer ? `<div class="t-btns">${(f.breaks || [5, 10]).map((m) => `<button class="btn small" data-act="breakStart" data-min="${m}">${t('home.breakBtn', { m })}</button>`).join('')}</div>` : '';
+  const sub = tot.today ? t('home.focusToday', { n: fmt(tot.today), m: fmt(tot.todayMin || 0) }) : t('home.focusSub', { coins: fmt(min * 2) });
+  return `<section class="tile t-focus" title="${esc(sub)}">
+      <div class="t-h"><h2>${t('home.focusLabel')}</h2>${quiet}</div>
+      <div class="tf-main"><p class="tf-time">${icon('hourglass', 20)}${t('home.focusMin', { m: min })}</p>${seg}<button class="btn tf-go" data-act="focusStart">${t('tile.focusGo')}</button></div>${rest}</section>`;
+}
+
+// 고양이: 머리에 있던 고양이가 홈에서는 이 타일에 앉는다 (paintView 가 #hero 를 옮긴다). 누르면 쓰다듬기
+function catTile() {
+  const g = D.growth;
+  const gg = D.gauge || { food: 100, full: true };
+  return tile('cat', gg.food < 25 ? 'hungry' : '', `${esc(D.settings.petName)} ${g ? `<span class="lv">Lv.${g.level}</span>` : ''}`, '', `
+    <button class="tc-cat" id="cat-slot" data-act="poke" title="${esc(t('tile.pet'))}" aria-label="${esc(t('tile.pet'))}"></button>
+    <div class="tc-food"><span class="tc-bar" title="${esc(t('gauge.food'))} ${gg.food}"><i style="width:${gg.food}%"></i></span><button class="btn small ${gg.food < 50 ? 'primary' : ''}" data-act="feed">${icon('ricebowl', 12)}${t('home.feed')}</button></div>`);
+}
+function catSheet() {
+  const g = D.growth;
+  const gg = D.gauge || { food: 100, full: true };
+  let xp = '';
+  if (g) {
+    const into = g.xp - g.levelFloor;
+    const need = g.levelCeil - g.levelFloor;
+    const stars = Number(g.stars) > 0 ? Math.floor(Number(g.stars)) : 0;
+    xp = `<div class="gauge"><span class="gl">${icon('sparkle', 16)}Lv.${g.level}${stars ? ` <span class="lv-stars">${icon('star', 11)}${stars}</span>` : ''}</span><div class="bar"><i style="width:${need > 0 ? (into / need) * 100 : 100}%"></i></div><b class="cs-xp">${fmt(into)} / ${fmt(need)}</b></div>`;
+  }
+  const go = (k, ic) => `<button class="btn" data-go="${k}">${icon(ic, 14)}${t('tab.' + k)}</button>`;
+  return homeSec('cat', esc(D.settings.petName), '', `
+    <p class="cs-mood">${icon(MOOD_ICON[D.mood] || 'leaf', 14)}${esc(t('mood.' + D.mood))}</p>
+    ${xp}${gaugeRow('food', gg.food, 'ricebowl')}
+    <p class="muted gauge-note">${gaugeNote(gg)}</p>
+    <div class="cs-btns"><button class="btn ${gg.food < 50 ? 'primary' : ''}" data-act="feed">${icon('ricebowl', 14)}${t('home.feed')}</button>${go('wardrobe', 'ribbon')}${go('shop', 'coin')}</div>`);
+}
+
+// 할 일: 타일에서 바로 체크하고 바로 적는다
+function todoTile() {
+  const T2 = D.todos || { open: [], done: [] };
+  const n = T2.open.length;
+  const rows = T2.open.slice(0, TODO_ROWS)
+    .map((x) => `<li class="todo"><label class="todo-check"><input type="checkbox" data-todo-toggle="${x.id}" aria-label="${esc(x.text)}"><span class="box"></span></label><span class="todo-t">${esc(x.text)}</span></li>`)
+    .join('');
+  const more = n > TODO_ROWS ? `<span class="t-n">${t('tile.more', { n: fmt(n - TODO_ROWS) })}</span>` : '';
+  const full = n + T2.done.length >= (T2.max || 100);
+  // 시트가 열려 있으면 거기에 같은 입력칸이 있어서 여기 것은 빼 둔다
+  const add = sheet === 'todo' ? '<div class="todo-add ph"></div>' : `<form class="todo-add" autocomplete="off"><input type="text" id="todo-new" maxlength="${T2.maxText || 200}" placeholder="${esc(t('todo.placeholder'))}" ${full ? 'disabled' : ''} aria-label="${esc(t('todo.placeholder'))}"></form>`;
+  return tile('todo', 'full', t('todo.title'), more, `${n ? `<ul class="todos">${rows}</ul>` : ''}${add}`);
+}
+
+// 퀘스트: 다음에 할 것 하나 (한 줄을 다 쓸 때는 셋 모두)
+function questTile(full) {
+  const q = D.game.quests;
+  const done = q.filter((x) => x.done).length;
+  const qi = D.game.questInfo || {};
+  const row = (x) => `<li class="${x.done ? 'done' : ''}"><span class="tq-t">${esc(x.text)}</span><span class="tq-n">${x.done ? icon('check', 12) : `${fmt(x.value)} / ${fmt(x.target)}`}</span><span class="tq-bar"><i style="width:${Math.min(100, (x.value / x.target) * 100)}%"></i></span></li>`;
+  const list = full ? q : q.filter((x) => !x.done).slice(0, 1);
+  const fresh = qi.canRefresh && !qi.free ? `<div class="t-btns"><button class="btn primary small" data-act="questRefresh">${t('quests.refresh')}</button></div>` : '';
+  const body = !q.length ? `<p class="t-sub">${t('home.reading')}</p>` : `${list.length ? `<ul class="tq">${list.map(row).join('')}</ul>` : fresh ? '' : `<p class="t-sub good">${icon('sparkle', 13)}${t('tile.questsAll')}</p>`}${done === q.length || full ? fresh : ''}`;
+  return tile('quests', full ? 'full' : '', t('tile.quests'), `<span class="t-n">${done} / ${q.length}</span>`, body);
+}
+
+// LP: 지금 곡과 재생 단추 (LP 플레이어를 산 사람만)
+function lpTile() {
+  const L = D.lp;
+  const now = L.now;
+  const alb = (now && L.albums.find((a) => a.key === now.album)) || L.albums.find((a) => a.key === L.view) || L.albums[0] || null;
+  const tr = now && alb ? alb.tracks[now.idx] : null;
+  const st = alb ? alb.style : L.style;
+  const playing = !!(now && now.playing);
+  const label = esc(t(playing ? 'lp.pause' : 'lp.play'));
+  // 아직 튼 적이 없으면 재생 단추가 첫 LP 의 첫 곡을 튼다. LP 가 하나도 없으면 시트를 연다
+  const how = now ? 'data-lp-ctl="toggle"' : alb && alb.tracks.length ? `data-lp-album="${esc(alb.key)}"` : 'data-sheet="lp"';
+  return tile('lp', playing ? 'playing' : '', 'LP', '', `
+    <div class="tl-row"><div class="lp-disc ${playing ? 'spin' : ''}">${lpCanvas(st.hex, st.pat, alb ? alb.label : '#f2c14e')}</div>
+      <button class="lp-ic main" ${how} title="${label}" aria-label="${label}">${lpIcon(playing ? 'pause' : 'play')}</button></div>
+    <p class="tl-song">${esc(tr ? tr.title : alb ? lpAlbumName(alb) : t('lp.emptyTitle'))}</p>`);
+}
+
+// 노트 지도: 늘 한 줄을 다 쓰고, 그래프가 타일 안에서 바로 움직인다 (끌기 · 확대 · 노트 열기). 그래서 시트가 따로 없다
+// 그림은 mountGraph 가 그린다 (여기 글은 그래프가 바뀔 때만 달라져서, 데이터가 와도 다시 그리지 않는다)
+function mapTile() {
+  const H = D.home;
+  const G = H && H.graph;
+  const num = H ? `<span class="t-n">${t('tile.notes', { n: fmt(H.notes) })}, ${t('tile.links', { n: fmt(H.links) })}</span>` : '';
+  const body = G && G.nodes.length
+    ? `<div class="mini-graph-wrap" data-graph="${graphKey(G)}"><svg class="mini-graph" role="group" aria-label="${esc(t('home.mapTitle'))}"></svg></div>`
+    : `<p class="t-sub tm-none">${t(H ? 'home.mapNone' : 'home.reading')}</p>`;
+  return `<section class="tile t-map full wfill"><div class="t-h"><h2 title="${esc(t('map.hint'))}">${t('home.mapTitle')}</h2>${num}</div>${body}
+    <div class="t-btns"><button class="btn small" data-act="localGraph">${t('home.localGraph')}</button><button class="btn small" data-act="graph">${t('home.graphView')}</button></div></section>`;
+}
+
+const TILES = { goal: goalTile, focus: focusTile, cat: catTile, todo: todoTile, quests: questTile, lp: lpTile, map: mapTile };
+const SHEETS = { goal: goalSheet, todo: () => todoPanel(), quests: () => TABS.__questsBody(), lp: () => lpPanel(), cat: catSheet };
+// 보이는 타일을 줄에 채운다: 짝이 없는 반쪽 타일은 한 줄로 넓히고, 넓은 화면(한 줄에 넷)에서 끝줄이 비면 마지막 타일을 넓힌다
+function homeGrid() {
+  const ids = homeLayout().filter((x) => x.on && (x.id !== 'lp' || (D.lp && D.lp.owned))).map((x) => x.id);
+  const full = new Set(ids.filter((id) => HOME_FULL.includes(id)));
+  let half = null;
+  for (const id of ids) {
+    if (!full.has(id)) half = half ? null : id;
+    else if (half) {
+      full.add(half);
+      half = null;
+    }
+  }
+  if (half) full.add(half);
+  // 노트 지도는 넓은 화면에서도 한 줄을 혼자 쓴다. 그래서 지도 앞뒤를 따로 채운다
+  const last = [];
+  const cut = ids.indexOf('map');
+  for (const part of cut < 0 ? [ids] : [ids.slice(0, cut), ids.slice(cut + 1)]) {
+    const units = part.reduce((n, id) => n + (full.has(id) ? 2 : 1), 0);
+    if (units % 4) last.push(...part.slice(full.has(part[part.length - 1]) ? -1 : -2));
+  }
+  return ids.map((id) => {
+    let h = TILES[id](full.has(id));
+    if (full.has(id) && !HOME_FULL.includes(id)) h = h.replace(`tile t-${id} `, `tile t-${id} full `).replace(`tile t-${id}"`, `tile t-${id} full"`);
+    return last.includes(id) ? h.replace('class="tile ', 'class="tile wfill ') : h;
+  }).join('');
 }
 
 // 할 일: 플러그인 안에만 있는 목록. 노트를 만들지 않는다 (core/todos.js)
@@ -1627,25 +1805,6 @@ const shortName = (s) => (s.length > 18 ? s.slice(0, 17) + '…' : s);
 // 칸 너비에 맞춘 지도 높이 (넓으면 조금 더 높게)
 const graphHeight = (w) => Math.round(Math.max(GRAPH_H_MIN, Math.min(GRAPH_H_MAX, w * 0.6)));
 
-function graphPanel() {
-  const H = D.home;
-  const acts = `<button class="btn head-act" data-act="localGraph">${icon('map', 12)}${t('home.localGraph')}</button><button class="btn head-act" data-act="graph">${icon('map', 12)}${t('home.graphView')}</button>`;
-  if (!H) return homeSec('map', t('home.mapTitle'), acts, `<div class="panel"><p class="muted small">${t('home.reading')}</p></div>`);
-  const G = H.graph;
-  const sum = `<p class="muted small map-sum">${t('home.mapSum', { n: fmt(H.notes), l: fmt(H.links), o: fmt((H.orphans && H.orphans.n) || 0) })}</p>`;
-  if (!G || !G.nodes.length)
-    return homeSec('map', t('home.mapTitle'), acts, `<div class="panel map-panel"><p class="muted small">${t('home.mapNone')}</p>${sum}</div>`);
-  const more = G.more ? `<span class="muted small">${t('home.mapMore', { n: fmt(G.more) })}</span>` : '';
-  // 그림은 mountGraph 가 그린다 (여기 글은 그래프가 바뀔 때만 달라져서, 데이터가 와도 다시 그리지 않는다)
-  const body = `<div class="panel map-panel">
-      <div class="mini-graph-wrap" data-graph="${graphKey(G)}"><svg class="mini-graph" role="group" aria-label="${esc(t('home.mapTitle'))}"></svg></div>
-      <div class="map-foot"><span class="small">${icon('pin', 11)}<b>${esc(G.nodes[0].name)}</b> · ${t('home.mapNear', { n: fmt(G.nodes.length - 1) })}</span>${more}</div>
-      <p class="muted map-hint">${t('map.hint')}</p>
-      ${sum}
-    </div>`;
-  return homeSec('map', t('home.mapTitle'), acts, body);
-}
-
 // 홈을 그린 뒤 그래프를 붙인다 (paintView → bindView)
 function mountGraph(root) {
   const S = graphSim;
@@ -1666,7 +1825,8 @@ function mountGraph(root) {
     const old = prev.get(nd.path);
     // 옵시디언처럼 이어진 노트가 많을수록 크게 (제곱근으로 늘어 허브만 너무 커지지 않게)
     const r = nd.hop === 0 ? 7 : Math.min(9, 3.5 + Math.sqrt(nd.deg) * 1.3);
-    return { i, path: nd.path, name: nd.name, hop: nd.hop, deg: nd.deg, r, x: old ? old.x : NaN, y: old ? old.y : NaN, vx: old ? old.vx : 0, vy: old ? old.vy : 0, fx: null, fy: null };
+    const lw = [...shortName(nd.name)].reduce((w, c) => w + (c > '\u2e7f' ? 11 : 6.5), 0); // 이름 너비 어림 (11px 글자)
+    return { i, path: nd.path, name: nd.name, lw, hop: nd.hop, deg: nd.deg, r, x: old ? old.x : NaN, y: old ? old.y : NaN, vx: old ? old.vx : 0, vy: old ? old.vy : 0, fx: null, fy: null };
   });
   const seen = new Set();
   const links = [];
@@ -1746,17 +1906,23 @@ function sizeGraph(svg, width) {
 function fitView(now) {
   const S = graphSim;
   if (!S.nodes.length) return true;
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  for (const n of S.nodes) {
-    x0 = Math.min(x0, n.x - n.r);
-    x1 = Math.max(x1, n.x + n.r);
-    y0 = Math.min(y0, n.y - n.r);
-    y1 = Math.max(y1, n.y + n.r + 12);
+  let x0, y0, x1, y1;
+  let k = 1;
+  // 이름은 확대해도 화면에서 같은 크기라, 배율을 구한 뒤 이름 너비를 넣어 몇 번 다시 맞춘다 (가장자리 이름이 잘리지 않게).
+  // 노트가 많으면 이름이 흐려지므로 늘 보이는 가운데 이름만 넣는다
+  const names = S.nodes.length <= 12;
+  for (let pass = 0; pass < 4; pass++) {
+    x0 = y0 = Infinity;
+    x1 = y1 = -Infinity;
+    for (const n of S.nodes) {
+      const half = names || n.hop === 0 ? Math.max(n.r, (n.lw - 28) / 2 / k) : n.r; // 28: 이름은 여백(GRAPH_PAD) 안으로 조금 들어가도 된다
+      x0 = Math.min(x0, n.x - half);
+      x1 = Math.max(x1, n.x + half);
+      y0 = Math.min(y0, n.y - n.r);
+      y1 = Math.max(y1, n.y + n.r + 12 / k);
+    }
+    k = Math.max(0.3, Math.min(1.6, (S.w - GRAPH_PAD * 2) / Math.max(1, x1 - x0), (S.h - GRAPH_PAD * 2) / Math.max(1, y1 - y0)));
   }
-  const k = Math.max(0.3, Math.min(1.6, (S.w - GRAPH_PAD * 2) / Math.max(1, x1 - x0), (S.h - GRAPH_PAD * 2) / Math.max(1, y1 - y0)));
   const tx = S.w / 2 - ((x0 + x1) / 2) * k;
   const ty = S.h / 2 - ((y0 + y1) / 2) * k;
   const v = S.view;
@@ -2012,8 +2178,9 @@ function graphTick() {
   // 가운데(0, 0)로 끌림. 넓은 칸이면 옆으로, 좁은 칸이면 위아래로 조금 더 퍼지게
   const wide = Math.sqrt(S.w / Math.max(1, S.h));
   for (const p of N) {
-    p.vx += -p.x * (0.05 / wide) * a;
-    p.vy += -p.y * (0.05 * wide) * a;
+    const g = S.nbr[p.i].size ? 1 : 2.4; // 외톨이 노트는 더 세게 끌어, 멀리 떨어져 지도 전체가 작아지는 일이 없게
+    p.vx += -p.x * (0.05 / wide) * a * g;
+    p.vy += -p.y * (0.05 * wide) * a * g;
     if (p.fx != null) {
       p.x = p.fx;
       p.y = p.fy;
@@ -2607,49 +2774,18 @@ function openLpStyle() {
 const TABS = {
   // 2.0.0 홈: 옵시디언을 쓰는 데 도움이 되는 것들. 2.0.1: 칸 순서 · 보이기는 '홈 꾸미기'에서 (homeLayout)
   home() {
-    const u = D.today;
     // [옵시디언] Claude Code 연결 안내 대신: 펫을 꺼 뒀으면 다시 켜는 줄
     const hook = D.petShown === false
       ? `<div class="banner">${icon('paw', 22)}<p><b>${t('obs.petOffTitle')}</b><br><span class="muted">${t('obs.petOffDesc')}</span></p><button class="btn primary" data-act="petOn">${t('obs.petOn')}</button></div>`
       : '';
-    const parts = {
-      goal: goalPanel,
-      // 오늘 숫자: 한 줄짜리 작은 칸들. 목표를 단어로 세면 첫 칸도 단어로
-      today: () => {
-        const words = D.goal && D.goal.unit === 'words';
-        const cell = (k, v, tipKey) => `<div class="tcell2"><span class="k">${k}${tipKey ? info(tipKey) : ''}</span><b>${v}</b></div>`;
-        const body = `<div class="panel today-row">
-          ${words ? cell(t('home.todayWords'), fmt(u.w || 0), 'words') : cell(t('home.todayChars'), fmt(u.c), 'chars')}
-          ${cell(t('home.todayLinks'), fmt(u.l), 'links')}
-          ${cell(t('home.todayNotes'), fmt(u.n), 'notes')}
-          ${cell(t('home.todayTasks'), fmt(u.k || 0), 'tasks')}
-        </div>`;
-        // 2.9.0: 출석은 머리의 'N일 연속' 한 곳에만 (여기 칸은 뺐다). 방해 금지 버튼은 집중 타이머 줄로 옮겼다
-        return homeSec('today', t('home.today'), '', body);
-      },
-      map: graphPanel,
-      todo: todoPanel,
-      // 고양이: 배부름 한 줄 (밥 주기). 2.9.0: 레벨 막대는 머리의 경험치 막대와 겹쳐서 뺐다
-      cat: () => {
-        const gg = D.gauge || { food: 100, full: true };
-        const body = `<div class="panel cat-panel">
-          ${gaugeRow('food', gg.food, 'ricebowl')}
-          <p class="muted gauge-note">${gaugeNote(gg)}</p>
-        </div>`;
-        const feedBtn = `<button class="btn head-act ${gg.food < 50 ? 'alert' : ''}" data-act="feed">${icon('ricebowl', 12)}${t('home.feed')}</button>`;
-        return homeSec('cat', esc(D.settings.petName), feedBtn, body);
-      },
-      quests: () => TABS.__questsBody(),
-      recent: recentPanel,
-      lp: lpPanel, // 2.10.0 (LP 플레이어를 산 사람만)
-    };
-    const shown = homeLayout().filter((x) => x.on);
-    return `
+    const grid = homeGrid();
+    return `<div class="home" ${sheet ? 'inert' : ''}>
       ${hook}
-      ${shown.map((x) => parts[x.id]()).join('')}
-      ${shown.length ? '' : `<p class="muted center">${t('home.allHidden')}</p>`}
-      <div class="home-foot"><button class="btn ghost small" data-act="homeLayout">${icon('gear', 12)}${t('home.customize')}</button></div>`;
-  },  // 퀘스트는 탭이 아니라 홈 안의 한 칸이다 (7차: 홈에 통합)
+      ${grid ? `<div class="tiles">${grid}</div>` : `<p class="muted center">${t('home.allHidden')}</p>`}
+      <div class="home-foot"><button class="btn ghost small" data-act="homeLayout">${icon('gear', 12)}${t('home.customize')}</button></div>
+    </div>${sheetHtml()}`;
+  },
+  // 퀘스트는 탭이 아니라 홈의 타일이다. 이 글은 퀘스트 시트에 들어간다
   __questsBody() {
     const q = D.game.quests;
     const done = q.filter((x) => x.done).length;
@@ -3014,7 +3150,7 @@ const TABS = {
       // 이미 가진 물건(먹이 빼고)은 가격 대신 '가짐'. 버튼 줄은 한 줄로 (사기·입기·적용 | 사용법)
       const price =
         it.kind !== 'food' && it.owned
-          ? `<span class="own">${icon('check', 11)}${t('shop.owned')}</span>`
+          ? `<span class="own">${icon(it.byStar ? 'star' : 'check', 11)}${t(it.byStar ? 'sup.byStar' : 'shop.owned')}</span>`
           : D.shop.dev
             ? `${icon('coin', 13)}<span>${t('shop.free')}</span>`
             : it.stars
@@ -3044,11 +3180,12 @@ const TABS = {
     if (freshSnap) pageList.new = [...D.shop.acc, ...D.shop.toy].filter((x) => freshSnap.includes(x.key));
     const page = pageList[shopPage] ? shopPage : 'meal';
     // 코스튬 페이지는 옷장과 같은 분류(세트·머리·얼굴·목·등·손·효과)로 거를 수 있다
-    const costumeTab = COSTUME_TABS.includes(shopCostumeTab) ? shopCostumeTab : 'all';
+    const costumeTab = shopCostumeTab === 'xmas' || COSTUME_TABS.includes(shopCostumeTab) ? shopCostumeTab : 'all';
+    const accIn = (x, k) => (k === 'xmas' ? XMAS_KEYS.includes(x.key) : x.slot === k);
     const costumeChips =
       page === 'acc'
-        ? `<nav class="shop-jump costume-tabs">${['all', ...COSTUME_TABS]
-            .map((k) => `<button class="chip ${k === costumeTab ? 'on' : ''}" data-shop-costume="${k}">${t(k === 'all' ? 'ward.all' : 'cslot.' + k)}<small>${k === 'all' ? D.shop.acc.length - 1 : D.shop.acc.filter((x) => x.slot === k).length}</small></button>`)
+        ? `<nav class="shop-jump costume-tabs">${['all', ...COSTUME_TABS, 'xmas']
+            .map((k) => `<button class="chip ${k === costumeTab ? 'on' : ''}" data-shop-costume="${k}">${t(k === 'all' ? 'ward.all' : k === 'xmas' ? 'shop.xmas' : 'cslot.' + k)}<small>${k === 'all' ? D.shop.acc.length - 1 : D.shop.acc.filter((x) => accIn(x, k)).length}</small></button>`)
             .join('')}</nav>`
         : '';
     // 별 상점도 같은 칸으로 거른다. 털색은 맨 끝 '털색' 칩
@@ -3063,7 +3200,7 @@ const TABS = {
             .join('')}</nav>`
         : '';
     const pageItems =
-      page === 'acc' && costumeTab !== 'all' ? pageList.acc.filter((x) => x.slot === costumeTab)
+      page === 'acc' && costumeTab !== 'all' ? pageList.acc.filter((x) => accIn(x, costumeTab))
       : page === 'star' && starTab !== 'all' ? starList.filter((x) => starIn(x, starTab))
       : pageList[page];
     // 별 상점: Lv80 뒤 별로만 산다. 별이 아직 없으면 무엇을 향해 가는지 보여 주는 진열장이 된다
@@ -3075,8 +3212,9 @@ const TABS = {
           <span class="muted small">${sw.maxed ? t('shop.starHave', { total: fmt(sw.total), next: fmt(g ? g.starNext : 0) }) : t('shop.starRoad', { lv: g ? g.level : 1 })}</span></div>`
         : '';
     const pageBody = `
-      <p class="muted shop-page-sub">${t('shop.' + page + 'Sub')}</p>
+      <p class="muted shop-page-sub">${t(page === 'star' && D.support ? 'sup.starSub' : 'shop.' + page + 'Sub')}</p>
       ${starHead}
+      ${page === 'star' ? supportRow() : ''}
       ${grid(pageItems)}
       ${page === 'acc' || page === 'star' ? costumeIdeaRow() : ''}`;
 
@@ -3280,7 +3418,7 @@ const TABS = {
       <h2>${t('set.character')}</h2>
       <div class="panel">
         <div class="field"><div class="lbl">${t('set.name')}</div><input type="text" data-key="petName" value="${esc(s.petName)}" maxlength="12"></div>
-        <div class="field"><div class="lbl">${t('set.size')}<small>${t('set.sizeSub')}</small></div>
+        <div class="field wide"><div class="lbl">${t('set.size')}<small>${t('set.sizeSub')}</small></div>
           <div class="inline"><input type="range" list="scale-ticks" min="1" max="5" step="1" data-key="scale" value="${scaleStep(s.scale)}"><b class="pix" id="scale-v">${t('set.sizeStep', { n: scaleStep(s.scale) })}</b></div>
           <datalist id="scale-ticks"><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option></datalist></div>
         <div class="field"><div class="lbl">${t('set.mute')}<small>${t('set.muteSub')}</small></div>${sw('__mute', !s.soundEnabled)}</div>
@@ -3381,7 +3519,7 @@ function progressOf(a) {
 }
 
 function renderView() {
-  paintView(isTab(tab) ? TABS[tab]() : '');
+  paintView(tabHtml());
 }
 
 // 지금 화면에 그려 둔 탭과 그 글. 데이터가 와도 이 탭이 보여 주는 게 그대로면 다시 그리지 않는다
@@ -3391,8 +3529,16 @@ let viewStale = false; // 입력하는 중이라 미뤄 둔 다시 그리기가 
 
 function paintView(html) {
   const view = $('#view');
+  // 홈을 다시 그릴 때: 스크롤 자리와 누르고 있던 단추를 기억해 둔다 (체크 · 재생 뒤에도 키보드로 이어서)
+  const keep = tab === 'home' && viewTab === 'home' ? { y: view.scrollTop, sy: sheet && sheet === sheetPainted ? ($('.sheet-b', view) || {}).scrollTop : 0, f: focusKey(view) } : null;
+  heroHome.prepend(hero.canvas); // 고양이 그림은 하나뿐이라 지우기 전에 머리로 돌려놓는다
   view.innerHTML = html;
+  const slot = $('#cat-slot', view);
+  if (slot) slot.appendChild(hero.canvas);
   view.dataset.tab = tab;
+  document.body.dataset.group = groupOf(tab);
+  sheetPainted = tab === 'home' ? sheet : null;
+  $('.top').inert = !!sheetPainted;
   viewHtml = html;
   viewTab = tab;
   viewStale = false;
@@ -3404,6 +3550,20 @@ function paintView(html) {
   labelFields(view);
   mountGraph(view);
   celebrate(view);
+  if (keep) {
+    view.scrollTop = keep.y;
+    const sb = $('.sheet-b', view);
+    if (sb && keep.sy) sb.scrollTop = keep.sy;
+    const el = keep.f && document.activeElement === document.body && $(keep.f, view);
+    if (el) el.focus({ preventScroll: true });
+  }
+}
+// 지금 포커스가 있는 단추를 다시 찾을 이름 (data-* 하나로)
+function focusKey(view) {
+  const a = document.activeElement;
+  if (!a || !view.contains(a)) return null;
+  const at = [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
+  return at ? (a.closest('.sheet') ? '.sheet ' : '.home ') + at : null;
 }
 
 // 2.9.0: 홈에서 무언가 막 끝났으면 그 칸이 한 번 반짝인다 (오늘 목표를 채움 · 집중을 마침 · 퀘스트를 깸).
@@ -3426,9 +3586,9 @@ function celebrate(view) {
     el.classList.add('celebrate');
     el.addEventListener('animationend', () => el.classList.remove('celebrate'), { once: true });
   };
-  if (now.goal && !prev.goal) flash($('#hs-goal .gc', view));
-  if (now.focusAt > prev.focusAt) flash($('#hs-goal .fz', view));
-  for (const id of now.quests) if (!prev.quests.has(id)) flash($(`#hs-quests [data-qid="${CSS.escape(id)}"]`, view));
+  if (now.goal && !prev.goal) flash($('.t-goal', view));
+  if (now.focusAt > prev.focusAt) flash($('.t-focus', view));
+  for (const id of now.quests) if (!prev.quests.has(id)) flash($(`#hs-quests [data-qid="${CSS.escape(id)}"]`, view) || $('.t-quests', view));
 }
 
 const typingIn = (root) => {
@@ -3439,7 +3599,7 @@ const typingIn = (root) => {
 // 새 데이터가 왔을 때: 지금 탭의 글이 바뀌었을 때만 다시 그린다 (깜빡임·움직이던 그림·떠 있던 설명을 지키려고)
 function refreshView() {
   if (!isTab(tab)) return;
-  const html = TABS[tab]();
+  const html = tabHtml();
   if (html === viewHtml && viewTab === tab) {
     viewStale = false;
     return;
@@ -3477,13 +3637,15 @@ function setTab(t) {
   // '새로 생긴 것' 말풍선 링크: 홈을 열고 창을 띄운다
   if (t === 'whatsnew') {
     setTab('home');
-    return showWhatsNew();
+    return noticeDue() ? showNotice() : showWhatsNew();
   }
-  // 퀘스트는 홈 안으로 들어갔다 (트레이 메뉴·말풍선 링크가 'quests' 로 부른다)
-  const jump = t === 'quests' ? 'hs-quests' : null;
-  if (jump) t = 'home';
+  // 퀘스트는 홈의 시트다 (트레이 메뉴·말풍선 링크가 'quests' 로 부른다)
+  sheet = t === 'quests' ? t : null;
+  if (sheet) t = 'home';
+  if (GROUPS[t]) t = [groupLast[t], ...GROUPS[t]].find((k) => k && isTab(k));
   if (!isTab(t)) t = 'home';
   tab = t;
+  if (groupOf(t) !== t) groupLast[groupOf(t)] = t;
   insightLine = null;
   bookLine = null;
   try {
@@ -3494,7 +3656,10 @@ function setTab(t) {
   renderTop();
   renderView();
   $('#view').scrollTop = 0;
-  if (jump) { const el = document.getElementById(jump); if (el) el.scrollIntoView({ block: 'start' }); }
+  if (sheet) {
+    window.focus(); // 말풍선 · 메뉴에서 왔으면 키보드(Esc)가 아직 하우스 밖에 있다
+    $('.sheet').focus({ preventScroll: true });
+  }
 }
 
 // ---------- 동작 ----------
@@ -3525,6 +3690,7 @@ function checkNumber(el, key) {
 
 function bindView(view) {
   $$('[data-act]', view).forEach((b) => b.addEventListener('click', () => act(b.dataset.act, b)));
+  $$('[data-sub]', view).forEach((b) => b.addEventListener('click', () => { setTab(b.dataset.sub); const n = $(`[data-sub="${b.dataset.sub}"]`); if (n) n.focus({ preventScroll: true }); }));
   // 누르는 카드(옷장 코스튬·동네 친구)는 키보드로도 고르고 Enter·Space 로 누른다
   $$('[data-item], [data-fr-card]', view).forEach((el) => {
     el.tabIndex = 0;
@@ -3888,14 +4054,9 @@ function bindView(view) {
   );  $$('[data-medit]', view).forEach((el) => el.addEventListener('click', () => openMotionEditor(el.dataset.medit)));
 
   // ---------- 홈 (2.0.0) ----------
-  $$('[data-fold]', view).forEach((el) =>
-    el.addEventListener('click', () => {
-      toggleFold(el.dataset.fold);
-      const y = $('#view').scrollTop;
-      renderView();
-      $('#view').scrollTop = y;
-    }),
-  );
+  $$('[data-sheet]', view).forEach((el) => el.addEventListener('click', () => openSheet(el.dataset.sheet)));
+  $$('[data-sheet-close]', view).forEach((el) => el.addEventListener('click', closeSheet));
+  $$('[data-go]', view).forEach((el) => el.addEventListener('click', () => setTab(el.dataset.go)));
   // 집중 길이 고르기 (설정의 집중 시간 길이와 같은 값)
   $$('[data-focus-min]', view).forEach((el) =>
     el.addEventListener('click', async () => {
@@ -3931,7 +4092,7 @@ function bindView(view) {
     }
     return r;
   };
-  const addForm = $('.todo-add', view);
+  const addForm = $('form.todo-add', view); // 시트가 열려 있으면 시트의 것 (타일 것은 빈 자리만 남는다)
   if (addForm)
     addForm.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -4267,6 +4428,9 @@ async function act(name, el) {
     case 'feedback': // [옵시디언]
       pet.feedback();
       break;
+    case 'support': // [옵시디언] 3.0
+      openSupport();
+      break;
     case 'costumeIdea': // [옵시디언] 2.7.0
       pet.costumeIdea();
       break;
@@ -4423,7 +4587,7 @@ function showWhatsNew() {
   const v = D.version || '';
   const row = ([id, ic, go]) => `<li class="wn-row">${icon(ic, 18)}<div><b>${t('wn.' + id + '.t')}</b><div class="muted">${t('wn.' + id + '.d')}</div></div>
       ${go ? `<button class="btn ghost small" data-wn-go="${go}">${t('wn.go')}</button>` : '<span></span>'}</li>`;
-  const groups = window.KC_OBSIDIAN ? whatsNewGroups() : [];
+  const groups = window.KC_OBSIDIAN ? whatsNewGroups().map((g) => ({ ...g, rows: g.rows.filter((r) => r[2] !== 'support' || (D.support && !D.support.at)) })) : [];
   const rows = groups.length
     ? groups.map((g, i) => `<li class="wn-ver">${esc(g.v)}${i === 0 && g.v === v ? ` <small>${t('wn.now')}</small>` : ''}</li>${g.rows.map(row).join('')}`).join('')
     : (window.KC_OBSIDIAN ? WHATS_NEW_OBS : WHATS_NEW).map(row).join('');
@@ -4454,6 +4618,8 @@ function showWhatsNew() {
         setTab('wardrobe');
         openTailPicker();
       } else if (go === 'card') openCard();
+      else if (go === 'xmas') openXmasShop();
+      else if (go === 'support') openStarSupport();
       else if (go === 'motions') {
         setTab('settings');
         setTimeout(() => {
@@ -4466,11 +4632,144 @@ function showWhatsNew() {
   if (D.whatsNew) pet.whatsNewSeen().then((d) => d && (D = d));
 }
 
+// ---------- 업데이트 안내 두 쪽 (3.0) ----------
+// 업데이트한 뒤 처음 하우스를 열 때 한 번. 1쪽 = 후원하면 별 코스튬 모두(이미 후원했으면 건너뜀), 2쪽 = 크리스마스 코스튬과 GitHub 별 부탁.
+// 별 부탁은 어떤 보상과도 묶지 않는다. 2쪽을 봤으면 따로 뜨는 별 안내 창(showStarAsk)은 다시 띄우지 않는다. 지난 목록은 설정의 '새로 생긴 것'에 그대로 있다
+const XMAS_PICS = [['snowmanset', 'white'], ['snowglobe', 'cheese'], ['treeglasses', 'black'], ['uglysweater', 'calico'], ['giftsack', 'peach'], ['fireplace', 'cream'], ['candycane', 'gray'], ['charitybell', 'socks'], ['moonsleigh', 'blue']];
+const XMAS_KEYS = XMAS_PICS.map(([k]) => k);
+const STAR_PICS = [['xcelestialemperor', 'white'], ['xphoenixking', 'ginger'], ['xfrostmonarch', 'silver'], ['xnebuladragoon', 'black']];
+function openXmasShop() {
+  shopPage = 'acc';
+  shopCostumeTab = 'xmas';
+  setTab('shop');
+}
+function openStarSupport() {
+  shopPage = 'star';
+  setTab('shop');
+  openSupport();
+}
+// 바로 뒤의 고침 릴리스(3.0.1 …)로 건너뛴 사람도 보게, 최근 세 버전에 안 본 안내가 있으면 띄운다
+const noticeId = () => (whatsNewGroups().find((g) => g.notice) || {}).notice;
+const noticeDue = () => !!(window.KC_OBSIDIAN && D.whatsNew && noticeId() && window.KC_STORE.get('noticeSeen') !== noticeId());
+function showNotice() {
+  const S = D.support && !D.support.at ? D.support : null;
+  const pages = S ? ['star', 'xmas'] : ['xmas'];
+  const pic = ([k, f]) => `<canvas class="pixel" data-stage="cat" data-acc="${k}" data-furkey="${f}" data-ears="perk" data-tail="long"></canvas>`;
+  const cats = `<div class="upd-cats" aria-hidden="true">${STAR_PICS.map(pic).join('')}</div>`;
+  const body = {
+    star: () => `<h2 tabindex="-1">${t('upd.starT')}</h2>
+      <div class="upd-cmp">
+        <div class="upd-old">${cats}<span class="k">${t('upd.before')}</span><b>${t('upd.beforeD')}</b></div>
+        <div class="upd-new">${cats}<span class="k">${t('upd.now')}</span><b>${t('upd.nowD', { usd: S.usd, n: S.count })}</b><span>${t('upd.nowC', { c: fmt(S.coins) })}</span></div>
+      </div>
+      <p class="muted">${t('upd.still')}</p>
+      <button class="upd-btn main" data-upd="support">${t('sup.title')}</button>`,
+    xmas: () => `<h2 tabindex="-1">${t('upd.xmasT', { n: XMAS_PICS.length })}</h2>
+      <ul class="upd-grid">${XMAS_PICS.map((x) => `<li><span class="upd-pic ${x[0]}">${pic(x)}</span>${t('upd.x.' + x[0])}</li>`).join('')}</ul>
+      <button class="upd-btn" data-upd="shop">${t('upd.shop')}</button>
+      <div class="upd-star"><p><b>${t('upd.starQ')}</b><span class="muted">${t('upd.star')}</span></p>
+      <button class="upd-btn git" data-upd="git">${icon('star', 16)}${t('upd.git')}</button></div>`,
+  };
+  let at = 0;
+  let leaving = false;
+  const el = openModal('', 'upd-modal', () => {
+    if (!leaving && starDue()) setTimeout(showStarAsk, 0);
+  });
+  const box = $('.modal-box', el);
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  const draw = () => {
+    const last = at === pages.length - 1;
+    box.innerHTML = `<div class="upd-body">${body[pages[at]]()}</div>
+      <div class="upd-foot"><span class="muted">${pages.length > 1 ? `${at + 1} / ${pages.length}` : ''}</span>${at ? `<button class="upd-btn" data-upd="prev">${t('upd.prev')}</button>` : ''}<button class="upd-btn" data-upd="close">${t('modal.close')}</button>${last ? '' : `<button class="upd-btn" data-upd="next">${t('upd.next')}</button>`}</div>`;
+    box.setAttribute('aria-label', $('h2', box).textContent);
+    box.scrollTop = 0;
+    minis = minis.filter((m) => document.body.contains(m.canvas));
+    minis.push(...$$('canvas[data-stage]', box).map(mini));
+    $('h2', box).focus({ preventScroll: true });
+    if (pages[at] === 'xmas' && starDue()) {
+      starShown = true;
+      pet.starShown().then((d) => d && (D = d));
+    }
+  };
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-upd]');
+    if (!b) return;
+    const go = b.dataset.upd;
+    if (go === 'next' || go === 'prev') {
+      at += go === 'next' ? 1 : -1;
+      draw();
+    } else if (go === 'git') pet.star();
+    else {
+      leaving = go !== 'close';
+      closeModal();
+      if (go === 'shop') openXmasShop();
+      else if (go === 'support') openStarSupport();
+    }
+  });
+  draw();
+  window.KC_STORE.set('noticeSeen', noticeId());
+  if (D.whatsNew) pet.whatsNewSeen().then((d) => d && (D = d));
+}
+
 // ---------- 코스튬 제안하기 (2.7.0, 이슈 #20) ----------
 // 상점 코스튬 칸 · 옷장 코스튬 칸 맨 아래와 별 안내 창에 둔다. 누르면 양식이 채워진 GitHub 새 이슈가 브라우저로 열린다 (그 전에는 아무 통신 없음)
 function costumeIdeaRow() {
   if (!window.KC_OBSIDIAN) return '';
   return `<div class="cos-idea"><span>${icon('sparkle', 13)}${t('obs.costumeIdea')}</span><button class="btn ghost small" data-act="costumeIdea">${t('obs.costumeIdeaBtn')}</button></div>`;
+}
+
+// ---------- 후원하고 별 코스튬 모두 열기 (3.0, core/support.js) ----------
+// 별 상점 위에만 둔다. 공개 전이면 D.support 가 없어서 아무것도 안 보인다. 후원 페이지는 누를 때만 브라우저로 열린다
+function supportRow() {
+  const S = window.KC_OBSIDIAN && D.support;
+  if (!S) return '';
+  if (S.at)
+    return `<div class="panel sup-row done">${icon('heart', 20)}<div class="sup-tx"><b>${t('sup.thanks')}</b><span class="muted small">${t('sup.since', { date: new Date(S.at).toLocaleDateString(locale()) })}</span></div></div>`;
+  return `<div class="panel sup-row">${icon('heart', 20)}<div class="sup-tx"><b>${t('sup.rowT')}</b><span class="muted small">${t('sup.rowD', { usd: S.usd, n: S.count, c: fmt(S.coins) })}</span></div><button class="btn primary" data-act="support">${t('sup.btn')}</button></div>`;
+}
+function openSupport() {
+  const S = D.support;
+  if (!S || S.at) return;
+  const head = `<div class="modal-top"><h2>${t('sup.title')}</h2><button class="btn ghost small" data-close>${t('modal.close')}</button></div>`;
+  const el = openModal(
+    `${head}
+    <ul class="sup-get"><li>${icon('star', 18)}<span>${t('sup.get1', { n: S.count })}</span></li><li>${icon('coin', 18)}<span>${t('sup.get2', { c: fmt(S.coins) })}</span></li></ul>
+    <h3>${t('sup.step1', { usd: S.usd })}</h3>
+    <div class="sup-places">${S.places.map((p) => `<button class="btn primary" data-sup-place="${p.key}">${esc(p.name)}</button>`).join('')}</div>
+    <p class="muted small">${t('sup.step1D')}</p>
+    <h3><label for="sup-code">${t('sup.step2')}</label></h3>
+    <form class="sup-form"><input type="text" id="sup-code" maxlength="60" placeholder="VPET-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" aria-describedby="sup-err"><button class="btn" type="submit">${t('sup.open')}</button></form>
+    <p id="sup-err" class="sup-err" role="alert"></p>
+    <p class="muted small">${t('sup.note')}</p>`,
+    'sup-modal',
+  );
+  $$('[data-sup-place]', el).forEach((b) => b.addEventListener('click', () => pet.supportOpen(b.dataset.supPlace)));
+  const input = $('#sup-code', el);
+  const err = $('#sup-err', el);
+  input.addEventListener('input', () => (err.textContent = ''));
+  let busy = false;
+  $('.sup-form', el).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    busy = true;
+    const r = await pet.supportRedeem(input.value);
+    busy = false;
+    if (r && r.payload) await apply(r.payload);
+    if (!r || !r.ok) {
+      err.textContent = t('sup.err.' + ((r && r.reason) || 'wrong'));
+      input.focus();
+      return;
+    }
+    renderView();
+    hero.play('happy');
+    const box = openModal(
+      `${head}<div class="star-ask">${icon('heart', 40)}<p><b>${t('sup.thanks')}</b></p><p>${t('sup.done', { n: S.count, c: fmt(r.coins) })}</p></div>
+      <div class="center"><button class="btn primary" data-close>${t('sup.look')}</button></div>`,
+      'sup-modal',
+    );
+    $('.center [data-close]', box).focus();
+  });
 }
 
 // ---------- GitHub 별 안내 (2.5.0, 업데이트한 기존 사용자에게 딱 한 번) ----------
@@ -4503,7 +4802,7 @@ function showStarAsk() {
 
 $('#dev').addEventListener('click', () => act('dev'));
 $$('#tabs button').forEach((b) => {
-  b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon, 15));
+  b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon, 18));
   b.addEventListener('click', () => setTab(b.dataset.tab));
 });
 // 탭 줄은 Tab 키로 한 번만 들어가고, 안에서는 화살표·Home·End 로 옮긴다
@@ -4540,6 +4839,7 @@ if (pet.onToast) pet.onToast((x) => x && toast(x.text, x.icon));
   if (tab === 'welcome') tab = 'home';
   setTab(tab);
   if (D.firstRun) showWelcome();
+  else if (noticeDue()) showNotice();
   else if (D.whatsNew) showWhatsNew();
   else if (starDue()) showStarAsk(); // '새로 생긴 것'에서 '가 보기'로 넘어가 미뤄 둔 별 안내
   animate();

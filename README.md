@@ -4,13 +4,13 @@
 
 ![A big pixel cat typing on a tiny laptop next to the headline "Write a little. Watch your cat grow.", with a daily word goal, focus sessions, finished tasks and 320 costumes listed beside it, and Mochi's status bar showing 231 of 300 words.](docs/listing/1-hero.png)
 
-Vault Pet turns writing into a cozy little game with a goal you can see. A hand-drawn pixel cat strolls along the bottom of your notes (never over the sidebars or the status bar, so it stays clear of their buttons), pulls out a tiny laptop and types along with you, and levels up from what you put into your notes. Its house has a **Home** made for working in Obsidian: today's goal, a focus timer with breaks, a to-do list, quests that teach good note habits (links, tags, daily notes, properties, tidying up), a small map of the notes around the one you're in, and your recent notes. Spend the coins on costumes, toys and snacks, collect badges, and watch your cat grow alongside your notes.
+Vault Pet turns writing into a cozy little game with a goal you can see. A hand-drawn pixel cat strolls along the bottom of your notes (never over the sidebars or the status bar, so it stays clear of their buttons), pulls out a tiny laptop and types along with you, and levels up from what you put into your notes. Its house has a **Home** made for working in Obsidian: today's goal, a focus timer with breaks, a to-do list, quests that teach good note habits (links, tags, daily notes, properties, tidying up), and a live map of the notes around the one you're in. Spend the coins on costumes, toys and snacks, collect badges, and watch your cat grow alongside your notes.
 
 ![Mochi the cat pulls out a tiny laptop and types along, a thought bubble over its head, while a paragraph of a novel is being written in the note above.](docs/typing.gif)
 
 ## Why you'll love it
 
-- **A Home for getting things done.** Today's goal, a focus timer, a to-do list, today's quests, a note map and your recent notes, all on one screen. Reorder or hide sections with **Customize Home**, fold any section away, and it reads fine in the narrow right sidebar too.
+- **A Home for getting things done.** Today's goal, a focus timer, a to-do list, today's quests, a live note map and your cat, laid out as tiles on one screen. Reorder or hide tiles with **Customize Home**, and it reads fine in the narrow right sidebar too.
 - **It never touches your notes.** The to-do list lives inside Vault Pet. Nothing on the Home creates, edits or deletes a note; it only opens notes that already exist.
 - **Quests that teach Obsidian.** Three a day: add a tag, write in your daily note, add a property, link an orphan note, move a note into a folder, open the graph view… Each one has a one-line "how" for first-timers.
 - **A daily goal you can see.** Pick a goal like 300 words (or 1,000 characters) a day. A small bar in the status bar fills as you write, and on days you reach it your cat celebrates and pays you 100 coins. Keep it going for a goal streak.
@@ -19,7 +19,7 @@ Vault Pet turns writing into a cozy little game with a goal you can see. A hand-
 - **It keeps you company.** While you type, your cat types too. Start a new note and leave it blank, and it raises a little `!` and waits for your first line. Write for a while and stop, and it hops with joy.
 - **It looks after you.** Lunch and dinner reminders, a stretch break after two hours of writing, and a gentle "go to bed" when it gets too late.
 - **It knows when to talk.** Small talk waits for your breaks instead of interrupting a sentence, and it remembers what happened: the late night you wrote until 1 AM, the snack it always gets.
-- **There's a lot to collect.** 345 costumes (56 of them endgame star costumes), 36 toys and mini-games, 17 premium dishes, 20 fur colors, 13 ear shapes, 2 tail shapes and 174 badges. All 60 motions are free from the start: pick them per situation or switch them off.
+- **There's a lot to collect.** 354 costumes (56 of them endgame star costumes), 36 toys and mini-games, 17 premium dishes, 20 fur colors, 13 ear shapes, 2 tail shapes and 174 badges. All 60 motions are free from the start: pick them per situation or switch them off.
 - **Neighbors and a treasure workshop.** Neighbor friends drop by now and then, your cat finds tiny treasures, and you craft costumes out of them. Not your thing? Turn either one off in Settings, and nothing you've collected is lost.
 - **It never runs out.** Levels stop at Lv.80, and from then on your writing earns stars for a shop of its own.
 - **It's fair.** Only real new writing counts. Deleting and retyping, undo, pasting or dragging text in, and restoring a deleted note earn nothing.
@@ -27,19 +27,15 @@ Vault Pet turns writing into a cozy little game with a goal you can see. A hand-
 
 ## Home
 
-![The house Home in English: today's goal at 0 of 300 words with 15, 25 and 50 minute focus lengths, a Focus 25 min button and 5 and 10 minute breaks, then a to-do list with three to-dos and one done.](docs/home.png)
+![Obsidian with a holiday note open on the left, the cat wearing a snow globe on the floor, and the Vault Pet Home on the right: today's goal at 349 of 300 words, the cat, today's quests, a focus timer and a live note map.](docs/home.png)
 
-- **Today's goal and focus timer** at the top. Pick 15, 25 or 50 minutes and start; when you're done, start a 5 or 10 minute break right there. It shows how many sessions you finished today.
+- **Tiles.** Everything on the Home is a tile you can use right there. Press a tile for the details. Your daily streak sits on the goal tile. The house has four tabs: **Home**, **Cat** (inventory, shop, neighbors, workshop), **Records** (badges and stats) and **Settings**.
+- **Today's goal** and the **focus timer**. Pick 15, 25 or 50 minutes and press **Start focus**; when you're done, start a 5 or 10 minute break right there.
 - **To-do.** Type and press Enter. Check it off and your cat hops; double-click to edit; drag the handle to reorder (or use the arrow keys on it); done ones fold away. Saved inside Vault Pet only (synced with your plugin data), so no notes are created. Finishing to-dos counts for quests and badges.
 - **Current quests.** Three a day (hard, normal, easy), each with a short hint on how to do it. Stuck with one you can't do? Swap your unfinished quests once a day, any time. The orphan-note quest lists a few notes with no links so you can open one and link it.
-- **Note map.** A live little graph of the note you have open and the notes up to two links away, moving like Obsidian's graph view: nodes push apart, links pull together, and you can drag a node around and watch the rest follow. It fits whatever width you give it, labels sit under the dots and fade as you zoom out, and bigger dots have more links. Hover a node to light up its neighbors, drag empty space to pan, click the map and scroll to zoom (or Ctrl+scroll), and double-click empty space to fit it all again. Click a dot to open that note, Ctrl+click to open it in a new tab, or jump to Obsidian's **Local graph** or **Graph view**. Below it: how many notes, links and orphan notes your vault has.
+- **Note map.** A live little graph of the note you have open and the notes up to two links away, moving like Obsidian's graph view: nodes push apart, links pull together, and you can drag a node around and watch the rest follow. It fits whatever width you give it, labels sit under the dots and fade as you zoom out, and bigger dots have more links. Hover a node to light up its neighbors, drag empty space to pan, click the map and scroll to zoom (or Ctrl+scroll), and double-click empty space to fit it all again. Click a dot to open that note, Ctrl+click to open it in a new tab, or jump to Obsidian's **Local graph** or **Graph view**. The tile also shows how many notes and links your vault has.
 - **LP player.** Buy the **LP Table** in the shop's Toys corner and the Home gets an LP shelf. Every subfolder of your LP folder (default `LP`) is one record and the music files inside are its tracks. Press **Add music files** to pick songs and name the record, and Vault Pet copies them into the right folder for you (or drop files into the folder yourself). A one-line player shows the song, a progress line, previous, play, next and repeat (off, all records, or one song). Click a record to play it; **drag records to reorder the shelf and drag songs to reorder a record**, and when one record ends the next one on the shelf starts. Each record lists its songs with their lengths, and every record can have its own color and pattern (bought in the shop's LP corner) or follow your default look. The music keeps playing if you close the Home, and an option can also start it with your focus sessions. Right-click your cat → Toys → LP Table and it puts on headphones and lies down next to the turntable for a while (just the cat; music only plays from the Home).
-- **Recent notes.** The notes you opened last, one click away, and how many you edited today.
-- **Today's numbers and your cat.** Words or characters, links, new notes and finished tasks, then your cat's fullness (with a Feed button). Your check-in streak sits at the top of the house, and the bell next to the focus timer turns on Do Not Disturb for an hour.
-
-![Current quests: add 6 headings, add 5 links and finish a to-do on Home, each with a progress bar and a one-line hint, then the note map with Local graph and Graph view buttons.](docs/quests.png)
-
-![The note map: the open note in the middle with the notes linked to it around it, and a line counting notes, links and orphan notes in the vault.](docs/note-map.png)
+- **Your cat.** Its level, its fullness and a Feed button. **Click the cat on the floor** for a small card with today's goal, a focus button and a feed button, without opening the house.
 
 ## Daily goal and focus sessions
 
@@ -105,10 +101,10 @@ Everything you write fills your wallet. The first 5,000 characters each day earn
 | Category | What you get |
 |---|---|
 | Meals and snacks | Fill your cat's fullness. It walks over and eats them off the floor. Fullness is a bonus, not a penalty: a hungry cat just asks for food now and then, and still plays. Premium dishes do something extra: keep it full for hours, hide a treasure, tell a fortune or set off a surprise event (with the treasure workshop off: coins and the zoomies instead) |
-| Costumes | 288 pieces across head, face, body, back, hand, effect and full sets. Layer one per slot, save up to three outfits |
+| Costumes | 298 pieces across head, face, body, back, hand, effect and full sets. Layer one per slot, save up to three outfits. The **Christmas** filter shows the nine holiday costumes: a snowman, a snow globe, tree glasses, an ugly sweater, a gift sack, a fireplace, a candy cane, a charity bell and Santa's sleigh |
 | Toys | 36 toys and mini-games plus the LP Table: balls, yarn, a laser pointer, bubbles, a sunbeam, a fishbowl, a cat wheel, a slot machine, whack-a-cat, find-the-cat, beach ball volley, a paw piano, tug of war, a trampoline… After a long stretch of writing, your cat sometimes brings one over during your break. Click the bubble to play |
 | LP | 10 record colors and 22 record patterns (dots, waves, paw prints, marble, galaxy, rainbow rings and more) to style each record. The LP Table itself is in the Toys corner |
-| Star shop | 56 endgame costumes (celestial crowns, six-winged angel wings, a cat that becomes the sun…) and 3 animated fur colors (aurora, neon, hologram), bought only with stars |
+| Star shop | 56 endgame costumes (celestial crowns, six-winged angel wings, a cat that becomes the sun…) and 3 animated fur colors (aurora, neon, hologram), bought with stars. The 56 costumes can also be opened all at once by [supporting Vault Pet](#supporting-vault-pet) |
 
 New items unlock as you level up, all the way to Lv.80. Locked items show a faint preview, so you can see what you're working toward. Motions aren't sold: all 60 are yours from the start (see Settings).
 
@@ -154,7 +150,7 @@ Open the house (cat face in the ribbon, or double-click the cat; your cat's name
 - Motions for every situation, with a drag-and-drop editor. All motions are unlocked; switch a situation off to skip its motion, and choose whether full-set costumes mix in their own motions
 - Folders that count toward growth (untick a folder to leave it out, or open its subfolders to leave out just one, like a planning folder next to your chapters)
 - **Low power mode**: fewer frames and less wandering, to save battery
-- **Neighbor friends** and the **treasure workshop** (surprise events, treasures, the exchange and crafting): each on or off
+- **Neighbor friends** and the **treasure workshop** (surprise events, treasures, the exchange and crafting): each on or off (both start off on a new install)
 - Show or hide the cat on screen, reset its position, see what's new again, start over
 
 Obsidian's own plugin settings for Vault Pet have the everyday switches too: show the cat, open the house in the right sidebar instead of a tab, mute, language, reset position, **Send feedback**, and the daily goal and focus length.
@@ -184,6 +180,14 @@ Working with Claude Code or Codex too? **[Kit Commit](https://elliott-json-park.
 - **[Tag Graph](https://community.obsidian.md/plugins/tag-graph)**: a graph view for Bases where tags, folders and properties become hubs. Tag, retag and merge by dragging.
 - **[Download Pulse](https://community.obsidian.md/plugins/plugin-pulse)**: download stats for plugin authors: every plugin's downloads, rank and milestones in one dashboard.
 
+## Supporting Vault Pet
+
+Vault Pet is free, and every feature works without paying. If you'd like to support it, there is one optional reward:
+
+- A **one-time tip of $3 or more** on [Buy Me a Coffee](https://buymeacoffee.com/elliottpark) opens all 56 star costumes and gives your cat 5,000 coins, once per vault. Tipping more doesn't give more.
+- After you pay, the thank-you message shows a supporter code. Enter it in **Cat → Shop → Star shop**. The code is checked on your computer only, and nothing is sent anywhere.
+- The same costumes can still be opened one by one with stars you earn after Lv.80. The animated fur colors are star-only.
+
 ## Feedback
 
 Vault Pet has no telemetry, so the only way to know what you like, what's broken and what's missing is if you say so.
@@ -204,7 +208,7 @@ Vault Pet has no telemetry, so the only way to know what you like, what's broken
 |---|---|---|
 | **List of notes in your vault** | To remember how long each note already is, so writing you did before installing never counts, and to catch up on notes changed while Obsidian was closed | Once on first run, then only notes whose modified time changed. Folders you untick in the settings are skipped |
 | **Reading notes** | To count new characters, links, tags, tasks, headings, embeds, callouts and properties | Only when a note changes. Contents are never stored |
-| **Links between notes, recent notes, open panes** | For the Home note map, the orphan-note quest, recent notes and pane-opening quests and badges, using what Obsidian already knows (its link index, recently opened files, which pane is active) | While Obsidian runs. Only counts are saved, plus short hashes of notes already counted as linked |
+| **Links between notes, recent notes, open panes** | For the Home note map, the orphan-note quest and pane-opening quests and badges, using what Obsidian already knows (its link index, recently opened files, which pane is active) | While Obsidian runs. Only counts are saved, plus short hashes of notes already counted as linked |
 | **Music files in your LP folder** | The Home LP player lists the audio files (mp3, m4a, wav, ogg, flac, webm, 3gp) in one folder of your vault and plays them through Obsidian's own file addresses. It also reads each file's header once to learn its length. **Add music files** copies the files you pick into that folder | Only after you buy the LP Player. The list is read when the Home opens and is never saved. Saved in the plugin data: the folder name, volume, repeat mode, the order of your records and songs (by folder and file name), each record's color and pattern, the last record played, and song lengths (keyed by a short hash of the path). Nothing is uploaded and nothing outside the vault is read |
 | **Opening notes and the graph view** | Clicking a note on the Home, or the Local graph and Graph view buttons | Only when you click. It opens existing notes and Obsidian's own graph commands; it never creates notes |
 | **Clipboard (write)** | The **Copy image** and **Copy caption** buttons on the show-off card | Only when you press one of them |
@@ -212,11 +216,11 @@ Vault Pet has no telemetry, so the only way to know what you like, what's broken
 | **Plugin data file** | Your cat, wallet, badges, hourly writing totals and your Home to-do list | `.obsidian/plugins/vault-pet/data.json`. The only other thing kept is a device name (next row) |
 | **Backup of the data file** | To bring your cat back if `data.json` is ever damaged (a crash mid-save, a sync conflict) | Once a day, a copy is written next to it as `data.backup.json`. A damaged file is kept as `data.broken-<time>.json` rather than deleted. Before merging changes from another device, this device's copy is kept as `data.premerge.json` (at most every 10 minutes) |
 | **A device name** | So two devices that sync the same vault merge their progress instead of overwriting each other | Made once and kept in Obsidian's local storage on this device, where it never syncs. It's a random string with nothing about you or the device in it |
-| **Your browser (link only)** | The **Send feedback** and **Star on GitHub** buttons | Only when you press one of them. They open this repository's issue page or main page. Vault Pet itself still makes no network requests |
+| **Your browser (link only)** | The **Send feedback**, **Suggest a costume**, **Star on GitHub** and **Buy Me a Coffee** buttons | Only when you press one of them. They open this repository's issue page or main page, or the support page. Vault Pet itself still makes no network requests |
 
 ### One-time message
 
-After you update Vault Pet and close the **What's new** window in the Vault Pet house, a small window asks you to star this repository on GitHub if you enjoy the plugin. It appears **once**, inside Vault Pet's own house (never as a pop-up elsewhere in Obsidian), only for people who updated rather than new installs, and it never comes back after that. Nothing in the game depends on it. There are no other messages or ads.
+The first time you open the Vault Pet house after a big update, a two-page window shows what's new. In 3.0.0 the first page explains the supporter reward above, and the second shows the Christmas costumes and asks you to star this repository on GitHub if you enjoy the plugin. It appears **once**, inside Vault Pet's own house (never as a pop-up elsewhere in Obsidian), and only for people who updated rather than new installs. Starring gives no reward, and nothing in the game depends on it. There are no other messages or ads.
 
 ## FAQ
 
@@ -224,7 +228,7 @@ After you update Vault Pet and close the **What's new** window in the Vault Pet 
 
 **Does the goal count words or characters?** Your choice. English starts with words, Korean and Chinese with characters. Words are counted like Obsidian does: Chinese and Japanese characters count one word each.
 
-**Does the Home create notes?** No. The to-do list is stored in Vault Pet's own data file, and the note map, recent notes and orphan-note list only read your vault. Clicking a note opens one that already exists; a note that's gone is never re-created.
+**Does the Home create notes?** No. The to-do list is stored in Vault Pet's own data file, and the note map and orphan-note list only read your vault. Clicking a note opens one that already exists; a note that's gone is never re-created.
 
 **I bought motions before 2.0. What happened to them?** Every motion is free now, so the ones you kept are simply yours. Motions that were retired in 2.0 (they didn't fit writing in Obsidian) were refunded at the price you paid, leftover treasures became coins, and costumes you crafted in the old workshop are still in your wardrobe (they're in the shop now too).
 
@@ -238,7 +242,7 @@ After you update Vault Pet and close the **What's new** window in the Vault Pet 
 
 **My cat disappeared or started over.** If the data file was damaged, Vault Pet restores your cat from the daily backup and tells you so. If that didn't happen, look in `.obsidian/plugins/vault-pet/` for `data.backup.json` and please [open an issue](../../issues/new/choose).
 
-**What happens after Lv.80?** Your level stays at 80, and every 2,000 XP after that becomes a star (plus 500 coins). Stars buy the endgame costumes and animated fur colors in the star shop.
+**What happens after Lv.80?** Your level stays at 80, and every 2,000 XP after that becomes a star (plus 500 coins). Stars buy the endgame costumes and animated fur colors in the star shop. (You can also open the costumes by [supporting Vault Pet](#supporting-vault-pet).)
 
 **My cat talks too much.** Small talk waits for a pause in your writing and comes at most once an hour. If you close its chatter within two seconds three times in a row, it stays quiet for three hours. You can also turn small talk or all bubbles off in the settings.
 
@@ -246,7 +250,7 @@ After you update Vault Pet and close the **What's new** window in the Vault Pet 
 
 ### 中文
 
-**Vault Pet** 是一只陪你养成 Obsidian 好习惯、随着写作而成长的像素小猫。它待在工作区底部陪你一起打字，你写下的字数、链接和新笔记都会变成经验值和金币。小屋的「主页」专为写作准备：今日目标、带休息的专注计时、待办清单、教你用好 Obsidian 的每日任务（链接、标签、日记、属性、整理笔记、连起孤立笔记）、当前笔记周围的笔记地图和最近的笔记。待办只保存在插件里，主页不会新建或修改任何笔记。344 套装扮、36 种玩具和小游戏、174 枚成就徽章，还有来串门的街坊好友和用宝物做装扮的宝物工坊（都可以在设置里关掉），60 个动作一开始全部免费，可以按情境挑选或关闭。粘贴进来的文字和从回收站恢复的笔记不计数；笔记内容只会被读取统计，不会被保存或发送到任何地方。
+**Vault Pet** 是一只陪你养成 Obsidian 好习惯、随着写作而成长的像素小猫。它待在工作区底部陪你一起打字，你写下的字数、链接和新笔记都会变成经验值和金币。小屋的「主页」专为写作准备：今日目标、带休息的专注计时、待办清单、教你用好 Obsidian 的每日任务（链接、标签、日记、属性、整理笔记、连起孤立笔记）、以及当前笔记周围的笔记地图。待办只保存在插件里，主页不会新建或修改任何笔记。354 套装扮、36 种玩具和小游戏、174 枚成就徽章，还有来串门的街坊好友和用宝物做装扮的宝物工坊（都可以在设置里关掉），60 个动作一开始全部免费，可以按情境挑选或关闭。粘贴进来的文字和从回收站恢复的笔记不计数；笔记内容只会被读取统计，不会被保存或发送到任何地方。
 
 - **自带中文界面**：猫咪的对话、小屋、商店、成就、设置和命令全部支持简体中文。
 - 首次安装时会跟随 Obsidian 的界面语言（中文则自动选中文）。
@@ -256,7 +260,7 @@ After you update Vault Pet and close the **What's new** window in the Vault Pet 
 
 ### 한국어
 
-**Vault Pet(볼트 펫)** 은 옵시디언 쓰는 습관을 같이 들이고, 글을 쓸수록 자라는 도트 고양이예요. 작업 영역 바닥에서 같이 타이핑하고, 쓴 글자·링크·새 노트가 경험치와 코인이 돼요. 하우스의 **홈**은 옵시디언으로 일할 때 필요한 것들로 채웠어요: 오늘의 목표, 쉬는 시간까지 이어지는 집중 타이머, 할 일 목록, 옵시디언을 잘 쓰게 돕는 오늘 퀘스트(링크 · 태그 · 데일리 노트 · 속성 · 노트 정리 · 외톨이 노트 잇기), 지금 노트 둘레의 노트 지도, 최근 노트. 할 일은 플러그인 안에만 저장되고, 홈은 노트를 만들거나 고치지 않아요. 코스튬 344개(별로만 사는 끝판왕 코스튬 56개 포함), 장난감·미니게임 36개, 업적 174개, 놀러 오는 동네 친구와 주운 보물로 옷을 만드는 보물 공방(설정에서 끌 수 있어요), 모션 60개는 처음부터 모두 공짜라 상황마다 고르거나 끌 수 있어요. Lv80 다음에는 별이 쌓이고, 기간·칸·색을 골라 나만의 자랑 카드를 만들 수 있어요. 붙여 넣은 글이나 지웠다 되살린 노트는 세지 않고, 노트 내용은 읽기만 할 뿐 어디에도 저장하거나 보내지 않아요. 고양이 언어는 옵시디언 언어 설정을 따라 처음에 정해지고, 하우스 설정에서 바꿀 수 있어요.
+**Vault Pet(볼트 펫)** 은 옵시디언 쓰는 습관을 같이 들이고, 글을 쓸수록 자라는 도트 고양이예요. 작업 영역 바닥에서 같이 타이핑하고, 쓴 글자·링크·새 노트가 경험치와 코인이 돼요. 하우스의 **홈**은 옵시디언으로 일할 때 필요한 것들로 채웠어요: 오늘의 목표, 쉬는 시간까지 이어지는 집중 타이머, 할 일 목록, 옵시디언을 잘 쓰게 돕는 오늘 퀘스트(링크 · 태그 · 데일리 노트 · 속성 · 노트 정리 · 외톨이 노트 잇기), 지금 노트 둘레의 노트 지도. 할 일은 플러그인 안에만 저장되고, 홈은 노트를 만들거나 고치지 않아요. 코스튬 354개(끝판왕 별 코스튬 56개 포함. 별을 모아 하나씩 열거나, 3달러 이상 한 번 후원하면 모두 열려요), 장난감·미니게임 36개, 업적 174개, 놀러 오는 동네 친구와 주운 보물로 옷을 만드는 보물 공방(설정에서 끌 수 있어요), 모션 60개는 처음부터 모두 공짜라 상황마다 고르거나 끌 수 있어요. Lv80 다음에는 별이 쌓이고, 기간·칸·색을 골라 나만의 자랑 카드를 만들 수 있어요. 붙여 넣은 글이나 지웠다 되살린 노트는 세지 않고, 노트 내용은 읽기만 할 뿐 어디에도 저장하거나 보내지 않아요. 고양이 언어는 옵시디언 언어 설정을 따라 처음에 정해지고, 하우스 설정에서 바꿀 수 있어요.
 
 Claude Code·Codex 로 일한다면, AI 토큰 사용량을 코인으로 바꿔 주는 데스크톱판 **[킷커밋(Kit Commit)](https://elliott-json-park.github.io/kitcommit-releases/ko/)** 도 무료로 받을 수 있어요 (윈도우·맥).
 

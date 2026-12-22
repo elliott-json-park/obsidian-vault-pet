@@ -29,7 +29,8 @@ function linkTable(app) {
 
 // 지금 노트 둘레의 지도: 가운데 노트에서 링크 두 걸음까지, 가까운 것부터 GRAPH_MAX 개.
 // { center, nodes: [{ path, name, hop, deg, missing }], edges: [[i, j]], more } (center 가 없으면 null)
-function localGraph(app, center, isExcluded = () => false, max = GRAPH_MAX) {
+// fill (3.0 홈 타일): 자리가 남으면 볼트의 다른 노트로 채운다 (링크가 많은 노트부터, hop 3). 외톨이 노트를 열어도 그래프가 비지 않게
+function localGraph(app, center, isExcluded = () => false, max = GRAPH_MAX, fill = false) {
   if (!center || !app.vault.getAbstractFileByPath(center)) return null;
   const { out, inn } = linkTable(app);
   const near = (p) => new Set([...(out.get(p) || []), ...(inn.get(p) || [])]);
@@ -50,6 +51,12 @@ function localGraph(app, center, isExcluded = () => false, max = GRAPH_MAX) {
       next.push(p);
     }
     ring = next;
+  }
+  if (fill && hop.size < max) {
+    const deg = (p) => (out.has(p) ? out.get(p).size : 0) + (inn.has(p) ? inn.get(p).size : 0);
+    const rest = app.vault.getMarkdownFiles().map((f) => f.path).filter((p) => !hop.has(p) && !isExcluded(p));
+    rest.sort((a, b) => deg(b) - deg(a) || a.localeCompare(b));
+    for (const p of rest.slice(0, max - hop.size)) hop.set(p, 3);
   }
   const paths = [...hop.keys()];
   const index = new Map(paths.map((p, i) => [p, i]));
@@ -119,4 +126,13 @@ function dailyMatcher(app) {
   }
 }
 
-module.exports = { localGraph, orphanNotes, orphanSummary, recentNotes, editedToday, dailyMatcher, linkTable, GRAPH_MAX };
+// 연 노트도 최근 노트도 없을 때 지도의 가운데: 링크가 가장 많은 노트 (모두 외톨이면 아무 노트나 하나)
+function hubNote(app, isExcluded = () => false) {
+  const { out, inn } = linkTable(app);
+  const deg = (p) => (out.has(p) ? out.get(p).size : 0) + (inn.has(p) ? inn.get(p).size : 0);
+  let best = null;
+  for (const f of app.vault.getMarkdownFiles()) if (!isExcluded(f.path) && (!best || deg(f.path) > deg(best))) best = f.path;
+  return best;
+}
+
+module.exports = { localGraph, hubNote, orphanNotes, orphanSummary, recentNotes, editedToday, dailyMatcher, linkTable, GRAPH_MAX };
