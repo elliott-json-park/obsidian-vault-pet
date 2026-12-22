@@ -48857,13 +48857,16 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       if (p.dangle != null && this.held) this.drawHangTail(g);
       this.drawTorso(g);
       if (!g.flash) this.drawFace(g);
+      // [Plus] 품종 · 진화 단계 무늬 (kit/breeds.js 의 mark): 털이라서 옷 · 모자 밑에 그린다
+      const SM = this.stageDef().mark;
+      if (!g.flash && SM) SM.call(this, g, an, g.t);
       // 코스튬은 몸·얼굴 바로 위에 입힌다. 노트북·밥그릇·모션 소품·앞발은 그 뒤에 그려서 옷에 가려지지 않는다
       if (!g.flash) this.drawAccessory(g);
       // 손님 고양이의 표시 (졸린 눈·불티·볼 빗금 같은 GUEST_FURS 의 mark)
       if (!g.flash && this.fur && this.fur.mark) this.fur.mark.call(this, g, an, g.t);
-      // [Plus] 품종 · 진화 단계 무늬 (kit/breeds.js)
-      const SM = this.stageDef().mark;
-      if (!g.flash && SM) SM.call(this, g, an, g.t);
+      // [Plus] 떠다니는 효과 · 꼬리 불꽃 (kit/breeds.js 의 top): 몸에 붙지 않아서 옷 · 모자 위에 그린다. 뿔 · 새싹은 털이라 mark 쪽
+      const ST = this.stageDef().top;
+      if (!g.flash && ST) ST.call(this, g, an, g.t);
       // 타자 치는 앞발은 노트북보다 먼저 그린다: 화면 윗변 뒤로 발끝만 빼꼼 보이게
       if (p.prop === 'laptop') {
         this.drawTypingPaws(g);
@@ -49022,8 +49025,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       const rows = bob ? [T.rows[0], T.rows[1], T.rows[T.rows.length - 1]] : T.rows;
       const y0 = T.y + (bob ? T.rows.length - rows.length : 0);
       const last = Math.max(1, rows.length - 1);
-      // [Plus] 꼬리 끝 줄의 캔버스 자리: 진화 무늬가 꼬리 끝에 불을 붙일 때 쓴다 (kit/breeds.js 의 dash3)
-      g.tailTip = { x: g.x0 + T.x + Math.round(swing * (bob ? 0.5 : 1)), y: g.y0 + y0 + rise + g.lift(y0) };
+      // [Plus] 꼬리 칸 (i, j) 의 캔버스 자리: 진화 무늬가 꼬리에 불 · 별 · 꽃을 붙일 때 쓴다 (kit/breeds.js). 아래 줄마다 흔들림과 같은 식
+      g.tailAt = (i, j) => ({ x: g.x0 + T.x + i + Math.round(swing * (1 - j / last) * (bob ? 0.5 : 1)), y: g.y0 + y0 + j + rise + g.lift(y0) });
+      g.tailTip = g.tailAt(0, 0);
       rows.forEach((row, j) => {
         const k = (1 - j / last) * (bob ? 0.5 : 1); // 윗줄(꼬리 끝)일수록 1 에 가깝다
         const dx = Math.round(swing * k);
@@ -49630,21 +49634,6 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
 
   /* ── 공통 무늬 조각 ── */
 
-  // 목 둘레 갈기: 양옆으로 삐친 털과 가슴 털 (흰 털)
-  function ruff(g, a) {
-    const W = '#fff4e2', O = g.c.outline;
-    for (const [x, d] of [[a.left, -1], [a.right, 1]]) {
-      this.px(x + d, a.neck - 3, O);
-      this.px(x + d, a.neck - 2, W);
-      this.px(x + d * 2, a.neck - 2, O);
-      this.px(x + d, a.neck - 1, W);
-      this.px(x + d * 2, a.neck - 1, W);
-      this.px(x + d * 3, a.neck - 1, O);
-      this.px(x + d, a.neck, O);
-      this.px(x + d * 2, a.neck, O);
-    }
-    this.pattern(['W.W.W', '.WWW.', '..W..'], a.hx - 2, a.neck - 1, { W });
-  }
   // 머리 위에서 반짝이는 점 (3단계 공통 바탕)
   const twinkle = (color, spots) =>
     function (g, a, t) {
@@ -49703,7 +49692,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     ['.OBBBSBSBSBBBO.', 'OBBBBBSSSBBBBBO', 'OBBBBBBBBBBBBBO', 'OSSBBBBBBBBBSSO', 'OBBBBBBBBBBBBBO', '.OSSBBBBBBBSSO.', '.OBBBBBBBBBBBO.', '.OSSBBBBBBBSSO.', '.OBBBBBBBBBBBO.', '.OBBOOBBOOBBOO.', '..OO..OO..OO...'],
     { x: 13, y: 2, rows: ['.OOO.', 'OLLLO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBO.', '.OO..'] },
     {
-      mark: awake(function (g, a, t) {
+      top: awake(function (g, a, t) {
         // 머리 옆에 떠서 까딱이는 물음표. 3초마다 느낌표가 되며 반짝 (알았다!)
         const p = (t % 3) / 3, x = a.right + 3;
         if (p < 0.72) this.pattern(['XXX', '..X', '.XX', '...', '.X.'], x, a.top - 6 + (per(t, 1, 0.5) ? 0 : 1), { X: '#6f8bff' }, false);
@@ -49723,7 +49712,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     { x: 13, y: -1, rows: ['.OOO.', 'OLLLO', 'OLLLO', 'OLLLO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBBO', 'OSSSO', 'OBBBO', 'OBBO.', '.OO..'] },
     {
       sparkle: '#fffbe0',
-      mark: marks(awake(function (g, a) {
+      mark: awake(function (g, a) {
         // 길게 늘어진 흰 눈썹
         const W = '#ffffff';
         this.rect(a.eyeL - 1, a.ey - 2, a.ew + 1, 1, W);
@@ -49732,11 +49721,12 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         this.rect(a.eyeR, a.ey - 2, a.ew + 1, 1, W);
         this.px(a.eyeR + a.ew + 1, a.ey - 1, W);
         this.px(a.eyeR + a.ew + 1, a.ey, W);
-      }), orbit('#9ff0ff', 3, 13, 1.1)),
+      }),
+      top: orbit('#9ff0ff', 3, 13, 1.1),
     },
   );
 
-  /* ── 경단: 경단 → 눈뭉치(얼음 결정 · 눈송이) → 구름(구름을 타고 무지개를 진다) ── */
+  /* ── 모찌: 모찌 → 눈뭉치(동그란 몸 · 얼음 결정 · 이마 눈송이 · 목둘레 서리, 효과는 내리는 눈) → 구름(구름 같은 털 뭉치 · 구름 꼬리, 효과는 꼬리의 작은 무지개) ── */
   const puffTail = { x: 13, y: 6, rows: ['.OOO.', 'OLLLO', 'OLLLO', '.OOO.'] };
   const puff1 = body(
     ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBLLLLLBBBBO', 'OBBBBLLLLLBBBBO', '.OBBBBLLLBBBBO.', '..OBBOOOOOBBO..', '..OOO.....OOO..'],
@@ -49750,6 +49740,10 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   function puffTuft(g, a, t) {
     const sway = per(t, 3, 0.5) ? 1 : 0;
     this.pattern(['.L.L.', 'LLLLL'], a.hx - 2 + sway, a.top - 2, { L: g.c.light });
+  }
+  // 이마의 눈송이 (눈뭉치 · 구름 단계)
+  function snowflake(g, a) {
+    this.pattern(['B.B.B', '.BBB.', 'BBBBB', '.BBB.', 'B.B.B'], a.hx - 2, a.top, { B: '#5fb4ee' });
   }
   const puffBase = grow(puff1, null, puffCheeks);
   const PUFF_E = { eye: { w: 2, h: 2, spread: 3, dy: 0 } };
@@ -49768,45 +49762,46 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         this.pattern(SHARD.slice(1), a.right + 2, a.top + 2, ICE, false);
         this.pattern(mir(SHARD.slice(1)), a.left - 5, a.top + 2, ICE, false);
       }),
-      mark: marks(puffCheeks, awake(function (g, a, t) {
-        const B = '#5fb4ee';
-        this.pattern(['B.B.B', '.BBB.', 'BBBBB', '.BBB.', 'B.B.B'], a.hx - 2, a.top, { B });
+      mark: marks(puffCheeks, snowflake, awake(function (g, a) {
+        // 목둘레에 맺힌 서리 털 (옷이 덮는다)
         this.pattern(['I.I.I.I.I.I', 'IIIIIIIIIII'], a.left + 1, a.neck - 1, { I: '#a8dcff' });
+      })),
+      // 효과 하나: 내리는 눈
+      top: awake(function (g, a, t) {
         for (let k = 0; k < 6; k++) {
           const x = a.cx - 14 + k * 6 + Math.round(Math.sin(t + k) * 1.5);
           const y = a.top - 8 + ((t * 5 + k * 9) % 24);
           this.px(x, y, k % 2 ? '#a8dcff' : '#ffffff', false);
         }
-      })),
+      }),
     },
   );
+  // 구름: 눈뭉치가 녹아 구름이 된다. 얼음 결정 대신 볼 · 어깨 · 엉덩이에 몽실몽실한 털 뭉치가 솟아 몸 윤곽이 구름처럼 울퉁불퉁하고, 꼬리도 구름이 된다.
+  // 이마의 눈송이 · 머리 위 털 한 줌은 그대로. 효과는 구름 꼬리에서 피어오르는 작은 무지개 하나
+  // 2026-12-22: 전엔 머리 뒤 무지개 · 발을 덮는 타는 구름 · 떠다니는 조각구름이라 2단계(얼음)와 이어지지 않고 발이 가려졌다
+  const PUFF = ['.OO.', 'OWWO', 'OWWO', '.OO.'];
   const puff3 = form(
     [...BALL, 'OBBLLLLLLLLLBBO', '.OBBLLLLLLLBBO.', '..OBBOOOOOBBO..', '...OO.....OO...'],
     { x: 13, y: 7, rows: ['.OO.OO.', 'OLLOLLO', 'OLLLLLO', '.OLLLO.', '..OOO..'] },
     {
       ...PUFF_E,
       sparkle: '#ffffff',
-      // 머리 뒤 무지개
       back: awake(function (g, a) {
-        const C = ['#ff6b6b', '#ffd43b', '#74c0fc'];
-        C.forEach((c, k) => {
-          const r = 12 - k;
-          for (let d = 0; d <= 40; d++) {
-            const ang = Math.PI + (d * Math.PI) / 40;
-            this.px(a.hx + Math.cos(ang) * r, a.top + 5 + Math.sin(ang) * r, c, false);
+        const m = { O: g.c.outline, W: g.c.light };
+        for (const [x, y] of [[a.left - 3, a.top + 2], [a.left - 3, a.neck - 1], [a.left - 2, a.ground - 4], [a.right, a.top + 2], [a.right + 1, a.ground - 4]]) this.pattern(PUFF, x, y, m, false);
+      }),
+      mark: marks(puffCheeks, puffTuft, snowflake),
+      top: awake(function (g, a, t) {
+        if (!g.tailAt) return;
+        const c = g.tailAt(3, 0);
+        ['#ff6b6b', '#ffd43b', '#74c0fc'].forEach((col, k) => {
+          const r = 5 - k;
+          for (let d = 0; d <= 12; d++) {
+            const ang = Math.PI + (d * Math.PI) / 12;
+            this.px(c.x + 3 + Math.cos(ang) * r, c.y + Math.sin(ang) * r, col, false);
           }
         });
       }),
-      mark: marks(puffCheeks, puffTuft, awake(function (g, a, t) {
-        // 타고 다니는 구름 (발을 덮는다) 과 둥실 떠다니는 조각구름
-        const W = '#ffffff', S = '#cfe0ee', O = '#9db7cf';
-        const bob = per(t, 2.4, 1.2) ? 0 : 1;
-        this.pattern(['..OOO....OOOO...OO...', '.OWWWO..OWWWWO.OWWO..', 'OWWWWWOOWWWWWWOWWWWO.', 'OWWWWWWWWWWWWWWWWWWWO', '.OSSSSSSSSSSSSSSSSSO.', '..OOOOOOOOOOOOOOOOO..'], a.cx - 10, a.ground - 4 + bob, { W, S, O }, false);
-        for (let k = 0; k < 2; k++) {
-          const x = a.cx + (k ? 11 : -16) + Math.round(Math.sin(t * 0.8 + k * 2) * 2);
-          this.pattern(['.OOO.', 'OWWWO', '.OOO.'], x, a.top - 5 + k * 4, { W, O }, false);
-        }
-      })),
     },
   );
 
@@ -49989,7 +49984,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         }),
         wings((g) => ({ O: g.c.outline, W: g.c.body, S: g.c.stripe || g.c.shade })),
       ),
-      mark: marks(moon, awake(owlFace), orbit('#fff3a8', 4, 13, 1.1)),
+      mark: marks(moon, awake(owlFace)),
     },
   );
 
@@ -50018,7 +50013,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     [...DASH_HEAD, 'OOBBBBBBBBBBBOO', '.OBBBBBBBBBBBO.', 'OOBBBBBBBBBBBOO', '..OBBBLLLBBBO..', '..OBBOOOOOBBO..', '..OBO.....OBO..', '..OO......OO...'],
     // 번개 모양으로 꺾인 꼬리
     { x: 13, y: 2, rows: ['....OO', '...OLO', '..OLO.', '.OLOOO', 'OLLLLO', 'OOOLO.', '..OBO.', '.OBO..', 'OBO...', 'OO....'] },
-    { mark: marks(bolt, speedLines) },
+    { mark: bolt, top: speedLines },
   );
   // 불꽃: 번개 꼬리가 길어져 끝이 두 갈래로 갈라지고, 머리 양옆으로 톱니 같은 갈기(몸 뒤에 털색으로)가 자란다. 가슴의 밝은 털이 넓어지고 다리가 길다.
   // 효과는 꼬리 끝의 불 하나뿐: 꼬리가 흔들리는 대로 따라간다 (g.tailTip)
@@ -50035,67 +50030,89 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         this.pattern(DASH_MANE, a.left - 3, a.top + 1, m, false);
         this.pattern(mir(DASH_MANE), a.right, a.top + 1, m, false);
       }),
-      mark: marks(bolt, awake(function (g, a, t) {
+      mark: bolt,
+      top: awake(function (g, a, t) {
         // 꼬리 끝의 불 (꼬리가 안 보이는 모션에선 없다)
         const tip = g.tailTip;
         if (!tip) return;
         const T = Math.floor(t * 8) % 2 ? ['..R...', '.RYR.R', 'RYWYRY', '.RYYYR'] : ['...R..', 'R.RYR.', 'YRYWYR', 'RYYYR.'];
         this.pattern(T, tip.x + 7, tip.y - 4, FIRE, false);
-      })),
+      }),
     },
   );
 
-  /* ── 별밤 (귀함): 날씬한 허리 · 긴 다리 · 별 모양 끝의 가는 꼬리 · 이마 별 · 별가루 → 은하(몸을 두른 고리) → 천사(날개 · 고리) ──
-   * 1단계도 물방울(둥근 배 · 물고기 꼬리)과 한눈에 다르게 (2026-12-19). 꼬리는 엉덩이 위쪽에서 나와 별 끝이 귀 옆까지 올라간다 */
+  /* ── 별밤 (귀함): 날씬한 허리 · 긴 다리 · 별 모양 끝의 가는 꼬리 · 이마 별 · 별가루
+   *        → 은하(꼬리 끝이 소용돌이 은하로 말린다 · 가슴의 별 모양 흰 털 · 한 마디 긴 다리, 효과는 소용돌이 가운데의 반짝임)
+   *        → 천사(소용돌이가 한 바퀴 반으로 커져 귀 위로 솟고 · 등에서 은하빛 날개가 돋고 · 가슴 별 털이 넓어진다) ──
+   * 1단계도 물방울(둥근 배 · 물고기 꼬리)과 한눈에 다르게 (2026-12-19). 꼬리는 엉덩이 위쪽에서 나와 별 끝이 귀 옆까지 올라간다
+   * 2026-12-22: 2단계는 몸을 두른 행성 고리(앞쪽 반이 옷 위로 지나갔다), 3단계는 다른 품종과 같은 흰 날개 · 머리 위 고리 · 도는 빛이라 바꿨다 */
   const starTail = { x: 13, y: 0, rows: ['..O..', '.OLO.', 'OLLLO', '.OLO.', '..OBO', '..OBO', '.OBO.', 'OO...'] };
   const star1 = body(
     ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '...OBBBBBBBO...', '....OBBBBBO....', '....OBOOOBO....', '....OBO.OBO....', '.....OO.OO.....'],
     starTail,
   );
+  // 별가루 자리 (머리 기준 dx, dy): 앞 넷은 볼 · 어깨, 뒤 넷은 이마 · 가슴. 세 단계 몸 어디에 찍어도 털 칸 위다
+  const STAR_DUST = [[-5, 2], [5, 3], [-4, 5], [3, 5], [4, 1], [-5, 4], [-3, 6], [2, 7]];
   const dust = (n) =>
     function (g, a, t) {
-      const spots = [[-4, 3], [3, 5], [-2, 7], [4, 8], [-5, 9], [1, 10], [5, 4], [-3, 5]].slice(0, n);
-      spots.forEach(([dx, dy], k) => {
+      STAR_DUST.slice(0, n).forEach(([dx, dy], k) => {
         this.px(a.hx + dx, a.top + dy, Math.sin(t * 2 + k) > 0.6 ? '#ffffff' : '#ffe98a');
       });
     };
-  function halo(g, a, t) {
-    const c = per(t, 1.2, 0.6) ? '#fff3a8' : GOLD;
-    this.rect(a.hx - 3, a.top - 4, 7, 1, c);
-    this.px(a.hx - 4, a.top - 3, c, false);
-    this.px(a.hx + 4, a.top - 3, c, false);
-    this.rect(a.hx - 3, a.top - 2, 7, 1, c);
-  }
   const starBase = grow(star1, null, marks(dust(4), foreStar)); // foreStar 는 아래 function 선언 (끌어올려진다)
-  const STAR_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBBBBBBBBBO..', '...OBBBBBBBO...', '..OBBBLLLBBBO..'];
-  // 몸을 두른 행성 고리: 뒤쪽 반은 back, 앞쪽 반은 mark 에서
-  const ring = (front) => awake(function (g, a, t) {
-    for (let d = 0; d < 48; d++) {
-      const ang = (d * Math.PI) / 24;
-      if (Math.sin(ang) > 0 !== front) continue;
-      const x = a.cx + Math.cos(ang) * 13, y = a.neck + 1 + Math.sin(ang) * 3.2 - Math.cos(ang) * 2;
-      this.px(x, y, (d + Math.floor(t * 6)) % 8 === 0 ? '#ffffff' : d % 2 ? '#ffe98a' : '#c9a8ff', false);
-    }
-  });
   function foreStar(g, a) {
     this.pattern(['..Y..', '.YYY.', 'YYWYY', '.YYY.', '..Y..'], a.hx - 2, a.top, { Y: GOLD, W: '#ffffff' });
   }
+  // 소용돌이 꼬리의 별: 첫 칸이 가운데 별빛, 나머지는 팔에 박힌 별가루. 털 무늬라 꼬리 칸 (i, j) 를 따라 흔들린다
+  const galaxy = (spots) => function (g, a, t) {
+    if (!g.tailAt) return;
+    spots.forEach(([i, j], k) => {
+      const p = g.tailAt(i, j);
+      this.px(p.x, p.y, k ? (Math.sin(t * 2 + k * 1.7) > 0.4 ? '#ffffff' : '#c9b8ff') : per(t, 1.4, 0.7) ? '#ffffff' : GOLD);
+    });
+  };
+  // 2단계의 효과 하나: 소용돌이 가운데서 가끔 십자로 번지는 빛
+  const coreFlash = (i, j, every) => awake(function (g, a, t) {
+    const p = t % every;
+    if (!g.tailAt || p > 0.5) return;
+    const c = g.tailAt(i, j), r = p < 0.25 ? 1 : 2;
+    for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) this.px(c.x + dx, c.y + dy, '#ffffff', false);
+  });
+  const STAR_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.'];
+  // 은하: 꼬리 끝이 한 바퀴 말린 소용돌이 은하가 되고, 가슴에 별 모양 흰 털(아래 두 끝은 다리로 이어진다)이 돋고, 다리가 한 마디 길어진다
   const star2 = form(
-    [...STAR_HEAD, '..OBBBLLLBBBO..', '...OBOOOOOBO...', '....O.....O....'],
-    { x: 13, y: 1, rows: ['.OOO.', 'OLLLO', 'OLLLO', '.OOBO', '..OBO', '.OBBO', 'OBBO', 'OBBO', '.OO.'] },
-    { back: ring(false), mark: marks(dust(8), foreStar, ring(true)) },
+    [...STAR_HEAD, '..OBBBBLBBBBO..', '...OLLLLLLLO...', '....OLLLLLO....', '....OLOOOLO....', '....OBO.OBO....', '....OBO.OBO....', '.....OO.OO.....'],
+    { x: 12, y: -1, rows: ['....OOO..', '...OLLLO.', '..OLOOOLO', '..OLOLOLO', '..OLOOLLO', '..OLO.OO.', '..OLO....', '.OLO.....', 'OLO......', 'OO.......'] },
+    { mark: marks(dust(8), foreStar, galaxy([[5, 3], [5, 1], [7, 3], [6, 4]])), top: coreFlash(5, 3, 2.8) },
   );
+  // 천사: 소용돌이가 한 바퀴 반으로 커져 귀 위로 솟고, 등에서 은하빛 날개(세 깃)가 돋고, 가슴의 별 털이 어깨까지 넓어진다.
+  // 효과는 2단계처럼 소용돌이 가운데의 반짝임 하나 (더 자주)
+  const ANGEL = { O: '#7c6fd0', W: '#ffffff', n: '#d9d0ff', Y: GOLD };
+  // 위로 솟은 깃 날개 (오른쪽). 다른 품종의 둥근 날개(WING)와 다르게 끝이 뾰족하고 깃 줄이 비스듬하다
+  const STAR_WING = ['......OO.', '....OOWWO', '...OWWWnO', '..OWWWnWO', '.OWWWnWWO', 'OWWWnWWnO', 'OWWnWWnO.', 'OWnWWnO..', '.OnWnO...', '..OOO....'];
   const star3 = form(
-    [...STAR_HEAD, '..OBBBLLLBBBO..', '..OBBBLLLBBBO..', '...OBOOOOOBO...', '....O.....O....'],
-    { x: 13, y: 2, rows: ['.OOO.', 'OLLLO', 'OLLLO', '.OOBO', '..OBO', '.OBBO', 'OBBO', 'OBBO', '.OO.'] },
+    [...STAR_HEAD, '..OBBBBLBBBBO..', '..OLLLLLLLLLO..', '...OLLLLLLLO...', '....OLLLLLO....', '....OLOOOLO....', '....OBO.OBO....', '....OBO.OBO....', '.....OO.OO.....'],
+    { x: 12, y: -6, rows: ['....OOOOO..', '...OLLLLLO.', '..OLOOOOOLO', '..OLOOLOOLO', '..OLOLOLOLO', '..OLOLO.OLO', '..OLOLO.OLO', '..OLOOLLLO.', '..OLO.OOO..', '.OLO.......', 'OLO........', 'OO.........'] },
     {
       sparkle: '#ffffff',
-      back: wings(() => ({ O: '#8fa4c8', W: '#ffffff', S: '#dbe6f7' })),
-      mark: marks(dust(8), foreStar, awake(halo), orbit('#ffffff', 3, 13, 2)),
+      back: awake(function (g, a, t) {
+        // 등에서 돋은 흰 날개: 천천히 퍼덕이고, 깃마다 별가루가 깜빡인다
+        const up = per(t, 1.8, 0.9) ? 0 : 1, y = a.neck - 10 + up;
+        this.pattern(STAR_WING, a.right - 1, y, ANGEL, false);
+        this.pattern(mir(STAR_WING), a.left - 7, y, ANGEL, false);
+        for (const [dx, dy, k] of [[6, 2, 0], [4, 5, 1], [2, 7, 2]]) {
+          if (Math.sin(t * 2.2 + k * 2.1) < 0.3) continue;
+          this.px(a.right - 1 + dx, y + dy, GOLD, false);
+          this.px(a.left - 7 + 8 - dx, y + dy, GOLD, false);
+        }
+      }),
+      mark: marks(dust(8), foreStar, galaxy([[6, 4], [6, 1], [9, 4], [7, 7], [5, 5]])),
+      top: coreFlash(6, 4, 2),
     },
   );
 
-  /* ── 두 꼬리 (귀함): 두꼬리 → 여우불(세 갈래 꼬리 · 붉은 무늬 · 꼬리 끝 불) → 네코마타(양쪽으로 갈라진 큰 꼬리 · 금줄 · 도깨비불) ── */
+  /* ── 두 꼬리 (귀함): 두꼬리 → 여우불(세 갈래 꼬리 · 붉은 무늬 · 꼬리 끝 불) → 네코마타(양쪽으로 갈라진 큰 꼬리 · 꼬리 끝 도깨비불) ──
+   * 2026-12-22: 불은 꼬리 끝 칸을 따라 흔들린다 (g.tailAt). 옷 위에 그려지던 목의 금줄 · 방울과 도는 빛은 걷어 냈다 */
   const twinTail = { x: 13, y: 2, rows: ['O.O.', 'OBOB', 'OBOB', 'OBBO', 'OBBO', 'OBBO', '.OO.'] };
   const twin1 = body(
     ['.OBBBCBBBCBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBLLLBBBBO.', '..OBBLLLLLBBO..', '..OBBBLLLBBBO..', '...OBBBLBBBO...', '...OBBOOOBBO...', '...OOO...OOO...'],
@@ -50119,10 +50136,15 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     // 세 갈래 꼬리
     { x: 13, y: 3, rows: ['.O.O.O.', 'OLOLOLO', 'OBOBOBO', 'OBOBOBO', 'OBBBBO.', 'OBBBO..', 'OBBO...', '.OO....'] },
     {
-      back: awake(function (g, a, t) {
-        for (let k = 0; k < 3; k++) flameAt.call(this, a.right + 1 + k * 2, a.top - 1 - (k === 1 ? 1 : 0), t, k);
-      }),
       mark: awake(foxMarks),
+      // 세 갈래 꼬리 끝마다 여우불
+      top: awake(function (g, a, t) {
+        if (!g.tailAt) return;
+        for (let k = 0; k < 3; k++) {
+          const p = g.tailAt(1 + k * 2, 0);
+          flameAt.call(this, p.x, p.y - 1 - (k === 1 ? 1 : 0), t, k);
+        }
+      }),
     },
   );
   const BIGTAIL = ['....OOO.', '...OLLLO', '..OLLLO.', '.OLLBO..', '.OBBBO..', 'OBBBO...', 'OBBBO...', 'OBBBO...', 'OBBO....', '.OO.....'];
@@ -50132,87 +50154,85 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     {
       sparkle: '#dff3ff',
       back: awake(function (g, a, t) {
-        // 왼쪽으로 갈라진 또 하나의 꼬리 (오른쪽은 몸 도트의 꼬리), 꼬리 끝마다 도깨비불
+        // 왼쪽으로 갈라진 또 하나의 꼬리 (오른쪽은 몸 도트의 꼬리)와 그 끝의 도깨비불
         const c = g.c, sw = Math.round(Math.sin(t * 1.6));
         mir(BIGTAIL).forEach((row, j) => this.pattern([row], a.left - 6 - Math.round(sw * (1 - j / 9)), a.top + j, { O: c.outline, B: c.body, L: c.light }, false));
-        flameAt.call(this, a.left - 5 - sw, a.top - 1, t, 0);
-        flameAt.call(this, a.right + 6 + sw, a.top - 1, t, 1);
+        flameAt.call(this, a.left - 4 - sw, a.top - 1, t, 0);
       }),
-      mark: marks(awake(foxMarks), awake(function (g, a) {
-        // 목에 두른 금줄과 방울
-        const S = '#efe2c0', s = '#b89f6a';
-        for (let i = 0; i < 11; i++) this.px(a.left + 1 + i, a.neck, i % 3 === 1 ? s : S);
-        for (const dx of [-3, 3]) this.pattern(['S', 'S', 's'], a.hx + dx, a.neck + 1, { S, s });
-        this.pattern(['YYY', 'YKY', '.Y.'], a.hx - 1, a.neck + 1, { Y: GOLD, K: '#7a5a12' });
-      }), orbit('#9fd4ff', 3, 14, -1.3)),
+      mark: awake(foxMarks),
+      // 오른쪽 꼬리 끝의 도깨비불 (꼬리 끝 칸을 따라간다)
+      top: awake(function (g, a, t) {
+        if (!g.tailAt) return;
+        const p = g.tailAt(5, 0);
+        flameAt.call(this, p.x, p.y - 1, t, 1);
+      }),
     },
   );
 
   /* ══ 새 품종 넷 (2026-11) ══ */
 
-  /* ── 새싹: 머리에 떡잎 → 꽃봉오리(잎 꼬리 끝의 분홍 봉오리 · 양옆 땅에서 몸 뒤로 타고 오르는 덩굴 · 발치의 새싹과 작은 꽃) → 숲지기(가지 뿔 · 꽃 · 나비 · 꽃잎) ── */
-  const LEAF = { G: '#6fcf5a', g: '#3f9a3a', P: '#ff8fb5', p: '#e0608a', Y: GOLD, K: '#7a5a32', O: '#2f5a2a' };
+  /* ── 새싹: 머리에 떡잎 · 잎 꼬리 → 꽃봉오리(머리 새싹이 두 층으로 자라고 · 배에 잎맥 무늬 · 꼬리 끝이 줄기와 분홍 봉오리로)
+   *        → 숲지기(머리에서 가지 뿔이 뻗고 · 껍질 무늬의 굵은 몸 · 꼬리 끝 봉오리가 꽃으로 핀다, 효과는 흩날리는 꽃잎) ──
+   * 2026-12-22: 2단계의 땅에서 타고 오르는 덩굴 · 발치 새싹, 3단계의 화관 · 목걸이 · 도는 빛은 몸에 붙지 않은 물건이라 걷어 냈다.
+   * 봉오리 · 꽃은 꼬리 칸에 칠해서 꼬리와 같이 흔들린다 (onTail) */
+  const LEAF = { G: '#6fcf5a', g: '#3f9a3a', P: '#ff8fb5', p: '#e0608a', Y: GOLD, K: '#7a5a32', O: '#2f5a2a', W: '#ffd0e0' };
   const SPR_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBMMMMMBBBBO', '.OBBBMMMMMBBBO.'];
   const SPR_FEET = ['..OBBOOOOOBBO..', '..OOO.....OOO..'];
-  function sproutLeaf(g, a, t) {
+  // 머리의 새싹 (털이라 모자가 덮는다)
+  const sproutLeaf = (rows) => function (g, a, t) {
     const s = per(t, 3, 0.4) ? 1 : 0;
-    this.pattern(['GG...GG', '.GGgGG.', '...g...'], a.hx - 3 + s, a.top - 2, LEAF);
+    this.pattern(rows, a.hx - 3 + s, a.top + 1 - rows.length, LEAF);
+  };
+  const sprout1 = form([...SPR_HEAD, '.OBBBBMMMBBBBO.', ...SPR_FEET], { x: 13, y: 5, rows: ['..OO', '.OLO', 'OLLO', 'OLO.', 'OO..'] }, { mark: sproutLeaf(['GG...GG', '.GGgGG.', '...g...']) });
+  // 꼬리 도트 위에 색을 칠한다: rows 의 (i, j) 가 꼬리 칸 자리, 글자는 m 의 색. 줄마다 꼬리 흔들림을 따라간다
+  function onTail(g, rows, m) {
+    if (!g.tailAt) return;
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        if (!m[row[i]]) continue;
+        const p = g.tailAt(i, j);
+        this.px(p.x, p.y, m[row[i]]);
+      }
+    });
   }
-  const sprout1 = form([...SPR_HEAD, '.OBBBBMMMBBBBO.', ...SPR_FEET], { x: 13, y: 5, rows: ['..OO', '.OLO', 'OLLO', 'OLO.', 'OO..'] }, { mark: sproutLeaf });
-  const PETAL = ['..OO.', '.OGGO', 'OGgGO', 'OGgGO', 'OGgGO', '.OGO.'];
-  // 꽃봉오리: 잎 꼬리 끝에 봉오리가 맺히고, 양옆 땅에서 덩굴이 몸 뒤로 타고 오르며, 발치에 새싹과 작은 꽃이 돋는다. 몸은 1단계 그대로 (코스튬이 맞게, 2026-12-22)
+  // 꽃봉오리: 머리 새싹이 두 층으로 자라고, 배에 잎맥 무늬가 생기고, 꼬리 끝이 초록 줄기와 분홍 봉오리가 된다 (가끔 끝이 살짝 벌어져 노란 속이 보인다)
   const sprout2 = form(
-    [...SPR_HEAD, '.OBBBBMMMBBBBO.', '.OBBBBMMMBBBBO.', ...SPR_FEET],
-    { x: 13, y: 3, rows: ['...OO', '..OLO', '.OLLO', 'OLBLO', 'OLLO.', 'OBO..', 'OO...'] },
+    [...SPR_HEAD.slice(0, 5), 'OBBBBMMSMMBBBBO', '.OBBBSMSMSBBBO.', '.OBBBMSSSMBBBO.', '.OBBBBMSMBBBBO.', ...SPR_FEET],
+    { x: 13, y: 1, rows: ['.OOO.', 'OLLLO', 'OLLLO', '.OLO.', '.OLO.', 'OLLO.', 'OLO..', 'OBO..', 'OBO..', 'OO...'] },
     {
-      back: awake(function (g, a, t) {
-        const s = per(t, 3, 1.5) ? 0 : 1;
-        for (const d of [-1, 1]) {
-          const x0 = d < 0 ? a.left - 6 : a.right + 6; // 꼬리 · 봉오리와 엉키지 않게 한 발 떨어져서
-          for (let j = 0; j < 12; j++) {
-            const y = a.ground - j, x = x0 + d * Math.round(Math.sin(j * 0.8) * 1.5) + (j > 8 ? d * s : 0);
-            this.px(x, y, LEAF.g, false);
-            if (j % 4 === 2) this.pattern(d < 0 ? ['GG.', '.GG'] : ['.GG', 'GG.'], x + (d < 0 ? -3 : 1), y - 1, LEAF, false);
-          }
-        }
-      }),
-      mark: marks(sproutLeaf, awake(function (g, a, t) {
-        // 꼬리 끝의 봉오리 (가끔 살짝 벌어진다)
-        this.pattern(per(t, 4, 1) ? ['P.P', 'PYP', '.p.'] : ['.P.', 'PPP', '.p.'], a.right + 3, a.top + 1, LEAF, false);
-        // 발치의 새싹. 둘은 가끔 작은 꽃이 핀다
-        for (const [dx, f] of [[-9, 0], [-7, 1], [8, 1], [10, 0]]) {
-          this.px(a.cx + dx, a.ground, LEAF.g, false);
-          this.px(a.cx + dx, a.ground - 1, f && per(t + dx, 5, 2.5) ? LEAF.P : LEAF.G, false);
-        }
+      mark: marks(sproutLeaf(['..G.G..', '...g...', 'GG.g.GG', '.GGgGG.', '...g...']), awake(function (g, a, t) {
+        const peek = per(t, 5, 1);
+        onTail.call(this, g, [peek ? '.pYp.' : '.ppp.', 'pPWPp', 'pPPPp', '.gGg.', '.gGg.', 'gGGg.', 'gGg..'], LEAF);
       })),
     },
   );
+  // 숲지기: 머리 새싹이 가지 뿔로 뻗고(한쪽 가지에 꽃), 몸이 굵어지며 옆구리에 껍질 무늬, 꼬리 끝 봉오리가 다섯 잎 꽃으로 핀다. 효과는 흩날리는 꽃잎 하나
   const BRANCH = ['....G..GG', '.GG.GK.G.', '.GPG.K.K.', '..GK.KK..', '...KKK...', '....K....', '....K....'];
   const sprout3 = form(
-    [...SPR_HEAD, 'OBBBBBMMMBBBBBO', 'OBBSBBMMMBBSBBO', '.OBBBBMMMBBBBO.', ...SPR_FEET],
-    { x: 13, y: 3, rows: ['.OO..', 'OLLO.', 'OLO..', '.OBO.', '..OBO', '..OBO', '.OBO.', 'OBO..', 'OO...'] },
+    [...SPR_HEAD.slice(0, 5), 'OBBBBMMSMMBBBBO', 'OSBBSMSMSMSBBSO', 'OBSBBMSSSMBBSBO', 'OSBBBBMSMBBBBSO', '.OBBBBBMBBBBBO.', ...SPR_FEET],
+    { x: 13, y: -1, rows: ['.OO.OO.', 'OLLOLLO', '.OLLLO.', 'OLLLLLO', '.OOLOO.', '..OLO..', '.OLLO..', 'OLLO...', '.OLO...', '.OBO...', 'OBO....', 'OO.....'] },
     {
       sparkle: '#eaffd8',
       back: awake(function (g, a) {
-        // 머리에서 뻗은 나뭇가지 뿔, 등 뒤 큰 잎
+        // 머리에서 뻗은 나뭇가지 뿔
         this.pattern(BRANCH, a.hx + 1, a.top - 7, LEAF, false);
         this.pattern(mir(BRANCH), a.hx - 9, a.top - 7, LEAF, false);
-        this.pattern(PETAL, a.right, a.top + 2, LEAF, false);
-        this.pattern(mir(PETAL), a.left - 4, a.top + 2, LEAF, false);
       }),
-      mark: marks(awake(function (g, a, t) {
-        // 이마의 화관, 흩날리는 꽃잎
-        this.pattern(['P.G.Y.G.P', '.G.P.P.G.'], a.hx - 4, a.top + 1, LEAF);
-        for (let i = 0; i < 11; i++) this.px(a.left + 1 + i, a.neck, i % 3 === 1 ? LEAF.P : LEAF.G);
+      mark: awake(function (g, a, t) {
+        onTail.call(this, g, ['.pp.pp.', 'pPPpPPp', '.pPYPp.', 'pPPPPPp', '.ppGpp.', '..gGg..', '.gGGg..', 'gGGg...', '.gGg...'], LEAF);
+      }),
+      // 효과 하나: 흩날리는 꽃잎
+      top: awake(function (g, a, t) {
         for (let k = 0; k < 6; k++) {
           const p = (t * 0.25 + k / 6) % 1;
-          this.px(a.cx - 15 + k * 6 + Math.round(Math.sin(t * 1.5 + k * 2) * 2), a.top - 8 + p * 30, k % 2 ? LEAF.P : '#ffd0e0', false);
+          this.px(a.cx - 15 + k * 6 + Math.round(Math.sin(t * 1.5 + k * 2) * 2), a.top - 8 + p * 30, k % 2 ? LEAF.P : LEAF.W, false);
         }
-      }), orbit('#ff8fb5', 2, 14, 0.9)),
+      }),
     },
   );
 
-  /* ── 물방울: 이마 물방울 · 물고기 꼬리 → 파도(볼 지느러미 · 물보라) → 해룡(큰 지느러미 · 산호 뿔 · 수염 · 물 고리) ── */
+  /* ── 물방울: 이마 물방울 · 물고기 꼬리 → 파도(볼 지느러미 · 갈래 꼬리, 효과는 떠오르는 물방울) → 해룡(큰 지느러미 · 산호 뿔 · 물결치는 수염, 효과는 물방울) ──
+   * 2026-12-22: 발을 덮던 물결 · 머리 뒤 물 고리 · 도는 빛을 걷어 냈다 (효과는 단계마다 하나) */
   const SEA = { B: '#4aa8e8', b: '#9fd8ff', W: '#ffffff', O: '#2b6fa8', R: '#ff8fa3', r: '#e0607a' };
   const TIDE_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '..OBBMMMMMBBO..', '...OBMMMMMBO...'];
   const TIDE_FEET = ['...OBOOOOOBO...', '...OO.....OO...'];
@@ -50223,11 +50243,6 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       this.px(x + d, a.my, SEA.B);
       this.px(x, a.my + 2, SEA.B);
     }
-  }
-  function tideWave(g, a, t) {
-    const f = Math.floor(t * 4) % 3;
-    const row = (s) => (s.repeat(8)).slice(f, f + 20);
-    this.pattern([row('.b.'), row('bBb'), row('BBB')], a.cx - 10, a.ground - 2, SEA, false);
   }
   function tideBubbles(g, a, t) {
     for (let k = 0; k < 4; k++) {
@@ -50246,7 +50261,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         this.pattern(FIN, a.left - 4, a.top + 1, SEA, false);
         this.pattern(mir(FIN), a.right, a.top + 1, SEA, false);
       }),
-      mark: marks(tideFace, awake(tideBubbles), awake(tideWave)),
+      mark: tideFace,
+      top: awake(tideBubbles),
     },
   );
   const FRILL = ['.....OO', '...OObO', '..ObBBO', '.ObBbBO', 'ObBBBBO', '.ObBbBO', 'ObBBBBO', '.ObBbBO', '..ObBBO', '...OOOO'];
@@ -50255,14 +50271,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     { x: 13, y: 0, rows: ['OO...OO', 'OLO.OLO', 'OLLOLLO', '.OLLLO.', '..OLO..', '..OBO..', '..OBO..', '.OBO...', '.OBO...', 'OBO....', 'OO.....'] },
     {
       sparkle: '#dff6ff',
-      back: awake(function (g, a, t) {
-        // 머리 뒤로 도는 물 고리, 큰 지느러미, 산호 뿔
-        for (let d = 0; d < 60; d++) {
-          const ang = (d * Math.PI) / 30;
-          if (Math.sin(ang) > 0.55) continue;
-          const c = (d + Math.floor(t * 10)) % 6 === 0 ? SEA.W : d % 2 ? SEA.B : SEA.b;
-          this.px(a.hx + Math.cos(ang) * 15, a.top + 5 + Math.sin(ang) * 13, c, false);
-        }
+      back: awake(function (g, a) {
+        // 큰 지느러미, 산호 뿔
         this.pattern(FRILL, a.left - 6, a.top, SEA, false);
         this.pattern(mir(FRILL), a.right, a.top, SEA, false);
         this.pattern(['R.R..', 'R.Rr.', '.RR..', '.Rr..', '.R...'], a.hx - 7, a.top - 5, SEA, false);
@@ -50275,11 +50285,14 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
           this.px(a.left - 1 - Math.floor(j / 3) + w, a.my + 1 + j, SEA.b, false);
           this.px(a.right + 1 + Math.floor(j / 3) + w, a.my + 1 + j, SEA.b, false);
         }
-      }), awake(tideWave), orbit('#9fd8ff', 3, 14, 1.2)),
+      })),
+      top: awake(tideBubbles),
     },
   );
 
-  /* ── 톱니: 안테나 · 볼트 → 태엽(등의 태엽 열쇠 · 가슴 불빛) → 강철(바이저 · 추진기 · 가슴 코어 · 도는 톱니) ── */
+  /* ── 톱니: 안테나 · 볼트 → 태엽(머리 양옆에서 도는 톱니 · 등의 태엽 열쇠 · 용수철 꼬리, 효과는 옆으로 새는 김)
+   *        → 강철(갑옷 어깨 · 눈 위 바이저 · 머리 톱니 · 끝에 플러그가 달린 마디 꼬리, 효과는 플러그 불꽃) ──
+   * 2026-12-22: 옷 위에 그려지던 가슴 불빛 · 코어, 몸에 붙지 않은 추진기 · 도는 톱니를 걷어 냈다. 태엽으로 감던 몸이 3단계에선 플러그로 충전한다 */
   const MET = { K: '#4d5661', k: '#9aa5b3', Y: GOLD, y: '#d9a21f', C: '#5fe3ff', R: '#ff5a5a', W: '#ffffff', O: '#2c333c' };
   const GEAR_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OOOOOOOOOOO..'];
   const GEAR_FEET = ['.OBBOOBBBOOBBO.', '..OO..OOO..OO..'];
@@ -50292,10 +50305,18 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     this.rect(a.hx, a.top - 3, 1, 3, MET.K);
     this.pattern(['.R.', 'RRR', '.R.'], a.hx - 1, a.top - 6, { R: per(t, 1.6, 0.8) ? MET.R : '#8a2f2f' }, false);
   }
-  const gear1 = form([...GEAR_HEAD, '.OBBSMMMMMSBBO.', ...GEAR_FEET], { x: 13, y: 5, rows: ['.OOO', '.OLO', '.OOO', 'OBO.', 'OBO.', 'OO..'] }, { mark: marks(gearBolts, awake(antenna)) });
+  // 머리 양옆(눈 높이)에 박혀 반 박자씩 도는 톱니. 이마 볼트는 그대로
+  function cogs(g, a, t) {
+    const R = Math.floor(t * 3) % 2 ? ['k.k', '.K.', 'k.k'] : ['.k.', 'kKk', '.k.'];
+    this.pattern(R, a.left - 1, a.ey, MET);
+    this.pattern(R, a.right - 1, a.ey, MET);
+    this.pattern(['kkk', 'kKk', 'kkk'], a.hx - 1, a.top + 1, MET);
+  }
+  const gear1 = form([...GEAR_HEAD, '.OBBSMMMMMSBBO.', ...GEAR_FEET], { x: 13, y: 5, rows: ['.OOO', '.OLO', '.OOO', 'OBO.', 'OBO.', 'OO..'] }, { mark: marks(gearBolts, antenna) });
+  // 태엽: 볼 볼트가 머리 양옆의 도는 톱니가 되고, 안테나 자리에 태엽 열쇠가 꽂혀 돌고, 꼬리는 마디진 용수철이 된다. 어깨가 넓어진다
   const gear2 = form(
-    [...GEAR_HEAD, '.OBBSMMMMMSBBO.', '.OBBSMMMMMSBBO.', ...GEAR_FEET],
-    { x: 13, y: 5, rows: ['.OOO', '.OLO', '.OOO', 'OBO.', 'OBO.', 'OBO.', 'OO..'] },
+    [...GEAR_HEAD, 'OBBBSMMMMMSBBBO', '.OBBSMMMMMSBBO.', ...GEAR_FEET],
+    { x: 13, y: 2, rows: ['.OOO.', '.OLO.', '.OOO.', '..O..', 'OOOOO', 'OLLLO', 'OOOOO', 'OLLLO', 'OOOOO', '.OBO.', 'OBO..', 'OO...'] },
     {
       // 등에 꽂힌 태엽 열쇠가 돈다
       back: awake(function (g, a, t) {
@@ -50305,48 +50326,38 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
           a.hx - 4, a.top - 8, MET, false,
         );
       }),
-      mark: marks(gearBolts, awake(function (g, a, t) {
-        // 가슴의 불빛, 옆으로 새는 김
-        this.pattern(['KKKKK', 'KCRYK', 'KKKKK'], a.hx - 2, a.neck + 1, { ...MET, C: per(t, 1, 0.5) ? MET.C : '#2a6f80' });
+      mark: cogs,
+      // 효과 하나: 옆으로 새는 김
+      top: awake(function (g, a, t) {
         const p = (t * 0.6) % 1;
         if (p < 0.6) this.pattern(['.W', 'WW'], a.left - 3 - Math.round(p * 4), a.neck - 1 - Math.round(p * 5), { W: 'rgba(255,255,255,0.8)' }, false);
-      })),
+      }),
     },
   );
-  const POD = ['.OOO.', 'OkkkO', 'OkKkO', 'OkKkO', 'OKKKO', '.OOO.'];
+  // 강철: 어깨에 갑옷 판이 생기고, 눈 위로 바이저가 지나가고, 용수철 꼬리가 마디진 꼬리가 되어 끝에 플러그가 달린다. 효과는 플러그 끝 불꽃 하나
   const gear3 = form(
-    [...GEAR_HEAD, 'OOBBSMMMMMSBBOO', 'OBBBSMMMMMSBBBO', 'OBBBSMMMMMSBBBO', ...GEAR_FEET],
-    { x: 13, y: 7, rows: ['.OOO', '.OLO', '.OOO', 'OBO.', 'OO..'] },
+    [...GEAR_HEAD, 'OOBBSMMMMMSBBOO', 'OBBBSMMMMMSBBBO', 'OBBSSMMMMMSSBBO', ...GEAR_FEET],
+    { x: 13, y: 0, rows: ['.O.O.', '.O.O.', 'OOOOO', 'OLLLO', 'OLLLO', '.OLO.', '.OSO.', 'OBO..', 'OSO..', '.OBO.', '.OSO.', 'OBO..', 'OO...'] },
     {
       sparkle: '#e8f6ff',
-      back: awake(function (g, a, t) {
-        // 어깨의 추진기와 불꽃, 쌍 안테나
-        const f = Math.floor(t * 10) % 2;
-        for (const x of [a.left - 5, a.right + 1]) {
-          this.pattern(POD, x, a.neck - 4, MET, false);
-          this.pattern(f ? ['.YYY.', '.RYR.', '..R..'] : ['.YYY.', '.RYR.', '.R.R.', '..R..'], x, a.neck + 2, FIRE, false);
-        }
-        for (const d of [-1, 1]) {
-          for (let j = 0; j < 5; j++) this.px(a.hx + d * (5 + (j > 2 ? 1 : 0)), a.top - j, MET.K, false);
-          this.pattern(['C', 'C'], a.hx + d * 6, a.top - 6, { C: per(t + (d > 0 ? 0.4 : 0), 0.8, 0.4) ? MET.C : MET.W }, false);
-        }
-      }),
-      mark: marks(gearBolts, awake(function (g, a, t) {
-        // 눈 위를 훑는 바이저, 뛰는 가슴 코어, 둘레를 도는 톱니
+      mark: marks(cogs, awake(function (g, a, t) {
+        // 눈 위를 훑는 바이저, 플러그 (꼬리 끝 칸에 칠한다)
         const x0 = a.eyeL - 1, w = a.eyeR + a.ew + 1 - x0;
         this.rect(x0, a.ey - 2, w, 1, MET.C);
         this.px(x0 + (Math.floor(t * 8) % w), a.ey - 2, MET.W);
-        const big = per(t, 1, 0.5);
-        this.pattern(big ? ['.CCC.', 'CCWCC', 'CWWWC', 'CCWCC', '.CCC.'] : ['.....', '.CCC.', '.CWC.', '.CCC.', '.....'], a.hx - 2, a.neck + 1, MET);
-        for (let k = 0; k < 2; k++) {
-          const ang = t * 1.2 + k * Math.PI, turn = Math.floor(t * 4) % 2;
-          this.pattern(turn ? ['.k.k.', 'kkkkk', '.kKk.', 'kkkkk', '.k.k.'] : ['k.k.k', '.kkk.', 'kkKkk', '.kkk.', 'k.k.k'], a.cx + Math.cos(ang) * 15 - 2, a.cy - 6 + Math.sin(ang) * 6, MET, false);
-        }
+        onTail.call(this, g, ['.Y.Y.', '.y.y.', 'KKKKK', 'KkkkK', 'KkCkK'], MET);
       })),
+      // 효과 하나: 플러그 끝에서 가끔 튀는 불꽃
+      top: awake(function (g, a, t) {
+        if (!g.tailAt || !per(t, 1.7, 0.25)) return;
+        const p = g.tailAt(2, 0);
+        this.pattern(Math.floor(t * 12) % 2 ? ['Y.Y', '.W.', 'Y.Y'] : ['.Y.', 'YWY', '.Y.'], p.x - 1, p.y - 3, MET, false);
+      }),
     },
   );
 
-  /* ── 아기용 (귀함): 작은 뿔 → 날개(박쥐 날개 · 콧김) → 화룡(큰 날개 · 긴 뿔 · 불 뿜기) ── */
+  /* ── 아기용 (귀함): 작은 뿔 → 날개(박쥐 날개 · 굵어진 뿔, 효과는 콧김) → 화룡(큰 날개 · 긴 뿔 · 줄무늬 배, 효과는 불 뿜기) ──
+   * 2026-12-22: 뿔은 머리의 일부라 모자 밑에 그린다. 3단계의 이마 보석 · 콧김 · 도는 빛은 걷어 냈다 (효과는 단계마다 하나) */
   const DRG = { H: GOLD, h: '#d9a21f', M: '#a56ae8', m: '#6f3fb8', O: '#3a2458', R: '#ff5a5a', W: '#ffffff' };
   const DRG_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBMMMMMBBO..', '..OBMMMMMMMBO..'];
   const DRG_FEET = ['..OBBOOOOOBBO..', '..OOO.....OOO..'];
@@ -50370,7 +50381,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         this.pattern(SWING, a.right - 1, a.neck - 7 + up, DRG, false);
         this.pattern(mir(SWING), a.left - 6, a.neck - 7 + up, DRG, false);
       }),
-      mark: marks(horns(['.H', 'HH', 'Hh', 'h.']), awake(snort)),
+      mark: horns(['.H', 'HH', 'Hh', 'h.']),
+      top: awake(snort),
     },
   );
   const BWING_UP = ['.......OOO.', '.....OOMMMO', '...OOMMmMMO', '.OOMMMmMMMO', 'OMMMmMMOMMO', 'OMmMMMO.OMO', 'OMMMOO..OMO', 'OMOO.....O.', 'OO.........'];
@@ -50385,8 +50397,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         this.pattern(W, a.right - 1, a.neck - 11, DRG, false);
         this.pattern(mir(W), a.left - 9, a.neck - 11, DRG, false);
       }),
-      mark: marks(horns(['..H', '.HH', 'HH.', 'Hh.', 'h..']), awake(function (g, a, t) {
-        this.pattern(['.R.', 'RWR', '.R.'], a.hx - 1, a.top + 1, DRG);
+      mark: horns(['..H', '.HH', 'HH.', 'Hh.', 'h..']),
+      top: awake(function (g, a, t) {
         // 몇 초마다 불을 뿜는다
         const p = (t % 5) / 1.2;
         if (p < 1) {
@@ -50395,12 +50407,14 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
             const h = Math.min(3, 1 + Math.floor(i / 3)), fl = (Math.floor(t * 12) + i) % 2;
             for (let j = -h + fl; j <= h - fl; j++) this.px(a.left - 1 - i, a.my + 1 + j, Math.abs(j) < h - 1 ? (i < 4 ? FIRE.W : FIRE.Y) : FIRE.R, false);
           }
-        } else snort.call(this, g, a, t);
-      }), orbit('#ffb35a', 3, 14, 1.5)),
+        }
+      }),
     },
   );
 
-  /* ── 종달새: 이마의 작은 해 · 깃털 꼬리 → 아침해(세 깃 부채 꼬리 · 등 뒤로 떠오르며 빛살을 뻗는 해) → 햇살(해 후광 · 날개 · 빛가루) ── */
+  /* ── 종달새: 이마의 작은 해 · 깃털 꼬리 → 아침해(옆구리에 접은 날개 · 가슴 줄무늬 · 아침놀 빛 가슴 · 세 깃 부채 꼬리 · 깃 장식)
+   *          → 햇살(접었던 날개를 위로 펼치고 · 금빛 가슴 · 다섯 깃 부채 꼬리, 효과는 머리 뒤 해 후광) ──
+   * 2026-12-22: 2단계의 등 뒤로 떠오르는 해, 3단계의 목 갈기(옷 위에 그려졌다) · 도는 빛을 걷어 냈다. 날개는 몸 무늬(접은 날개)에서 펼친 날개로 */
   const SUN = { Y: GOLD, y: '#fff3a8', R: '#ffa64d', O: '#c7742a' };
   const LARK_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', '.OBBBBBBBBBBBO.', '.OBBBBMMMBBBBO.'];
   const LARK_FEET = ['..OBBBBBBBBBO..', '...OBOOOOOBO...', '...OOO...OOO...'];
@@ -50415,95 +50429,88 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     const s = per(t, 2, 1) ? 0 : 1;
     this.pattern(['R.y.R', '.RyR.', '..R..'], a.hx - 2 + s, a.top - 5, SUN);
   }
+  // 가슴 털빛: 몸 도트의 가슴(M) 칸 자리 (a.neck = 몸 일곱째 줄), 옷이 덮는다. 2단계는 아침놀 주황, 3단계는 금빛
+  const larkBreast = (c, cells) => function (g, a) {
+    for (const [dx, dy] of cells) this.px(a.hx + dx, a.neck + dy, c);
+  };
   const lark1 = form([...LARK_HEAD, '..OBBBMMMBBBO..', ...LARK_FEET], { x: 13, y: 4, rows: ['..OO.', '.OLLO', 'OLBLO', 'OLLO.', 'OBO..', 'OO...'] }, { ...LARK_E, mark: larkSun });
-  // 아침해: 꼬리가 세 깃의 부채 꼬리가 되고, 등 뒤 아침해가 빛살을 뻗는다. 몸은 1단계 그대로 (코스튬이 맞게, 2026-12-22)
+  // 아침해: 옆구리에 접은 날개 무늬, 가슴에 줄무늬와 아침놀 빛, 꼬리는 세 깃 부채, 이마 위로 깃 장식
   const lark2 = form(
-    [...LARK_HEAD, '.OBBBBMMMBBBBO.', '..OBBBMMMBBBO..', ...LARK_FEET],
+    [...LARK_HEAD, '.OBSBBMMMBBSBO.', 'OBSSBMSMSMBSSBO', '.OSSSBMMMBSSSO.', '...OBOOOOOBO...', '...OOO...OOO...'],
     { x: 13, y: 2, rows: ['O.O.O', 'OLOLO', 'OLLLO', 'OLBLO', '.OLO.', '.OBO.', 'OBO..', 'OO...'] },
-    {
-      ...LARK_E,
-      back: awake(function (g, a, t) {
-        // 등 뒤에서 떠오르는 아침해 (천천히 오르락내리락) 와 길어졌다 짧아지는 빛살
-        const cx = a.hx, cy = a.top - 5 + (per(t, 4, 2) ? 0 : 1);
-        this.pattern(['...YYYY...', '.YYyyyyYY.', 'YYyyyyyyYY', 'YYyyyyyyYY'], cx - 4, cy - 2, SUN, false);
-        const len = 2 + Math.round((Math.sin(t * 1.5) + 1) * 1.5);
-        for (let k = 0; k <= 6; k++) {
-          const ang = Math.PI + (k * Math.PI) / 6;
-          for (let r = 7; r < 7 + len; r++) this.px(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r * 0.8, r % 2 ? SUN.Y : SUN.R, false);
-        }
-      }),
-      mark: marks(larkSun, awake(larkCrest)),
-    },
+    { ...LARK_E, mark: marks(larkSun, awake(larkCrest), larkBreast('#ffb36b', [[-1, 0], [0, 0], [1, 0], [-2, 1], [0, 1], [2, 1], [-1, 2], [0, 2], [1, 2]])) },
   );
+  // 햇살: 접었던 날개를 위로 펼친다(끝이 금빛인 뾰족한 새 날개). 옆구리 날개 무늬는 사라지고 가슴이 넓어져 금빛, 꼬리는 다섯 깃 부채. 효과는 머리 뒤 해 후광 하나
+  const LARK_WING = ['.......OO', '.....OOYO', '....OYYLO', '...OYLLLO', '..OYLLLOO', '.OYLLLLLO', 'OYLLLLOO.', 'OLLLLLLO.', 'OLLOLLO..', '.OO.OO...'];
   const lark3 = form(
-    [...LARK_HEAD, 'OBBBBBMMMBBBBBO', 'OBBSBBMMMBBSBBO', '.OBBBBMMMBBBBO.', ...LARK_FEET],
-    { x: 13, y: 2, rows: ['....OO', '...OLO', '..OLLO', '.OLBLO', 'OLBLO.', 'OLLO..', 'OBO...', 'OO....'] },
+    [...LARK_HEAD, '.OBBBMMMMMBBBO.', 'OBBBMMSMSMMBBBO', 'OBBBMSMSMSMBBBO', '.OBBBMMMMMBBBO.', '...OBOOOOOBO...', '...OOO...OOO...'],
+    { x: 13, y: 4, rows: ['O.O.O.O.O', 'OLOLOLOLO', 'OLLLLLLLO', '.OLLLLLO.', '..OLLLO..', '...OLO...', '..OBO....', '.OBO.....', 'OO.......'] },
     {
       ...LARK_E,
       sparkle: '#fff7d6',
       back: marks(
         awake(function (g, a, t) {
-          // 머리 뒤 해 후광: 둥근 테와 천천히 도는 빛살
-          headRing.call(this, g, a, t, { n: 16, rx: 10, ry: 9, color: (k) => (k % 2 ? SUN.Y : SUN.y) });
-          for (let k = 0; k < 8; k++) {
-            const ang = t * 0.5 + (k * Math.PI * 2) / 8;
-            for (let r = 12; r <= 14; r++) this.px(a.hx + Math.cos(ang) * r, a.top + 4 + Math.sin(ang) * r * 0.9, r === 14 ? SUN.y : SUN.R, false);
-          }
+          // 머리 뒤 해 후광: 이어진 둥근 테에 빛이 천천히 돈다
+          const f = Math.floor(t * 4);
+          headRing.call(this, g, a, t, { n: 40, rx: 10, ry: 9, color: (k) => ((k + f) % 8 < 2 ? SUN.y : (k + f) % 8 < 5 ? SUN.Y : SUN.R) });
         }),
-        wings((g) => ({ O: SUN.O, W: g.c.body, S: SUN.Y })),
+        awake(function (g, a, t) {
+          // 위로 펼친 날개 (천천히 퍼덕인다)
+          const m = { O: g.c.outline, L: g.c.body, Y: GOLD }, y = a.neck - 11 + (per(t, 1.4, 0.7) ? 0 : 1);
+          this.pattern(LARK_WING, a.right - 1, y, m, false);
+          this.pattern(mir(LARK_WING), a.left - 7, y, m, false);
+        }),
       ),
-      mark: marks(larkSun, awake(larkCrest), awake(ruff), orbit('#ffe9a8', 3, 13, 1.2)),
+      mark: marks(larkSun, awake(larkCrest), larkBreast(GOLD, [[-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-3, 1], [-2, 1], [0, 1], [2, 1], [3, 1], [-3, 2], [-1, 2], [1, 2], [3, 2], [-2, 3], [-1, 3], [0, 3], [1, 3], [2, 3]])),
     },
   );
 
-  /* ── 모래시계: 이마의 모래시계 · 잘록한 허리 · 추 꼬리 → 흐르는 모래(커진 추 꼬리 · 추에서 발치로 줄줄 떨어져 쌓이는 모래) → 시간지기(등 뒤 시계판 · 도는 바늘 · 모래알 고리) ── */
-  const SAND = { G: '#8a5a2b', g: '#f4c86a', S: '#d9a23f', W: '#fff1c2' };
+  /* ── 모래시계: 이마의 모래시계 · 잘록한 허리 · 추 꼬리 → 흐르는 모래(몸이 모래시계 꼴로 잘록해지고, 잘록한 목으로 모래가 떨어져 아랫배에 쌓인다 · 커진 추 꼬리)
+   *            → 시간지기(아랫배가 더 커진 모래시계 몸 · 꼬리 끝 추가 째깍이는 시계판이 된다) ──
+   * 2026-12-22: 2단계의 추에서 떨어져 발치에 쌓이던 모래(꼬리와 따로 놀았다), 3단계의 등 뒤 시계판 · 허리띠(옷 위에 그려졌다) · 도는 빛을 걷어 냈다.
+   * 떨어지는 모래는 몸 안의 무늬라 옷이 덮는다 */
+  const SAND = { G: '#8a5a2b', g: '#f4c86a', S: '#d9a23f', W: '#fff1c2', y: '#d9a21f', K: '#5a3a1a' };
   const HG_HEAD = ['.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..'];
   const HG_FEET = ['..OBBOOOOOBBO..', '...OO.....OO...'];
   function hourglassMark(g, a, t) {
     // 위아래가 번갈아 차는 모래
     this.pattern(per(t, 3, 1.5) ? ['GWG', '.G.', 'G.G'] : ['G.G', '.G.', 'GWG'], a.hx - 1, a.top, SAND);
   }
-  function sash(g, a) {
-    // 허리띠와 버클 (볼 아래, 잘록한 허리 바로 밑)
-    this.rect(a.left + 2, a.neck + 1, 9, 1, SAND.G);
-    this.pattern(['gSg'], a.hx - 1, a.neck + 1, SAND);
-  }
+  // 잘록한 목(a.neck 줄)으로 모래알이 떨어져 아랫배에 쌓이고, 다 차면 비운다. rows = 아랫배 줄마다 쌓일 수 있는 반폭 (맨 아랫줄부터)
+  const sandFall = (rows) => function (g, a, t) {
+    const n = rows.length, full = rows[0] + 1, L = Math.floor(((t % 8) / 8) * (full + 1));
+    rows.forEach((max, j) => {
+      const w = Math.min(max, L - 1 - j * 2);
+      if (w >= 0) this.rect(a.hx - w, a.neck + n - j, w * 2 + 1, 1, SAND.W);
+    });
+    if (L < full) this.px(a.hx, a.neck + (Math.floor(t * 6) % 2), SAND.G);
+  };
   const hourglass1 = form([...HG_HEAD, '.OBBBMMMMMBBBO.', '.OBBBMMMMMBBBO.', ...HG_FEET], { x: 13, y: 5, rows: ['.OO', 'OLO', '.OO', '.O.', '.O.'] }, { mark: hourglassMark });
-  // 흐르는 모래: 꼬리 끝 추가 커지고, 추에서 모래가 줄줄 떨어져 발치에 쌓이다가 3초마다 흩어진다. 몸은 1단계 그대로 (코스튬이 맞게, 2026-12-22)
+  // 흐르는 모래: 허리가 더 잘록해져 몸이 모래시계 꼴이 되고(머리 = 윗칸, 아랫배 = 아랫칸), 목으로 모래알이 떨어져 아랫배에 쌓인다. 꼬리 끝 추가 커진다
   const hourglass2 = form(
-    [...HG_HEAD, '.OBBBMMMMMBBBO.', '.OBBBMMMMMBBBO.', '.OBBBMMMMMBBBO.', ...HG_FEET],
+    [...HG_HEAD, '...OOBBBBBOO...', '..OBBBBBBBBBO..', '.OBBBBBBBBBBBO.', ...HG_FEET],
     { x: 13, y: 2, rows: ['.OOO.', 'OLLLO', 'OLSLO', '.OOO.', '..O..', '..O..', '..O..', '..O..'] },
+    { mark: marks(hourglassMark, awake(sandFall([5, 4]))) },
+  );
+  // 시간지기: 아랫배가 한 줄 더 커지고, 꼬리 끝 추가 시계판이 되어 바늘이 1초에 한 칸씩 돈다
+  const hourglass3 = form(
+    [...HG_HEAD, '...OOBBBBBOO...', '..OBBBBBBBBBO..', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', '.OBBOOOOOOOBBO.', '..OOO.....OOO..'],
+    { x: 13, y: 1, rows: ['..OOO..', '.OLLLO.', 'OLLLLLO', 'OLLLLLO', 'OLLLLLO', '.OLLLO.', '..OOO..', '...O...', '..O....', '.O.....', 'O......'] },
     {
-      mark: marks(hourglassMark, awake(function (g, a, t) {
-        const p = (t % 3) / 3, x = a.right + 3;
-        // 추 옆으로 떨어지는 모래 줄기
-        for (let y = a.top + 4; y < a.ground; y += 2) this.px(x, y + (Math.floor(t * 8) % 2), SAND.g, false);
-        // 발치에 쌓이는 모래 더미 (3초마다 흩어진다)
-        const h = Math.floor(p * 4);
-        for (let j = 0; j < h; j++) {
-          const w = 2 * (h - j) - 1;
-          this.rect(x - (w - 1) / 2, a.ground - j, w, 1, j === h - 1 ? SAND.W : SAND.g);
+      sparkle: '#fff1c2',
+      mark: marks(hourglassMark, awake(sandFall([6, 5, 4])), awake(function (g, a, t) {
+        onTail.call(this, g, ['..yyy..', '.yWGWy.', 'yWWWWWy', 'yGWKWGy', 'yWWWWWy', '.yWGWy.', '..yyy..'], SAND);
+        if (!g.tailAt) return;
+        const D = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]][Math.floor(t) % 8];
+        for (const k of [1, 2]) {
+          const p = g.tailAt(3 + D[0] * k, 3 + D[1] * k);
+          this.px(p.x, p.y, SAND.K);
         }
       })),
     },
   );
-  const hourglass3 = form(
-    [...HG_HEAD, '.OBBBMMMMMBBBO.', 'OBBBBMMMMMBBBBO', 'OBBSBMMMMMBSBBO', '.OBBBMMMMMBBBO.', ...HG_FEET],
-    { x: 13, y: 3, rows: ['.OOO.', 'OLLLO', 'OLSLO', '.OOO.', '..O..', '..O..', '..O..'] },
-    {
-      sparkle: '#fff1c2',
-      back: awake(function (g, a, t) {
-        // 등 뒤 시계판: 둥근 테 · 눈금 · 테 안쪽을 도는 바늘
-        headRing.call(this, g, a, t, { n: 20, rx: 12, ry: 11, color: (k) => (k % 5 ? SAND.G : SAND.g) });
-        const ang = t * 0.8 - Math.PI / 2;
-        for (let r = 7; r <= 11; r++) this.px(a.hx + Math.cos(ang) * r, a.top + 4 + Math.sin(ang) * r * 0.9, r < 11 ? SAND.S : SAND.W, false);
-      }),
-      mark: marks(hourglassMark, awake(sash), orbit('#f4c86a', 4, 13, 0.8)),
-    },
-  );
 
-  /* ── 경단: 접힌 귀 · 동글동글 통통한 줄무늬 몸 · 발그레한 볼 · 흰 턱 → 찹쌀떡(동그란 찹쌀떡 꼬리 · 머리 뒤로 오르는 김 · 찹쌀가루 점 · 발치에 흩어진 가루) → 가가미모치(두 켤 몸 · 머리 위 잎 · 따뜻한 빛) ──
+  /* ── 경단: 접힌 귀 · 동글동글 통통한 줄무늬 몸 · 발그레한 볼 · 흰 턱 → 찹쌀떡(더 둥근 몸 · 배의 둥근 흰 무늬 · 찹쌀떡 꼬리 · 찹쌀가루, 효과는 김) → 가가미모치(두 켜 몸 · 두 켜 떡 꼬리 · 머리 위 잎, 효과는 따뜻한 빛) ──
    * 2026-12-05: 처음엔 삿갓 고양이였다. 삿갓 · 초록 목걸이는 코스튬이 됐다 (kit/accessories-plus.js) */
   const DANGO_HEAD = ['.OBBBSBSBSBBBO.', '.OBBBBBSBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO'];
   const DANGO_SIDE = ['OBSBBBMMMBBBSBO', 'OBBSBBMMMBBSBBO'];
@@ -50522,10 +50529,12 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     const b = per(t, 2.6, 1.3) ? 0 : 1;
     for (const [dx, dy] of [[-4, 1], [-1, 0], [2, 1], [5, 2], [-6, 3], [4, 4]]) this.px(a.hx + dx, a.top + dy + (dx % 2 ? b : 0), '#fffaf0');
   }
-  // 찹쌀떡: 꼬리가 동그란 찹쌀떡 뭉치. 갓 쪄낸 듯 머리 뒤로 김이 오르고 발치에 찹쌀가루가 흩어져 있다. 몸은 1단계 그대로 (코스튬이 맞게, 2026-12-22)
+  // 찹쌀떡(다이후쿠): 몸이 더 동그래지고 배에 소를 품은 듯 둥근 흰 무늬가 부푼다. 꼬리 끝은 짧은 대에 꽂힌 찹쌀떡 (짧은 꼬리면 떡만 남는다).
+  // 머리 · 어깨에 찹쌀가루. 효과는 머리 뒤로 오르는 김 하나
+  // 2026-12-22: 전엔 1단계 몸에 꼬리 · 김 · 발치 가루만 더한 모습이었다
   const dango2 = form(
-    [...DANGO_HEAD, DANGO_SIDE[0], DANGO_SIDE[1], DANGO_SIDE[0], DANGO_SIDE[1], ...DANGO_FEET],
-    { x: 13, y: 5, rows: ['.OOO.', 'OLLLO', 'OLLLO', 'OLLLO', '.OOO.', '.OBO.', '.OO..'] },
+    [...DANGO_HEAD, 'OBSBBBMMMBBBSBO', 'OBBSBMMMMMBSBBO', 'OBSBMMMMMMMBSBO', 'OBBSBMMMMMBSBBO', ...DANGO_FEET],
+    { x: 13, y: 4, rows: ['.OOO.', 'OLLLO', 'OLLLO', 'OLLLO', '.OOO.', '.OBO.', '.OBO.', '.OOO.'] },
     {
       ...DANGO_E,
       back: awake(function (g, a, t) {
@@ -50534,22 +50543,21 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
           this.pattern(['.W', 'W.', '.W'], a.hx - 4 + k * 4 + Math.round(Math.sin(t * 2 + k)), a.top - 3 - Math.round(p * 7), { W: `rgba(255,255,255,${(0.8 * (1 - p)).toFixed(2)})` }, false);
         }
       }),
-      mark: marks(dangoFace, dangoPowder, awake(function (g, a) {
-        for (const dx of [-9, -7, -3, 5, 7, 9]) this.px(a.cx + dx, a.ground, '#fffaf0', false);
-      })),
+      mark: marks(dangoFace, dangoPowder),
     },
   );
-  // 머리 위 귤잎 한 가지 (가가미모치의 꼭대기)
+  // 머리 위 귤잎 한 가지 (가가미모치의 꼭대기, 털처럼 모자 밑에 그린다)
   function dangoLeaf(g, a) {
     this.pattern(['G.g', 'GgG', '.s.'], a.hx - 1, a.top - 3, { G: '#5fae3a', g: '#8dd05a', s: '#8a6a3a' });
   }
+  // 가가미모치: 몸이 두 켜로 포개지고(허리가 살짝 들어간다), 꼬리 끝 찹쌀떡도 작은 떡이 큰 떡 위에 올라간 두 켜가 된다 (짧은 꼬리면 작은 떡만).
+  // 머리 위에 귤잎. 효과는 몸 둘레를 천천히 도는 따뜻한 빛 하나
   const dango3 = form(
     [...DANGO_HEAD, DANGO_SIDE[0], DANGO_SIDE[1], DANGO_WAIST, DANGO_SIDE[0], DANGO_SIDE[1], ...DANGO_FEET],
-    { x: 13, y: 3, rows: ['.OO.', 'OBBO', 'OSSO', 'OBBO', 'OSSO', 'OBBO', 'OSSO', '.OO.'] },
+    { x: 13, y: 4, rows: ['..OOO..', '.OLLLO.', '.OOOOO.', 'OLLLLLO', 'OLLLLLO', '.OOOOO.', '..OBO..', '..OOO..'] },
     {
       ...DANGO_E,
       sparkle: '#fff7e6',
-      // 몸 둘레를 천천히 도는 따뜻한 빛
       back: awake(orbit('#ffe3a3', 6, 12, 0.35)),
       mark: marks(dangoFace, dangoPowder, awake(dangoLeaf)),
     },
