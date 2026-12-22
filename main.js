@@ -48740,8 +48740,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     drawMap(g, rows, dx = 0, dy = 0, squash = true, rowRange = null, cols = null) {
       const { c, flash } = g;
       const SD = this.stageDef();
-      // [Plus] 품종이 배 색을 정해 두면 털색과 상관없이 그 색 (kit/breeds.js 의 belly: 경단의 흰 찹쌀떡 배)
-      const map = { O: c.outline, B: c.body, S: c.stripe || c.shade, L: c.light, M: (!this.fur && SD.belly) || c.belly, P: c.ear, C: c.cheek, E: c.eye };
+      // [Plus] 품종이 배(M) · 밝은 털(L) 색을 정해 두면 털색과 상관없이 그 색 (kit/breeds.js 의 belly: 경단의 흰 찹쌀떡 배, light: 별밤의 꼬리 별 · 가슴 별 · 소용돌이를 흰 별빛으로)
+      const map = { O: c.outline, B: c.body, S: c.stripe || c.shade, L: (!this.fur && SD.light) || c.light, M: (!this.fur && SD.belly) || c.belly, P: c.ear, C: c.cheek, E: c.eye };
       // 털색 무늬 (흰 양말·삼색·무지개·반짝이). 손님 고양이(fur)는 자기 mask·tail 이 있을 때만 (GUEST_FURS)
       const F0 = this.fur ? (this.fur.mask || this.fur.tail ? this.fur : null) : this.furKey ? FURS[this.furKey] : null;
       // [Plus] 3단계 고양이는 털이 가끔 반짝인다 (kit/breeds.js 의 sparkle). 이미 움직이는 털색이면 그대로
@@ -50082,11 +50082,14 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
    *        → 은하(꼬리 끝이 소용돌이 은하로 말린다 · 가슴의 별 모양 흰 털 · 한 마디 긴 다리, 효과는 소용돌이 가운데의 반짝임)
    *        → 천사(소용돌이가 한 바퀴 반으로 커져 귀 위로 솟고 · 등에서 은하빛 날개가 돋고 · 가슴 별 털이 넓어진다) ──
    * 1단계도 물방울(둥근 배 · 물고기 꼬리)과 한눈에 다르게 (2026-12-19). 꼬리는 엉덩이 위쪽에서 나와 별 끝이 귀 옆까지 올라간다
-   * 2026-12-22: 2단계는 몸을 두른 행성 고리(앞쪽 반이 옷 위로 지나갔다), 3단계는 다른 품종과 같은 흰 날개 · 머리 위 고리 · 도는 빛이라 바꿨다 */
+   * 2026-12-22: 2단계는 몸을 두른 행성 고리(앞쪽 반이 옷 위로 지나갔다), 3단계는 다른 품종과 같은 흰 날개 · 머리 위 고리 · 도는 빛이라 바꿨다
+   * 2026-12-23: 별 무늬(L: 꼬리 끝 별 · 가슴 별 털 · 소용돌이)는 털색과 상관없이 흰 별빛 (light). 기본 털색인 검정에선 털의 밝은 색이 몸과 거의 같아 안 보였다.
+   *   3단계 소용돌이는 밝게 칠하니 어두운 칸이 눈 · 입처럼 보여서, 한 칸 간격으로 감기는 한 줄 나선으로 다시 그렸다 */
   const starTail = { x: 13, y: 0, rows: ['..O..', '.OLO.', 'OLLLO', '.OLO.', '..OBO', '..OBO', '.OBO.', 'OO...'] };
   const star1 = body(
     ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBBBBBBBBO..', '...OBBBBBBBO...', '....OBBBBBO....', '....OBOOOBO....', '....OBO.OBO....', '.....OO.OO.....'],
     starTail,
+    { light: WHITE },
   );
   // 별가루 자리 (머리 기준 dx, dy): 앞 넷은 볼 · 어깨, 뒤 넷은 이마 · 가슴. 세 단계 몸 어디에 찍어도 털 칸 위다
   const STAR_DUST = [[-5, 2], [5, 3], [-4, 5], [3, 5], [4, 1], [-5, 4], [-3, 6], [2, 7]];
@@ -50120,7 +50123,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   const star2 = form(
     [...STAR_HEAD, '..OBBBBLBBBBO..', '...OLLLLLLLO...', '....OLLLLLO....', '....OLOOOLO....', '....OBO.OBO....', '....OBO.OBO....', '.....OO.OO.....'],
     { x: 12, y: -1, rows: ['....OOO..', '...OLLLO.', '..OLOOOLO', '..OLOLOLO', '..OLOOLLO', '..OLO.OO.', '..OLO....', '.OLO.....', 'OLO......', 'OO.......'] },
-    { mark: marks(dust(8), foreStar, galaxy([[5, 3], [5, 1], [7, 3], [6, 4]])), top: coreFlash(5, 3, 2.8) },
+    { light: WHITE, mark: marks(dust(8), foreStar, galaxy([[5, 3], [5, 1], [7, 3], [6, 4]])), top: coreFlash(5, 3, 2.8) },
   );
   // 천사: 소용돌이가 한 바퀴 반으로 커져 귀 위로 솟고, 등에서 은하빛 날개(세 깃)가 돋고, 가슴의 별 털이 어깨까지 넓어진다.
   // 효과는 2단계처럼 소용돌이 가운데의 반짝임 하나 (더 자주)
@@ -50129,8 +50132,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   const STAR_WING = ['......OO.', '....OOWWO', '...OWWWnO', '..OWWWnWO', '.OWWWnWWO', 'OWWWnWWnO', 'OWWnWWnO.', 'OWnWWnO..', '.OnWnO...', '..OOO....'];
   const star3 = form(
     [...STAR_HEAD, '..OBBBBLBBBBO..', '..OLLLLLLLLLO..', '...OLLLLLLLO...', '....OLLLLLO....', '....OLOOOLO....', '....OBO.OBO....', '....OBO.OBO....', '.....OO.OO.....'],
-    { x: 12, y: -6, rows: ['....OOOOO..', '...OLLLLLO.', '..OLOOOOOLO', '..OLOOLOOLO', '..OLOLOLOLO', '..OLOLO.OLO', '..OLOLO.OLO', '..OLOOLLLO.', '..OLO.OOO..', '.OLO.......', 'OLO........', 'OO.........'] },
+    { x: 12, y: -6, rows: ['....OOOOO..', '...OLLLLLO.', '..OLOOOOOLO', '..OLOLLLOLO', '..OLOLOLOLO', '..OLOLOLOLO', '..OLOLOOOLO', '..OLOLLLLO.', '..OLOOOOO..', '.OLO.......', 'OLO........', 'OO.........'] },
     {
+      light: WHITE,
       sparkle: '#ffffff',
       back: awake(function (g, a, t) {
         // 등에서 돋은 흰 날개: 천천히 퍼덕이고, 깃마다 별가루가 깜빡인다

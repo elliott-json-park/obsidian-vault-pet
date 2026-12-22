@@ -1127,8 +1127,8 @@
     drawMap(g, rows, dx = 0, dy = 0, squash = true, rowRange = null, cols = null) {
       const { c, flash } = g;
       const SD = this.stageDef();
-      // [Plus] 품종이 배 색을 정해 두면 털색과 상관없이 그 색 (kit/breeds.js 의 belly: 경단의 흰 찹쌀떡 배)
-      const map = { O: c.outline, B: c.body, S: c.stripe || c.shade, L: c.light, M: (!this.fur && SD.belly) || c.belly, P: c.ear, C: c.cheek, E: c.eye };
+      // [Plus] 품종이 배(M) · 밝은 털(L) 색을 정해 두면 털색과 상관없이 그 색 (kit/breeds.js 의 belly: 경단의 흰 찹쌀떡 배, light: 별밤의 꼬리 별 · 가슴 별 · 소용돌이를 흰 별빛으로)
+      const map = { O: c.outline, B: c.body, S: c.stripe || c.shade, L: (!this.fur && SD.light) || c.light, M: (!this.fur && SD.belly) || c.belly, P: c.ear, C: c.cheek, E: c.eye };
       // 털색 무늬 (흰 양말·삼색·무지개·반짝이). 손님 고양이(fur)는 자기 mask·tail 이 있을 때만 (GUEST_FURS)
       const F0 = this.fur ? (this.fur.mask || this.fur.tail ? this.fur : null) : this.furKey ? FURS[this.furKey] : null;
       // [Plus] 3단계 고양이는 털이 가끔 반짝인다 (kit/breeds.js 의 sparkle). 이미 움직이는 털색이면 그대로
