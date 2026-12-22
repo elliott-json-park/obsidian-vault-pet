@@ -1274,13 +1274,16 @@
       if (p.dangle != null && this.held) this.drawHangTail(g);
       this.drawTorso(g);
       if (!g.flash) this.drawFace(g);
+      // [Plus] 품종 · 진화 단계 무늬 (kit/breeds.js 의 mark): 털이라서 옷 · 모자 밑에 그린다
+      const SM = this.stageDef().mark;
+      if (!g.flash && SM) SM.call(this, g, an, g.t);
       // 코스튬은 몸·얼굴 바로 위에 입힌다. 노트북·밥그릇·모션 소품·앞발은 그 뒤에 그려서 옷에 가려지지 않는다
       if (!g.flash) this.drawAccessory(g);
       // 손님 고양이의 표시 (졸린 눈·불티·볼 빗금 같은 GUEST_FURS 의 mark)
       if (!g.flash && this.fur && this.fur.mark) this.fur.mark.call(this, g, an, g.t);
-      // [Plus] 품종 · 진화 단계 무늬 (kit/breeds.js)
-      const SM = this.stageDef().mark;
-      if (!g.flash && SM) SM.call(this, g, an, g.t);
+      // [Plus] 떠다니는 효과 · 꼬리 불꽃 (kit/breeds.js 의 top): 몸에 붙지 않아서 옷 · 모자 위에 그린다. 뿔 · 새싹은 털이라 mark 쪽
+      const ST = this.stageDef().top;
+      if (!g.flash && ST) ST.call(this, g, an, g.t);
       // 타자 치는 앞발은 노트북보다 먼저 그린다: 화면 윗변 뒤로 발끝만 빼꼼 보이게
       if (p.prop === 'laptop') {
         this.drawTypingPaws(g);
@@ -1439,6 +1442,9 @@
       const rows = bob ? [T.rows[0], T.rows[1], T.rows[T.rows.length - 1]] : T.rows;
       const y0 = T.y + (bob ? T.rows.length - rows.length : 0);
       const last = Math.max(1, rows.length - 1);
+      // [Plus] 꼬리 칸 (i, j) 의 캔버스 자리: 진화 무늬가 꼬리에 불 · 별 · 꽃을 붙일 때 쓴다 (kit/breeds.js). 아래 줄마다 흔들림과 같은 식
+      g.tailAt = (i, j) => ({ x: g.x0 + T.x + i + Math.round(swing * (1 - j / last) * (bob ? 0.5 : 1)), y: g.y0 + y0 + j + rise + g.lift(y0) });
+      g.tailTip = g.tailAt(0, 0);
       rows.forEach((row, j) => {
         const k = (1 - j / last) * (bob ? 0.5 : 1); // 윗줄(꼬리 끝)일수록 1 에 가깝다
         const dx = Math.round(swing * k);
