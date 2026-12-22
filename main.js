@@ -48729,11 +48729,13 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     // rows 는 [from, to) 만, cols 는 [a, b] 칸만 찍을 수 있다 (귀·발이 따로 움직일 때 쓴다)
     drawMap(g, rows, dx = 0, dy = 0, squash = true, rowRange = null, cols = null) {
       const { c, flash } = g;
-      const map = { O: c.outline, B: c.body, S: c.stripe || c.shade, L: c.light, M: c.belly, P: c.ear, C: c.cheek, E: c.eye };
+      const SD = this.stageDef();
+      // [Plus] 품종이 배 색을 정해 두면 털색과 상관없이 그 색 (kit/breeds.js 의 belly: 경단의 흰 찹쌀떡 배)
+      const map = { O: c.outline, B: c.body, S: c.stripe || c.shade, L: c.light, M: (!this.fur && SD.belly) || c.belly, P: c.ear, C: c.cheek, E: c.eye };
       // 털색 무늬 (흰 양말·삼색·무지개·반짝이). 손님 고양이(fur)는 자기 mask·tail 이 있을 때만 (GUEST_FURS)
       const F0 = this.fur ? (this.fur.mask || this.fur.tail ? this.fur : null) : this.furKey ? FURS[this.furKey] : null;
       // [Plus] 3단계 고양이는 털이 가끔 반짝인다 (kit/breeds.js 의 sparkle). 이미 움직이는 털색이면 그대로
-      const SP = !this.fur && this.stageDef().sparkle;
+      const SP = !this.fur && SD.sparkle;
       const F = SP && !(F0 && (F0.sparkle || F0.stars || F0.aurora || F0.neon || F0.holo || F0.rainbow)) ? { ...(F0 || {}), sparkle: SP } : F0;
       const isBody = F && rows === g.m.rows;
       const isTail = F && !isBody && rows.length === 1 && g.m.tail && g.m.tail.rows.includes(rows[0]);
@@ -50541,12 +50543,13 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   const DANGO_SIDE = ['OBSBBBMMMBBBSBO', 'OBBSBBMMMBBSBBO'];
   const DANGO_WAIST = '.OBSBBMMMBBSBO.'; // 가가미모치: 두 켤 사이 살짝 들어간 허리
   const DANGO_FEET = ['.OBBOOBBBOOBBO.', '..OO..OOO..OO..'];
-  const DANGO_E = { eye: { w: 2, h: 2, spread: 3, dy: 0 } };
-  // 발그레한 볼과 흰 턱 (경단 특유의 동그란 얼굴)
+  // 배(M)는 털색과 상관없이 찹쌀떡처럼 하얗다: 털의 배 색은 몸보다 살짝 밝을 뿐이라 초코 털에선 배가 안 보였다
+  const DANGO_E = { eye: { w: 2, h: 2, spread: 3, dy: 0 }, belly: WHITE };
+  // 발그레한 볼과 흰 턱 (경단 특유의 동그란 얼굴). 턱은 배 무늬 한가운데 줄에 겹치므로 배와 같은 흰색
   function dangoFace(g, a) {
     const P = '#f4a2a4';
     for (const x of [a.eyeL - 3, a.eyeR + a.ew + 1]) this.pattern(['PP', 'PP'], x, a.my, { P });
-    this.pattern(['LLL'], a.fx - 1, a.my + 2, { L: g.c.light });
+    this.pattern(['LLL'], a.fx - 1, a.my + 2, { L: WHITE });
   }
   const dango1 = form([...DANGO_HEAD, DANGO_SIDE[0], DANGO_SIDE[1], DANGO_SIDE[0], ...DANGO_FEET], { x: 13, y: 5, rows: ['.OO.', 'OBBO', 'OSSO', 'OBBO', 'OSSO', '.OO.'] }, { ...DANGO_E, mark: dangoFace });
   // 머리 · 어깨에 묻은 찹쌀가루. 숨 쉴 때 살짝 들썩인다
