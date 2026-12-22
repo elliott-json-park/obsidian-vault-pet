@@ -48790,6 +48790,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       this.ctx.fillStyle = c;
       this.ctx.fillRect(x, y, 1, 1);
       if (solid && y < this.top) this.top = y;
+      if (x < this.spanL) this.spanL = x;
+      if (x > this.spanR) this.spanR = x;
     }
 
     rect(x, y, w, h, c) {
@@ -48847,6 +48849,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     // ---------- 고양이 ----------
 
     drawCat(g) {
+      this.spanL = G; this.spanR = -1;
       const { p, m } = g;
       const an = (this._an = anchorsOf(g));
       const AL = this.accList();
@@ -48874,6 +48877,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       if (!g.flash) this.drawAccessory(g);
       // 손님 고양이의 표시 (졸린 눈·불티·볼 빗금 같은 GUEST_FURS 의 mark)
       if (!g.flash && this.fur && this.fur.mark) this.fur.mark.call(this, g, an, g.t);
+      // [Plus] 몸 · 꼬리 · 등 장식 · 옷까지 그려진 가로 폭 (뒤집기 전 좌표, 떠다니는 효과는 뺀다). 우다다가 캔버스 밖으로 달려 나가 잘리지 않게 쓴다 (motions.js)
+      this.span = [this.spanL, this.spanR];
       // [Plus] 떠다니는 효과 · 꼬리 불꽃 (kit/breeds.js 의 top): 몸에 붙지 않아서 옷 · 모자 위에 그린다. 뿔 · 새싹은 털이라 mark 쪽
       const ST = this.stageDef().top;
       if (!g.flash && ST) ST.call(this, g, an, g.t);
@@ -49800,8 +49805,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         const m = { O: g.c.outline, W: g.c.light };
         for (const [x, y] of [[a.left - 3, a.top + 2], [a.left - 3, a.neck - 1], [a.left - 2, a.ground - 4], [a.right, a.top + 2], [a.right + 1, a.ground - 4]]) this.pattern(PUFF, x, y, m, false);
       }),
-      mark: marks(puffCheeks, puffTuft, snowflake),
-      top: awake(function (g, a, t) {
+      // 꼬리 위의 작은 무지개는 꼬리에 붙어 흔들려서 top 이 아니라 mark 에 그린다: 우다다가 잰 폭에 들어가 캔버스 끝에서 잘리지 않게
+      mark: marks(puffCheeks, puffTuft, snowflake, awake(function (g) {
         if (!g.tailAt) return;
         const c = g.tailAt(3, 0);
         ['#ff6b6b', '#ffd43b', '#74c0fc'].forEach((col, k) => {
@@ -49811,7 +49816,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
             this.px(c.x + 3 + Math.cos(ang) * r, c.y + Math.sin(ang) * r, col, false);
           }
         });
-      }),
+      })),
     },
   );
 
@@ -64183,8 +64188,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
         const ph = k * 3 - pass;
         const dir = pass % 2 === 0 ? 1 : -1;
         r.setFacing(k > 0.98 ? 1 : dir);
-        p.xf = { ox: dir > 0 ? -14 + ph * 28 : 14 - ph * 28 };
-        if (k > 0.98) p.xf.ox = 0;
+        // [Plus] 긴 꼬리 · 날개 · 등 장식이 캔버스(48칸) 밖으로 잘리지 않게, 이번 우다다에서 그려진 가장 넓은 폭(r.span, 뒤집기 전 좌표)만큼만 달린다
+        const s = r.ms.span || (r.ms.span = [24, 24]);
+        if (r.span) { s[0] = Math.min(s[0], r.span[0]); s[1] = Math.max(s[1], r.span[1]); }
+        const back = Math.min(14, s[0]), front = Math.min(14, 47 - s[1]);
+        p.xf = { ox: k > 0.98 ? 0 : dir * (ph * (back + front) - back) };
         p.step = (at * 5) % 1;
         p.eyes = 'wide';
         p.mouth = 'o';

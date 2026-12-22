@@ -253,8 +253,11 @@
         const ph = k * 3 - pass;
         const dir = pass % 2 === 0 ? 1 : -1;
         r.setFacing(k > 0.98 ? 1 : dir);
-        p.xf = { ox: dir > 0 ? -14 + ph * 28 : 14 - ph * 28 };
-        if (k > 0.98) p.xf.ox = 0;
+        // [Plus] 긴 꼬리 · 날개 · 등 장식이 캔버스(48칸) 밖으로 잘리지 않게, 이번 우다다에서 그려진 가장 넓은 폭(r.span, 뒤집기 전 좌표)만큼만 달린다
+        const s = r.ms.span || (r.ms.span = [24, 24]);
+        if (r.span) { s[0] = Math.min(s[0], r.span[0]); s[1] = Math.max(s[1], r.span[1]); }
+        const back = Math.min(14, s[0]), front = Math.min(14, 47 - s[1]);
+        p.xf = { ox: k > 0.98 ? 0 : dir * (ph * (back + front) - back) };
         p.step = (at * 5) % 1;
         p.eyes = 'wide';
         p.mouth = 'o';
