@@ -1439,6 +1439,8 @@
       const rows = bob ? [T.rows[0], T.rows[1], T.rows[T.rows.length - 1]] : T.rows;
       const y0 = T.y + (bob ? T.rows.length - rows.length : 0);
       const last = Math.max(1, rows.length - 1);
+      // [Plus] 꼬리 끝 줄의 캔버스 자리: 진화 무늬가 꼬리 끝에 불을 붙일 때 쓴다 (kit/breeds.js 의 dash3)
+      g.tailTip = { x: g.x0 + T.x + Math.round(swing * (bob ? 0.5 : 1)), y: g.y0 + y0 + rise + g.lift(y0) };
       rows.forEach((row, j) => {
         const k = (1 - j / last) * (bob ? 0.5 : 1); // 윗줄(꼬리 끝)일수록 1 에 가깝다
         const dx = Math.round(swing * k);

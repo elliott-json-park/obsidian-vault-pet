@@ -62,7 +62,7 @@ const BREEDS = [
   // 달리기: 긴 다리, 뭉툭한 짧은 꼬리, 번개 줄무늬. 매일 쓰면 자란다
   {
     key: 'dash', rarity: 'common', fur: 'ginger', ears: 'outtilt',
-    vary: { fur: ['ginger', 'cheese', 'socks'], ears: ['outtilt', 'perk'] },
+    vary: { fur: ['ginger', 'cheese', 'socks'], ears: ['outtilt', 'perk'], tail: ['long'] }, // 번개 꼬리는 짧게 못 자른다 (2026-12-22)
     stages: [
       { key: 'dash', need: { level: 1 } },
       { key: 'dash2', need: { level: 12, days: 7 } },

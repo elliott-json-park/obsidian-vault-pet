@@ -390,7 +390,7 @@
     },
   );
 
-  /* ── 달리기: 바람 → 번개(번개 꼬리 · 뾰족 털 · 불꽃 튀는 전기) → 불꽃(불 갈기 · 불 꼬리 · 불 발) ── */
+  /* ── 달리기: 바람 → 번개(이마의 번개 털 무늬 · 볼의 뾰족 털 · 번개 꼬리) → 불꽃(톱니 갈기 · 두 갈래 번개 꼬리 · 꼬리 끝의 불) ── */
   const dash1 = body(
     ['.OBBBSBSBSBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBOOOOOBBO..', '..OBO.....OBO..', '..OBO.....OBO..', '..OO......OO...'],
     { x: 13, y: 4, rows: ['.OO.', 'OBBO', '.OO.'] },
@@ -408,55 +408,36 @@
     for (let k = 0; k < 3; k++) this.rect(a.left - 6 - off, a.neck - 4 + k * 2, 3, 1, 'rgba(255,255,255,0.7)');
   }
   const dashBase = grow(dash1, null, bolt);
-  const DASH_HEAD = ['.OBBBSBSBSBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OOBBBBBBBBBBBOO', '.OBBBBBBBBBBBO.', 'OOBBBBBBBBBBBOO', '..OBBBLLLBBBO..', '..OBBOOOOOBBO..'];
+  // 번개: 이마의 번개 무늬는 털 무늬(L)라 모자가 덮는다. 볼 옆으로 삐친 털, 번개 모양으로 꺾인 꼬리. 효과는 바람 줄 하나뿐
+  // 2026-12-22: 이마 무늬를 mark 로 찍어 모자 위에 떠 보였고, 몸 둘레로 튀는 전기가 옷 위에 찍혀서 걷어 냈다
+  const DASH_HEAD = ['.OBBBBBLLBBBBO.', '.OBBBBLLBBBBBO.', '.OBBBBBLBBBBBO.', '.OBBBBBBBBBBBO.'];
   const dash2 = form(
-    [...DASH_HEAD, '..OBO.....OBO..', '..OO......OO...'],
+    [...DASH_HEAD, 'OOBBBBBBBBBBBOO', '.OBBBBBBBBBBBO.', 'OOBBBBBBBBBBBOO', '..OBBBLLLBBBO..', '..OBBOOOOOBBO..', '..OBO.....OBO..', '..OO......OO...'],
     // 번개 모양으로 꺾인 꼬리
     { x: 13, y: 2, rows: ['....OO', '...OLO', '..OLO.', '.OLOOO', 'OLLLLO', 'OOOLO.', '..OBO.', '.OBO..', 'OBO...', 'OO....'] },
-    {
-      mark: marks(bolt, speedLines, awake(function (g, a, t) {
-        // 이마의 번개 무늬, 몸 둘레로 튀는 전기
-        this.pattern(['.YY', 'YY.', '.YY', 'YY.'], a.hx - 1, a.top, { Y: GOLD });
-        for (let k = 0; k < 4; k++) {
-          const n = Math.floor(t * 9 + k * 2.3);
-          if (n % 3) continue;
-          const x = a.cx + (((n * 7 + k * 11) % 26) - 13), y = a.top - 2 + ((n * 5 + k * 7) % 16);
-          this.pattern(['Y.', '.Y', 'Y.'], x, y, { Y: k % 2 ? '#fff7b0' : GOLD }, false);
-        }
-      })),
-    },
+    { mark: marks(bolt, speedLines) },
   );
+  // 불꽃: 번개 꼬리가 길어져 끝이 두 갈래로 갈라지고, 머리 양옆으로 톱니 같은 갈기(몸 뒤에 털색으로)가 자란다. 가슴의 밝은 털이 넓어지고 다리가 길다.
+  // 효과는 꼬리 끝의 불 하나뿐: 꼬리가 흔들리는 대로 따라간다 (g.tailTip)
+  // 2026-12-22: 전엔 2단계 몸에 불 갈기 · 불 꼬리 · 발끝 불 · 불티를 얹은 모습이었고, 불 꼬리는 제자리에 붙은 그림이라 꼬리와 따로 놀았다
   const FIRE = { R: '#ff5a1f', Y: '#ffc23a', W: '#fff3c4' };
+  const DASH_MANE = ['..OO', '.OLB', 'OLBB', 'OOOB', '.OLB', 'OLBB', 'OOOO'];
   const dash3 = form(
-    [...DASH_HEAD, '..OBO.....OBO..', '..OBO.....OBO..', '..OO......OO...'],
-    { x: 13, y: 9, rows: ['.OO.', 'OLLO', 'OBBO', '.OO.'] },
+    [...DASH_HEAD, '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBLLLLLBBO..', '..OBBOOOOOBBO..', '..OBO.....OBO..', '..OBO.....OBO..', '..OO......OO...'],
+    // 두 갈래 번개 꼬리: 엉덩이에서 옆으로 뻗어 갈기 바깥에서 솟고, 굵게 한 번 꺾여 끝이 갈라진다
+    { x: 13, y: -3, rows: ['........OO.OO', '.......OLOOLO', '......OLLLLO.', '.....OLLLO...', '....OLLOOOOO.', '...OLLLLLLLO.', '...OOOOOLLO..', '......OLLO...', '......OBBO...', '......OBBO...', '.....OBBO....', '.....OBBO....', 'OOOOOBBO.....', 'OBBBBBO......', 'OOOOOO.......'] },
     {
-      sparkle: '#ffe9a8',
-      back: awake(function (g, a, t) {
-        // 머리 둘레로 타오르는 불 갈기
-        const f = Math.floor(t * 9);
-        for (let i = -8; i <= 8; i++) {
-          const h = 2 + ((f + i * 5 + (i * i) % 3) % 4) + (Math.abs(i) < 3 ? 2 : 0);
-          const y0 = a.top + 1 + Math.round(Math.abs(i) * 0.6);
-          for (let j = 0; j < h; j++) this.px(a.hx + i, y0 - j, j > h - 2 ? FIRE.W : j > h - 4 ? FIRE.Y : FIRE.R, false);
-        }
-        for (const d of [-1, 1]) for (let j = 0; j < 7; j++) {
-          const out = 1 + ((f + j * 3) % 3);
-          for (let i = 1; i <= out; i++) this.px((d < 0 ? a.left : a.right) + d * i, a.top + 2 + j, i === out ? FIRE.Y : FIRE.R, false);
-        }
-        // 불꽃 꼬리
-        const T = f % 2 ? ['..R...', '.RYR..', '.RYYR.', 'RYWYR.', 'RYWWYR', '.RYYR.', '..RR..'] : ['...R..', '..RYR.', '.RYYR.', '.RYWYR', 'RYWWYR', '.RYYR.', '..RR..'];
-        this.pattern(T, a.right + 3, a.neck - 6, FIRE, false);
+      back: awake(function (g, a) {
+        const m = { O: g.c.outline, B: g.c.body, L: g.c.light };
+        this.pattern(DASH_MANE, a.left - 3, a.top + 1, m, false);
+        this.pattern(mir(DASH_MANE), a.right, a.top + 1, m, false);
       }),
       mark: marks(bolt, awake(function (g, a, t) {
-        const f = Math.floor(t * 9);
-        this.pattern(['.YY', 'YY.', '.YY', 'YY.'], a.hx - 1, a.top, { Y: FIRE.Y });
-        // 발끝의 불과 날리는 불티
-        for (const x of [a.cx - 6, a.cx + 3]) this.pattern(f % 2 ? ['.R.', 'RYR'] : ['R.R', 'YRY'], x, a.ground - 1, FIRE, false);
-        for (let k = 0; k < 5; k++) {
-          const p = (t * 0.7 + k * 0.21) % 1;
-          this.px(a.cx - 12 + k * 6 + Math.round(Math.sin(t * 2 + k) * 2), a.ground - 2 - p * 26, p > 0.6 ? FIRE.Y : FIRE.R, false);
-        }
+        // 꼬리 끝의 불 (꼬리가 안 보이는 모션에선 없다)
+        const tip = g.tailTip;
+        if (!tip) return;
+        const T = Math.floor(t * 8) % 2 ? ['..R...', '.RYR.R', 'RYWYRY', '.RYYYR'] : ['...R..', 'R.RYR.', 'YRYWYR', 'RYYYR.'];
+        this.pattern(T, tip.x + 7, tip.y - 4, FIRE, false);
       })),
     },
   );
