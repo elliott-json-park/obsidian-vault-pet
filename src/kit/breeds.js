@@ -909,12 +909,13 @@
   const DANGO_SIDE = ['OBSBBBMMMBBBSBO', 'OBBSBBMMMBBSBBO'];
   const DANGO_WAIST = '.OBSBBMMMBBSBO.'; // 가가미모치: 두 켤 사이 살짝 들어간 허리
   const DANGO_FEET = ['.OBBOOBBBOOBBO.', '..OO..OOO..OO..'];
-  const DANGO_E = { eye: { w: 2, h: 2, spread: 3, dy: 0 } };
-  // 발그레한 볼과 흰 턱 (경단 특유의 동그란 얼굴)
+  // 배(M)는 털색과 상관없이 찹쌀떡처럼 하얗다: 털의 배 색은 몸보다 살짝 밝을 뿐이라 초코 털에선 배가 안 보였다
+  const DANGO_E = { eye: { w: 2, h: 2, spread: 3, dy: 0 }, belly: WHITE };
+  // 발그레한 볼과 흰 턱 (경단 특유의 동그란 얼굴). 턱은 배 무늬 한가운데 줄에 겹치므로 배와 같은 흰색
   function dangoFace(g, a) {
     const P = '#f4a2a4';
     for (const x of [a.eyeL - 3, a.eyeR + a.ew + 1]) this.pattern(['PP', 'PP'], x, a.my, { P });
-    this.pattern(['LLL'], a.fx - 1, a.my + 2, { L: g.c.light });
+    this.pattern(['LLL'], a.fx - 1, a.my + 2, { L: WHITE });
   }
   const dango1 = form([...DANGO_HEAD, DANGO_SIDE[0], DANGO_SIDE[1], DANGO_SIDE[0], ...DANGO_FEET], { x: 13, y: 5, rows: ['.OO.', 'OBBO', 'OSSO', 'OBBO', 'OSSO', '.OO.'] }, { ...DANGO_E, mark: dangoFace });
   // 머리 · 어깨에 묻은 찹쌀가루. 숨 쉴 때 살짝 들썩인다
