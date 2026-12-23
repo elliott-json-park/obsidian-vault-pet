@@ -456,8 +456,9 @@
       });
     };
   const starBase = grow(star1, null, marks(dust(4), foreStar)); // foreStar 는 아래 function 선언 (끌어올려진다)
+  // 이마 별은 정수리에서 세 줄만: 다섯 줄이던 때는 눈 줄까지 내려와 눈 안쪽에 붙었고(검정 털의 노란 눈과 한 덩이), 곁눈질하면 눈을 덮었다
   function foreStar(g, a) {
-    this.pattern(['..Y..', '.YYY.', 'YYWYY', '.YYY.', '..Y..'], a.hx - 2, a.top, { Y: GOLD, W: '#ffffff' });
+    this.pattern(['.Y.', 'YWY', '.Y.'], a.hx - 1, a.top, { Y: GOLD, W: '#ffffff' });
   }
   // 소용돌이 꼬리의 별: 첫 칸이 가운데 별빛, 나머지는 팔에 박힌 별가루. 털 무늬라 꼬리 칸 (i, j) 를 따라 흔들린다
   const galaxy = (spots) => function (g, a, t) {
@@ -911,7 +912,7 @@
    * 2026-12-05: 처음엔 삿갓 고양이였다. 삿갓 · 초록 목걸이는 코스튬이 됐다 (kit/accessories-plus.js) */
   const DANGO_HEAD = ['.OBBBSBSBSBBBO.', '.OBBBBBSBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO'];
   const DANGO_SIDE = ['OBSBBBMMMBBBSBO', 'OBBSBBMMMBBSBBO'];
-  const DANGO_WAIST = '.OBSBBMMMBBSBO.'; // 가가미모치: 두 켤 사이 살짝 들어간 허리
+  const DANGO_WAIST = '.OBSBBBBBBBSBO.'; // 가가미모치: 두 켜 사이 살짝 들어간 허리. 흰 배도 여기서 끊겨 떡 두 개로 보인다
   const DANGO_FEET = ['.OBBOOBBBOOBBO.', '..OO..OOO..OO..'];
   // 배(M)는 털색과 상관없이 찹쌀떡처럼 하얗다: 털의 배 색은 몸보다 살짝 밝을 뿐이라 초코 털에선 배가 안 보였다
   const DANGO_E = { eye: { w: 2, h: 2, spread: 3, dy: 0 }, belly: WHITE };
@@ -949,9 +950,10 @@
     this.pattern(['G.g', 'GgG', '.s.'], a.hx - 1, a.top - 3, { G: '#5fae3a', g: '#8dd05a', s: '#8a6a3a' });
   }
   // 가가미모치: 몸이 두 켜로 포개지고(허리가 살짝 들어간다), 꼬리 끝 찹쌀떡도 작은 떡이 큰 떡 위에 올라간 두 켜가 된다 (짧은 꼬리면 작은 떡만).
+  // 흰 배도 가가미모치: 입 밑의 작은 떡(5칸)이 큰 떡(7 → 9칸) 위에 올라앉는다 (2026-12-23: 전엔 턱부터 발까지 곧은 세 칸 줄이었다).
   // 머리 위에 귤잎. 효과는 몸 둘레를 천천히 도는 따뜻한 빛 하나
   const dango3 = form(
-    [...DANGO_HEAD, DANGO_SIDE[0], DANGO_SIDE[1], DANGO_WAIST, DANGO_SIDE[0], DANGO_SIDE[1], ...DANGO_FEET],
+    [...DANGO_HEAD, DANGO_SIDE[0], 'OBBSBMMMMMBSBBO', DANGO_WAIST, 'OBSBMMMMMMMBSBO', 'OBSMMMMMMMMMSBO', ...DANGO_FEET],
     { x: 13, y: 4, rows: ['..OOO..', '.OLLLO.', '.OOOOO.', 'OLLLLLO', 'OLLLLLO', '.OOOOO.', '..OBO..', '..OOO..'] },
     {
       ...DANGO_E,
