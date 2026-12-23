@@ -33,11 +33,11 @@ test('clampLook · clampLooks: 변종을 좁히면 저장된 생김새를 그 �
   assert.strictEqual(C.clampLooks(out), out, '바뀐 게 없으면 같은 상태');
 });
 
-test('breeds: 15 품종, 처음 고양이는 원래 진화 조건 그대로, 품종마다 단계 열쇠가 겹치지 않는다', () => {
+test('breeds: 15 품종, 처음 고양이는 core/growth.js 의 STAGES 와 같은 진화 조건, 품종마다 단계 열쇠가 겹치지 않는다', () => {
   assert.strictEqual(BREEDS.length, 15);
   const cheese = breedOf('cheese');
   assert.deepStrictEqual(cheese.stages.map((s) => s.key), ['cat', 'cat2', 'cat3']);
-  assert.deepStrictEqual(cheese.stages[1].need, { level: 15, links: 10, correct: 20 });
+  assert.deepStrictEqual(cheese.stages.slice(1).map((s) => s.need), growth.STAGES.slice(1).map((s) => s.need));
   const keys = BREEDS.flatMap((b) => b.stages.map((s) => s.key));
   assert.strictEqual(new Set(keys).size, keys.length);
   for (const b of BREEDS) {

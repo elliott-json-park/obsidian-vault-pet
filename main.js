@@ -775,18 +775,19 @@ __defs["core/breeds"] = function (module, exports, require) {
 //  dawns 아침(5~9시)에 쓴 날 · focus 끝낸 집중 세션
 // 고양이마다 따로 센다 (links 만 볼트 전체). 사용자에게 몇 품종인지는 보여 주지 않는다
 // vary (2026-12-05) = 그 품종의 자연 변종: 옷장에서 고를 수 있는 털색 · 귀 (· 꼬리). 첫 것이 기본. 없으면 fur · ears 하나뿐, 꼬리는 둘 다
+// 2026-12-23: 진화 조건을 낮췄다 (두 달 써도 3단계가 하나도 없었다). 레벨 12→10 · 15→12 · 30→25 · 35→30, chars 2단계 ×0.4 · 3단계 ×0.3, 나머지 습관 ×0.5
 // tail: ['long'] (2026-12-19) = 꼬리가 품종의 생김새인 것(물고기 · 잎 · 별 끝 · 깃털 …). 짧은 꼬리(bob)는 꼬리 그림의 끝 두 줄만 남겨서 그 꼬리를 뭉개 버린다
 
 const { TAIL_SHAPES, FURS } = require('./growth');
 
 const BREEDS = [
-  // 처음 고양이. 진화 조건은 Plus 처음 판 그대로
+  // 처음 고양이. 진화 조건은 core/growth.js 의 STAGES 와 같다
   {
     key: 'cheese', rarity: 'start', fur: 'cheese', ears: 'perk',
     stages: [
       { key: 'cat', need: { level: 1 } },
-      { key: 'cat2', need: { level: 15, links: 10, correct: 20 } },
-      { key: 'cat3', need: { level: 35, links: 30, correct: 100 } },
+      { key: 'cat2', need: { level: 12, links: 5, correct: 10 } },
+      { key: 'cat3', need: { level: 30, links: 15, correct: 50 } },
     ],
   },
   // 경단: 동글동글 짧은 다리, 솜뭉치 꼬리. 글을 많이 쓰면 자란다
@@ -795,8 +796,8 @@ const BREEDS = [
     vary: { fur: ['white', 'cream', 'silver'], ears: ['round', 'small'], tail: ['long'] },
     stages: [
       { key: 'puff', need: { level: 1 } },
-      { key: 'puff2', need: { level: 12, chars: 30_000 } },
-      { key: 'puff3', need: { level: 30, chars: 150_000 } },
+      { key: 'puff2', need: { level: 10, chars: 12_000 } },
+      { key: 'puff3', need: { level: 25, chars: 45_000 } },
     ],
   },
   // 책벌레: 둥근 안경 무늬, 접힌 귀. 복습을 맞히면 자란다
@@ -805,8 +806,8 @@ const BREEDS = [
     vary: { fur: ['gray', 'silver', 'blue'], ears: ['fold', 'small'], tail: ['long'] }, // 붓 꼬리는 짧게 못 자른다 (2026-12-22)
     stages: [
       { key: 'scholar', need: { level: 1 } },
-      { key: 'scholar2', need: { level: 12, correct: 30 } },
-      { key: 'scholar3', need: { level: 30, correct: 150 } },
+      { key: 'scholar2', need: { level: 10, correct: 15 } },
+      { key: 'scholar3', need: { level: 25, correct: 75 } },
     ],
   },
   // 거미줄: 등에 실 무늬, 긴 꼬리. 링크를 이으면 자란다
@@ -815,8 +816,8 @@ const BREEDS = [
     vary: { fur: ['black', 'blue', 'gray'], ears: ['pointy', 'lynx'] },
     stages: [
       { key: 'weaver', need: { level: 1 } },
-      { key: 'weaver2', need: { level: 12, links: 15 } },
-      { key: 'weaver3', need: { level: 30, links: 50 } },
+      { key: 'weaver2', need: { level: 10, links: 8 } },
+      { key: 'weaver3', need: { level: 25, links: 25 } },
     ],
   },
   // 올빼미: 큰 눈, 귀 끝 털, 이마 초승달. 밤에 쓰면 자란다
@@ -825,8 +826,8 @@ const BREEDS = [
     vary: { fur: ['choco', 'ginger', 'gray'], ears: ['lynx', 'pointy'] },
     stages: [
       { key: 'owl', need: { level: 1 } },
-      { key: 'owl2', need: { level: 12, nights: 5 } },
-      { key: 'owl3', need: { level: 30, nights: 20 } },
+      { key: 'owl2', need: { level: 10, nights: 3 } },
+      { key: 'owl3', need: { level: 25, nights: 10 } },
     ],
   },
   // 달리기: 긴 다리, 뭉툭한 짧은 꼬리, 번개 줄무늬. 매일 쓰면 자란다
@@ -835,8 +836,8 @@ const BREEDS = [
     vary: { fur: ['ginger', 'cheese', 'socks'], ears: ['outtilt', 'perk'], tail: ['long'] }, // 번개 꼬리는 짧게 못 자른다 (2026-12-22)
     stages: [
       { key: 'dash', need: { level: 1 } },
-      { key: 'dash2', need: { level: 12, days: 7 } },
-      { key: 'dash3', need: { level: 30, days: 30 } },
+      { key: 'dash2', need: { level: 10, days: 4 } },
+      { key: 'dash3', need: { level: 25, days: 15 } },
     ],
   },
   // 별밤 (귀함): 몸에 별가루, 반짝이는 꼬리 끝. 쓰고 맞히면 자란다.
@@ -846,8 +847,8 @@ const BREEDS = [
     vary: { fur: ['black', 'lilac', 'galaxy'], ears: ['small', 'round'], tail: ['long'] },
     stages: [
       { key: 'star', need: { level: 1 } },
-      { key: 'star2', need: { level: 15, chars: 50_000, correct: 50 } },
-      { key: 'star3', need: { level: 35, chars: 200_000, correct: 200 } },
+      { key: 'star2', need: { level: 12, chars: 20_000, correct: 25 } },
+      { key: 'star3', need: { level: 30, chars: 60_000, correct: 100 } },
     ],
   },
   // 두 꼬리 (귀함): 꼬리가 둘, 여우 귀, 도깨비불. 링크와 밤
@@ -856,8 +857,8 @@ const BREEDS = [
     vary: { fur: ['calico', 'ginger', 'white'], ears: ['fox', 'pointy'], tail: ['long'] },
     stages: [
       { key: 'twin', need: { level: 1 } },
-      { key: 'twin2', need: { level: 15, links: 20, nights: 10 } },
-      { key: 'twin3', need: { level: 35, links: 60, nights: 30 } },
+      { key: 'twin2', need: { level: 12, links: 10, nights: 5 } },
+      { key: 'twin3', need: { level: 30, links: 30, nights: 15 } },
     ],
   },
   // ── 2026-11 새 품종 넷. meet = 이 조건으로 생긴 만남 표일 때 더 잘 나온다 (core/collection.js pickBreed) ──
@@ -867,8 +868,8 @@ const BREEDS = [
     vary: { fur: ['mint', 'cream', 'white'], ears: ['round', 'small'], tail: ['long'] },
     stages: [
       { key: 'sprout', need: { level: 1 } },
-      { key: 'sprout2', need: { level: 12, days: 10 } },
-      { key: 'sprout3', need: { level: 30, days: 40 } },
+      { key: 'sprout2', need: { level: 10, days: 5 } },
+      { key: 'sprout3', need: { level: 25, days: 20 } },
     ],
   },
   // 물방울: 이마 물방울, 물고기 꼬리. 긴 글을 많이 쓰면 자란다
@@ -877,8 +878,8 @@ const BREEDS = [
     vary: { fur: ['silver', 'blue', 'white'], ears: ['small', 'round'], tail: ['long'] },
     stages: [
       { key: 'tide', need: { level: 1 } },
-      { key: 'tide2', need: { level: 12, chars: 40_000 } },
-      { key: 'tide3', need: { level: 30, chars: 180_000 } },
+      { key: 'tide2', need: { level: 10, chars: 16_000 } },
+      { key: 'tide3', need: { level: 25, chars: 54_000 } },
     ],
   },
   // 톱니: 안테나와 볼트. 링크를 정리하고 복습을 맞히면 자란다
@@ -887,8 +888,8 @@ const BREEDS = [
     vary: { fur: ['cream', 'silver', 'gray'], ears: ['tnr', 'darktip'], tail: ['long'] },
     stages: [
       { key: 'gear', need: { level: 1 } },
-      { key: 'gear2', need: { level: 12, links: 12, correct: 25 } },
-      { key: 'gear3', need: { level: 30, links: 40, correct: 120 } },
+      { key: 'gear2', need: { level: 10, links: 6, correct: 13 } },
+      { key: 'gear3', need: { level: 25, links: 20, correct: 60 } },
     ],
   },
   // 아기용 (귀함): 작은 뿔, 화살촉 꼬리. 오래 꾸준히 많이 써야 자란다
@@ -897,8 +898,8 @@ const BREEDS = [
     vary: { fur: ['lilac', 'blue', 'peach'], ears: ['intilt', 'pointy'], tail: ['long'] },
     stages: [
       { key: 'dragon', need: { level: 1 } },
-      { key: 'dragon2', need: { level: 15, chars: 60_000, days: 14 } },
-      { key: 'dragon3', need: { level: 35, chars: 250_000, days: 45 } },
+      { key: 'dragon2', need: { level: 12, chars: 24_000, days: 7 } },
+      { key: 'dragon3', need: { level: 30, chars: 75_000, days: 23 } },
     ],
   },
   // ── 2026-11-25 둘 더 ──
@@ -908,8 +909,8 @@ const BREEDS = [
     vary: { fur: ['peach', 'cheese', 'cream'], ears: ['whitetip', 'perk'], tail: ['long'] },
     stages: [
       { key: 'lark', need: { level: 1 } },
-      { key: 'lark2', need: { level: 12, dawns: 5 } },
-      { key: 'lark3', need: { level: 30, dawns: 20 } },
+      { key: 'lark2', need: { level: 10, dawns: 3 } },
+      { key: 'lark3', need: { level: 25, dawns: 10 } },
     ],
   },
   // 모래시계 (귀함): 이마의 모래시계, 잘록한 허리, 추 꼬리. 집중 세션을 끝내고 글을 쓰면 자란다
@@ -918,8 +919,8 @@ const BREEDS = [
     vary: { fur: ['gold', 'ginger', 'cheese'], ears: ['small', 'fold'], tail: ['long'] },
     stages: [
       { key: 'hourglass', need: { level: 1 } },
-      { key: 'hourglass2', need: { level: 15, focus: 8, chars: 40_000 } },
-      { key: 'hourglass3', need: { level: 35, focus: 30, chars: 160_000 } },
+      { key: 'hourglass2', need: { level: 12, focus: 4, chars: 16_000 } },
+      { key: 'hourglass3', need: { level: 30, focus: 15, chars: 48_000 } },
     ],
   },
   // ── 2026-12-05 하나 더 ──
@@ -929,8 +930,8 @@ const BREEDS = [
     vary: { fur: ['choco', 'gray', 'cream'], ears: ['fold', 'mismatch'] },
     stages: [
       { key: 'dango', need: { level: 1 } },
-      { key: 'dango2', need: { level: 12, focus: 5 } },
-      { key: 'dango3', need: { level: 30, focus: 20 } },
+      { key: 'dango2', need: { level: 10, focus: 3 } },
+      { key: 'dango3', need: { level: 25, focus: 10 } },
     ],
   },
 ];
@@ -2579,8 +2580,8 @@ __defs["core/growth"] = function (module, exports, require) {
 // [Plus] 진화 단계를 다시 늘렸다. 경험치만이 아니라 링크 수 · 복습에서 맞힌 수까지 채워야 다음 단계 (core/review.js)
 const STAGES = [
   { key: 'cat', name: '고양이', need: { level: 1, links: 0, correct: 0 } },
-  { key: 'cat2', name: '공부 고양이', need: { level: 15, links: 10, correct: 20 } },
-  { key: 'cat3', name: '현자 고양이', need: { level: 35, links: 30, correct: 100 } },
+  { key: 'cat2', name: '공부 고양이', need: { level: 12, links: 5, correct: 10 } },
+  { key: 'cat3', name: '현자 고양이', need: { level: 30, links: 15, correct: 50 } },
 ];
 
 // 옛 인덱스(알0 아기1 어린이2 청소년3 어른4 / 아기0 청소년1 어른2) → 전부 0

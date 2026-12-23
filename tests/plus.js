@@ -400,17 +400,17 @@ test('growth: 진화는 레벨 · 링크 · 맞힌 문제를 다 채워야 한�
   const usage = { totals: () => ({ c: 0, l: 0, n: 0, s: 0 }) };
   const xpLv = (lv) => 25 * (lv - 1) ** 2;
   const g = (lv, links, correct) => growth.computeGrowth(0, usage, () => xpLv(lv), { links, correct });
-  assert.strictEqual(g(14, 99, 99).stageIndex, 0, '레벨이 모자라다');
-  assert.strictEqual(g(15, 9, 20).stageIndex, 0, '링크가 모자라다');
-  assert.strictEqual(g(15, 10, 19).stageIndex, 0, '맞힌 문제가 모자라다');
-  assert.strictEqual(g(15, 10, 20).stageIndex, 1);
-  assert.strictEqual(g(35, 30, 100).stageIndex, 2);
-  assert.strictEqual(g(80, 29, 999).stageIndex, 1);
-  const n = g(15, 10, 20).nextNeed;
-  assert.deepStrictEqual(n, { level: 35, links: 30, correct: 100 });
-  assert.strictEqual(g(35, 30, 100).nextNeed, null);
+  assert.strictEqual(g(11, 99, 99).stageIndex, 0, '레벨이 모자라다');
+  assert.strictEqual(g(12, 4, 10).stageIndex, 0, '링크가 모자라다');
+  assert.strictEqual(g(12, 5, 9).stageIndex, 0, '맞힌 문제가 모자라다');
+  assert.strictEqual(g(12, 5, 10).stageIndex, 1);
+  assert.strictEqual(g(30, 15, 50).stageIndex, 2);
+  assert.strictEqual(g(80, 14, 999).stageIndex, 1);
+  const n = g(12, 5, 10).nextNeed;
+  assert.deepStrictEqual(n, { level: 30, links: 15, correct: 50 });
+  assert.strictEqual(g(30, 15, 50).nextNeed, null);
   assert.strictEqual(growth.computeGrowth(0, usage, () => 0).stageIndex, 0, '습관 자료가 없으면 첫 단계');
-  assert.strictEqual(growth.computeGrowth(0, usage, () => xpLv(15), { links: 0, correct: 0, floor: 1 }).stageIndex, 1, '링크를 지워도 퇴화하지 않는다');
+  assert.strictEqual(growth.computeGrowth(0, usage, () => xpLv(12), { links: 0, correct: 0, floor: 1 }).stageIndex, 1, '링크를 지워도 퇴화하지 않는다');
 });
 
 /* ── 실행 ── */
