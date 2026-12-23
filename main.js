@@ -1,5 +1,5 @@
 /*
- * Vault Pet 2.12.0-plus.9 — Obsidian plugin (built 2026-12-22)
+ * Vault Pet 2.12.0-plus.9 — Obsidian plugin (built 2026-12-23)
  * 옵시디언에 글을 쓸수록 자라는 도트 고양이. 소스: src/ (node scripts/build.js 로 이 파일을 만든다)
  * 비공식 팬메이드. Anthropic 과 관련이 없습니다.
  */
@@ -50565,7 +50565,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
    * 2026-12-05: 처음엔 삿갓 고양이였다. 삿갓 · 초록 목걸이는 코스튬이 됐다 (kit/accessories-plus.js) */
   const DANGO_HEAD = ['.OBBBSBSBSBBBO.', '.OBBBBBSBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO'];
   const DANGO_SIDE = ['OBSBBBMMMBBBSBO', 'OBBSBBMMMBBSBBO'];
-  const DANGO_WAIST = '.OBSBBMMMBBSBO.'; // 가가미모치: 두 켤 사이 살짝 들어간 허리
+  const DANGO_WAIST = '.OBSBBBBBBBSBO.'; // 가가미모치: 두 켜 사이 살짝 들어간 허리. 흰 배도 여기서 끊겨 떡 두 개로 보인다
   const DANGO_FEET = ['.OBBOOBBBOOBBO.', '..OO..OOO..OO..'];
   // 배(M)는 털색과 상관없이 찹쌀떡처럼 하얗다: 털의 배 색은 몸보다 살짝 밝을 뿐이라 초코 털에선 배가 안 보였다
   const DANGO_E = { eye: { w: 2, h: 2, spread: 3, dy: 0 }, belly: WHITE };
@@ -50603,9 +50603,10 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     this.pattern(['G.g', 'GgG', '.s.'], a.hx - 1, a.top - 3, { G: '#5fae3a', g: '#8dd05a', s: '#8a6a3a' });
   }
   // 가가미모치: 몸이 두 켜로 포개지고(허리가 살짝 들어간다), 꼬리 끝 찹쌀떡도 작은 떡이 큰 떡 위에 올라간 두 켜가 된다 (짧은 꼬리면 작은 떡만).
+  // 흰 배도 가가미모치: 입 밑의 작은 떡(5칸)이 큰 떡(7 → 9칸) 위에 올라앉는다 (2026-12-23: 전엔 턱부터 발까지 곧은 세 칸 줄이었다).
   // 머리 위에 귤잎. 효과는 몸 둘레를 천천히 도는 따뜻한 빛 하나
   const dango3 = form(
-    [...DANGO_HEAD, DANGO_SIDE[0], DANGO_SIDE[1], DANGO_WAIST, DANGO_SIDE[0], DANGO_SIDE[1], ...DANGO_FEET],
+    [...DANGO_HEAD, DANGO_SIDE[0], 'OBBSBMMMMMBSBBO', DANGO_WAIST, 'OBSBMMMMMMMBSBO', 'OBSMMMMMMMMMSBO', ...DANGO_FEET],
     { x: 13, y: 4, rows: ['..OOO..', '.OLLLO.', '.OOOOO.', 'OLLLLLO', 'OLLLLLO', '.OOOOO.', '..OBO..', '..OOO..'] },
     {
       ...DANGO_E,
