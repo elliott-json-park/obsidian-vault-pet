@@ -1358,7 +1358,9 @@
       const er = m.earRows || 0;
       metaOf(m).ears.forEach((run, side) => {
         const dy = (p.earDy && p.earDy[side]) || 0;
-        this.drawMap(g, m.rows, 0, dy, true, [0, er], run);
+        // [Plus] 눕힌 귀(dy > 0)는 한 칸 내려앉는 대신 맨 윗줄만 접는다 (한 줄짜리 귀는 그대로). 내려앉히면 한 줄짜리 귀(둥근 · 작은 · 접힌 귀,
+        // 잘 때의 귀)는 머리 테두리에 묻혀 통째로 사라졌고(졸릴 때 · 배고플 때 · 잘 때), 뾰족한 귀는 끝 한 칸만 남았다
+        this.drawMap(g, m.rows, 0, Math.min(dy, 0), true, [dy > 0 && er > 1 ? 1 : 0, er], run);
         // 쫑긋 세우면 귀뿌리가 한 칸 뜨니까 밑줄을 제자리에 한 번 더 채운다
         if (dy < 0) this.drawMap(g, m.rows, 0, 0, true, [er - 1, er], run);
       });
