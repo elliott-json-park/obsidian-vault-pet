@@ -456,8 +456,9 @@
       });
     };
   const starBase = grow(star1, null, marks(dust(4), foreStar)); // foreStar 는 아래 function 선언 (끌어올려진다)
+  // 이마 별은 정수리에서 세 줄만: 다섯 줄이던 때는 눈 줄까지 내려와 눈 안쪽에 붙었고(검정 털의 노란 눈과 한 덩이), 곁눈질하면 눈을 덮었다
   function foreStar(g, a) {
-    this.pattern(['..Y..', '.YYY.', 'YYWYY', '.YYY.', '..Y..'], a.hx - 2, a.top, { Y: GOLD, W: '#ffffff' });
+    this.pattern(['.Y.', 'YWY', '.Y.'], a.hx - 1, a.top, { Y: GOLD, W: '#ffffff' });
   }
   // 소용돌이 꼬리의 별: 첫 칸이 가운데 별빛, 나머지는 팔에 박힌 별가루. 털 무늬라 꼬리 칸 (i, j) 를 따라 흔들린다
   const galaxy = (spots) => function (g, a, t) {
