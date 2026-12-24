@@ -1,5 +1,5 @@
 /*
- * Vault Pet 2.12.0-plus.11 — Obsidian plugin (built 2026-12-23)
+ * Vault Pet 2.12.0-plus.11 — Obsidian plugin (built 2026-12-24)
  * 옵시디언에 글을 쓸수록 자라는 도트 고양이. 소스: src/ (node scripts/build.js 로 이 파일을 만든다)
  * 비공식 팬메이드. Anthropic 과 관련이 없습니다.
  */
@@ -26077,9 +26077,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.evolveneed1223.t': '진화 조건이 쉬워졌어요', 'wn.evolveneed1223.d': '모든 품종이 더 낮은 레벨에서 진화해요 (2단계 Lv.10~12, 3단계 Lv.25~30). 글자는 2단계에 전의 40%, 3단계에 30%만 있으면 되고, 링크 · 이은 카드 · 쓴 날 · 밤에 쓴 날 · 아침에 쓴 날 · 집중 세션은 절반이면 돼요. 이미 새 조건을 채운 고양이는 바로 진화해요',
       'wn.ears1223.t': '졸거나 배고플 때도 귀가 보여요', 'wn.ears1223.d': '꾸벅꾸벅 졸 때 · 배고플 때 · 잘 때 귀를 통째로 한 칸 내리던 탓에, 둥근 귀 · 작은 세모 귀 · 접힌 귀는 머리에 묻혀 사라지고 뾰족 귀는 점 하나만 남았어요. 이제는 높은 귀만 끝을 접고 낮은 귀는 그대로라서, 몸을 말고 잘 때도 귀가 보여요',
       'wn.zoomies1222.t': '우다다 할 때 꼬리가 잘리지 않아요', 'wn.zoomies1222.d': '우다다 할 때 고양이가 화면 끝에 닿을 때까지만 달려서, 불꽃 바람의 갈라진 꼬리 · 날개 · 나비 · 옷이 더는 잘리지 않아요. 몸이 넓은 고양이는 조금 덜 달려요',
-      'wn.evolve1222.t': '여덟 품종의 진화 모습을 다시 그렸고, 무늬는 옷 밑으로 갔어요', 'wn.evolve1222.d': '바람 · 별가루 · 새싹 · 모래시계 · 톱니 · 모찌 · 종달새 · 경단 고양이의 2 · 3단계는 이제 소품을 더하지 않고 꼬리 · 털 · 몸매가 바뀌어요. 바람 고양이는 들쭉날쭉한 갈기와 갈라진 번개 꼬리가 자라고, 별가루 고양이는 꼬리가 은하처럼 말리고 3단계에 하얀 깃털 날개가 돋아요. 새싹 고양이는 꼬리에 꽃봉오리가 맺혔다가 피고, 모래시계 고양이는 몸속에 모래가 떨어지고 꼬리가 시계가 돼요. 톱니 고양이는 태엽 꼬리에서 플러그 꼬리와 고글로, 모찌 고양이는 3단계에 구름 같은 털 뭉치가 되고, 종달새 고양이는 부채 꼬리와 금빛 가슴털, 경단 고양이는 경단 꼬리가 생겨요. 무늬 · 뿔 · 새싹은 옷과 모자 밑에 그려지고 떠다니는 효과만 그 위에 그려져요. 두꼬리 · 물방울 · 올빼미 · 아기용 고양이는 밧줄 · 방울 · 물결 · 도는 빛을 덜었고, 여우불은 꼬리를 따라 움직여요',
+      'wn.evolve1222.t': '여덟 품종의 진화 모습을 다시 그렸고, 무늬는 옷 밑으로 갔어요', 'wn.evolve1222.d': '바람 · 별가루 · 새싹 · 모래시계 · 톱니 · 모찌 · 종달새 · 경단 고양이의 2 · 3단계는 이제 소품을 더하지 않고 꼬리 · 털 · 몸매가 바뀌어요. 바람 고양이는 들쭉날쭉한 갈기와 갈라진 번개 꼬리가 자라고, 별가루 고양이는 꼬리가 은하처럼 말리고 3단계에 하얀 깃털 날개가 돋아요. 새싹 고양이는 머리 위에 꽃봉오리가 맺혔다가 피고, 모래시계 고양이는 몸속에 모래가 떨어지고 꼬리가 시계가 돼요. 톱니 고양이는 태엽 꼬리에서 플러그 꼬리와 고글로, 모찌 고양이는 3단계에 구름 같은 털 뭉치가 되고, 종달새 고양이는 부채 꼬리와 금빛 가슴털, 경단 고양이는 경단 꼬리가 생겨요. 무늬 · 뿔 · 새싹은 옷과 모자 밑에 그려지고 떠다니는 효과만 그 위에 그려져요. 두꼬리 · 물방울 · 올빼미 · 아기용 고양이는 밧줄 · 방울 · 물결 · 도는 빛을 덜었고, 여우불은 꼬리를 따라 움직여요',
       'wn.fur1222.t': '책벌레와 치즈 고양이는 진화하면 털이 달라져요', 'wn.fur1222.d': '2단계가 이제 1단계에 애니메이션만 얹은 모습이 아니에요. 책벌레는 볼에 책장 같은 갈기, 가슴에 글줄 무늬, 두루마리 꼬리가 생기고, 치즈 고양이는 머리가 넓어지고 줄무늬와 굵은 고리 꼬리가 생겨요. 3단계는 그대로 이어져요: 갈기가 어깨까지 내려오고 두루마리가 풀리며, 볼과 가슴 털이 하얗게 세고 고리 꼬리가 머리 위로 솟아요',
-      'wn.forms1222.t': '진화 모습 아홉 가지를 다시 그렸어요', 'wn.forms1222.d': '책벌레 2 · 3단계, 치즈 2 · 3단계, 경단 · 모래시계 · 새싹 · 종달새 2단계. 몸은 그 품종의 1단계 그대로라 코스튬이 꼭 맞고, 바뀌는 건 꼬리 · 등 뒤 · 발치예요: 붓 꼬리와 먹 획, 도는 글자, 물음표 꼬리와 노트 그래프, 땅까지 늘어진 수염, 찹쌀떡 꼬리, 쌓이는 모래, 덩굴과 봉오리, 부채 꼬리와 햇살',
+      'wn.forms1222.t': '진화 모습 아홉 가지를 다시 그렸어요', 'wn.forms1222.d': '책벌레 2 · 3단계, 치즈 2 · 3단계, 경단 · 모래시계 · 새싹 · 종달새 2단계. 몸은 그 품종의 1단계 그대로라 코스튬이 꼭 맞고, 바뀌는 건 꼬리 · 등 뒤 · 발치예요: 붓 꼬리와 먹 획, 도는 글자, 물음표 꼬리와 노트 그래프, 땅까지 늘어진 수염, 찹쌀떡 꼬리, 쌓이는 모래, 머리 위 봉오리와 양옆의 큰 잎, 부채 꼬리와 햇살',
       'wn.mochi1222.t': '모찌 고양이로 이름이 바뀌었어요', 'wn.mochi1222.d': '눈뭉치 · 구름으로 자라는 품종은 경단 고양이와 이름이 같았어요. 이제 모찌 고양이예요. 모은 고양이는 그대로예요',
       'tame.ask': '이 카드와 이어진 카드는?',
       'tame.askReason': '내가 이 이유로 이은 카드는?',
@@ -26216,9 +26216,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.evolveneed1223.t': 'Evolving takes less', 'wn.evolveneed1223.d': 'Every breed evolves at a lower level (Lv.10–12 for stage 2, Lv.25–30 for stage 3). Stage 2 needs 40% of the chars it used to and stage 3 needs 30%; links, connections, writing days, late nights, early mornings and focus sessions are halved. A cat that already meets the new conditions evolves right away',
       'wn.ears1223.t': 'Ears stay visible when a cat is sleepy or hungry', 'wn.ears1223.d': 'A sleepy, hungry or sleeping cat used to lower its ears by a whole row, so round, small and folded ears sank into the head and pointy ears shrank to a dot. Now tall ears only fold their tips and short ears stay put, so cats curled up asleep show their ears too',
       'wn.zoomies1222.t': 'Zoomies stay on screen', 'wn.zoomies1222.d': 'During zoomies the cat only runs until it touches the edge, so the Blaze gale\'s forked tail, wings, the butterfly and clothes are no longer cut off. Wide cats run a little less far',
-      'wn.evolve1222.t': 'Eight breeds redrawn, and markings sit under clothes', 'wn.evolve1222.d': 'Stages 2 and 3 of the Gale, Stardust, Sprout, Hourglass, Gear, Mochi, Lark and Dango cats no longer add props; the tail, fur and shape change instead. The Gale cat grows a jagged mane and a forked bolt tail, the Stardust cat\'s tail curls into a galaxy and stage 3 grows white feathered wings, the Sprout cat\'s tail buds and then blooms, sand falls inside the Hourglass cat and its tail becomes a clock, the Gear cat goes from a spring tail to a plug tail and a visor, the Mochi cat turns into a cloud of fur at stage 3, the Lark cat grows a fan tail and a gold breast, and the Dango cat grows a dango tail. Markings, horns and sprouts sit under clothes and hats; only floating effects draw on top. The Twin-tail, Droplet, Owl and Dragonling cats lose their rope, bell, waves and orbiting lights, and the foxfire follows the tails',
+      'wn.evolve1222.t': 'Eight breeds redrawn, and markings sit under clothes', 'wn.evolve1222.d': 'Stages 2 and 3 of the Gale, Stardust, Sprout, Hourglass, Gear, Mochi, Lark and Dango cats no longer add props; the tail, fur and shape change instead. The Gale cat grows a jagged mane and a forked bolt tail, the Stardust cat\'s tail curls into a galaxy and stage 3 grows white feathered wings, a bud grows on the Sprout cat\'s head and then blooms, sand falls inside the Hourglass cat and its tail becomes a clock, the Gear cat goes from a spring tail to a plug tail and a visor, the Mochi cat turns into a cloud of fur at stage 3, the Lark cat grows a fan tail and a gold breast, and the Dango cat grows a dango tail. Markings, horns and sprouts sit under clothes and hats; only floating effects draw on top. The Twin-tail, Droplet, Owl and Dragonling cats lose their rope, bell, waves and orbiting lights, and the foxfire follows the tails',
       'wn.fur1222.t': 'Bookworm and Cheese cats grow new fur as they evolve', 'wn.fur1222.d': 'Stage 2 is no longer stage 1 plus an animation. The Bookworm grows a ruff of pages on its cheeks, lines of text on its chest and a scroll for a tail; the Cheese cat gets a wider head, tabby stripes and a thick ringed tail. Stage 3 carries on: the ruff reaches the shoulders and the scroll unrolls; the cheek and chest fur turn white and the ringed tail rises above the head',
-      'wn.forms1222.t': 'Nine evolution looks redrawn', 'wn.forms1222.d': 'Bookworm 2 and 3, Cheese 2 and 3, and stage 2 of the Dango, Hourglass, Sprout and Lark cats. The body stays the breed\'s stage-1 cat so costumes fit; what changes is the tail, what\'s behind the cat and the ground: a brush tail and ink swash, orbiting letters, a question-mark tail and a note graph, a beard down to the ground, a mochi tail, piling sand, vines and a bud, a fan tail and sun rays',
+      'wn.forms1222.t': 'Nine evolution looks redrawn', 'wn.forms1222.d': 'Bookworm 2 and 3, Cheese 2 and 3, and stage 2 of the Dango, Hourglass, Sprout and Lark cats. The body stays the breed\'s stage-1 cat so costumes fit; what changes is the tail, what\'s behind the cat and the ground: a brush tail and ink swash, orbiting letters, a question-mark tail and a note graph, a beard down to the ground, a mochi tail, piling sand, a bud on the head with big leaves beside it, a fan tail and sun rays',
       'wn.mochi1222.t': 'The Mochi cat has its own name', 'wn.mochi1222.d': 'In Chinese and Korean the breed that grows into Snowball and Cloud shared its name with the Dango cat. It is the Mochi cat there too now. Your cats are unchanged',
       'tame.ask': 'Which card is linked to this one?',
       'tame.askReason': 'Which card did you link for this reason?',
@@ -26355,9 +26355,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.evolveneed1223.t': '進化條件放寬了', 'wn.evolveneed1223.d': '所有品種進化需要的等級都降低了（二階 Lv.10–12，三階 Lv.25–30）。字數二階只要原本的 40%、三階只要 30%，連結、串連、寫作天數、深夜寫作天數、早晨寫作天數和專注時段都減半。已經達到新條件的貓會馬上進化',
       'wn.ears1223.t': '打盹和肚子餓時耳朵不會再不見', 'wn.ears1223.d': '貓打盹、肚子餓和睡著時，原本會把整個耳朵往下壓一格，圓耳、小三角耳和折耳就陷進頭裡不見，尖耳也只剩一個點。現在高的耳朵只折下耳尖，矮的耳朵維持原樣，捲成一團睡覺的貓也看得到耳朵',
       'wn.zoomies1222.t': '跑酷暴走不會再切到尾巴', 'wn.zoomies1222.d': '跑酷暴走時，貓只跑到碰到畫面邊緣為止，烈焰疾風貓的分岔尾、翅膀、蝴蝶背飾和衣服都不會再被切掉。身形寬的貓跑的距離會短一點',
-      'wn.evolve1222.t': '八個品種的進化重畫，花紋改在衣服底下', 'wn.evolve1222.d': '疾風貓、星塵貓、芽芽貓、沙漏貓、齒輪貓、麻糬貓、雲雀貓、糰子貓的二、三階不再加道具，改成尾巴、毛色和身形在變：疾風貓長出鋸齒鬃毛和分岔閃電尾，星塵貓的尾巴捲成星雲、三階長出白色羽翼，芽芽貓的尾巴結出花苞再開花，沙漏貓身體裡落沙、尾巴變成時鐘，齒輪貓從發條尾長成插頭尾和護目鏡，麻糬貓三階變成一團雲朵毛，雲雀貓長出扇尾和金色胸毛，糰子貓長出糰子尾巴。花紋、角和新芽畫在衣服和帽子底下，只有飄著的效果在上面。雙尾貓、水滴貓、夜梟貓、幼龍貓拿掉了繩子、鈴鐺、浪花和繞圈的光點，雙尾貓的狐火跟著尾巴擺',
+      'wn.evolve1222.t': '八個品種的進化重畫，花紋改在衣服底下', 'wn.evolve1222.d': '疾風貓、星塵貓、芽芽貓、沙漏貓、齒輪貓、麻糬貓、雲雀貓、糰子貓的二、三階不再加道具，改成尾巴、毛色和身形在變：疾風貓長出鋸齒鬃毛和分岔閃電尾，星塵貓的尾巴捲成星雲、三階長出白色羽翼，芽芽貓的頭頂結出花苞再開花，沙漏貓身體裡落沙、尾巴變成時鐘，齒輪貓從發條尾長成插頭尾和護目鏡，麻糬貓三階變成一團雲朵毛，雲雀貓長出扇尾和金色胸毛，糰子貓長出糰子尾巴。花紋、角和新芽畫在衣服和帽子底下，只有飄著的效果在上面。雙尾貓、水滴貓、夜梟貓、幼龍貓拿掉了繩子、鈴鐺、浪花和繞圈的光點，雙尾貓的狐火跟著尾巴擺',
       'wn.fur1222.t': '書卷貓和起司貓進化會長出新毛', 'wn.fur1222.d': '二階不再只是一階加上動畫。書卷貓臉頰長出書頁般的鬃毛、胸口有字行花紋、尾巴變成卷軸；起司貓頭變寬，長出虎斑條紋和粗環尾。三階接著長：鬃毛到肩、卷軸攤開；頰毛和胸毛變白、環尾高過頭頂',
-      'wn.forms1222.t': '九個進化外型重畫', 'wn.forms1222.d': '書卷貓二、三階，起司貓二、三階，糰子貓、沙漏貓、芽芽貓、雲雀貓二階。身體維持該品種一階的貓形，衣服合身；改變的是尾巴、背後和腳邊：毛筆尾和墨筆觸、環繞的字母、問號尾和筆記圖、垂到地面的鬍子、麻糬尾、堆高的沙、藤蔓與花苞、扇尾與光芒',
+      'wn.forms1222.t': '九個進化外型重畫', 'wn.forms1222.d': '書卷貓二、三階，起司貓二、三階，糰子貓、沙漏貓、芽芽貓、雲雀貓二階。身體維持該品種一階的貓形，衣服合身；改變的是尾巴、背後和腳邊：毛筆尾和墨筆觸、環繞的字母、問號尾和筆記圖、垂到地面的鬍子、麻糬尾、堆高的沙、頭頂的花苞和兩側的大葉、扇尾與光芒',
       'wn.mochi1222.t': '麻糬貓有自己的名字了', 'wn.mochi1222.d': '長成雪球、雲朵的那個品種原本和糰子貓同名，現在叫麻糬貓。已收服的貓不受影響',
       'tame.ask': '哪一張卡跟它連在一起？',
       'tame.askReason': '你用這個理由連到了哪一張卡？',
@@ -26494,9 +26494,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.evolveneed1223.t': 'Эволюция стала проще', 'wn.evolveneed1223.d': 'Все породы эволюционируют на более низком уровне (2-я стадия — ур. 10–12, 3-я — ур. 25–30). Для 2-й стадии нужно 40% прежних символов, для 3-й — 30%; ссылок, связей, дней письма, поздних вечеров, ранних утр и сеансов концентрации нужно вдвое меньше. Кот, который уже выполнил новые условия, эволюционирует сразу',
       'wn.ears1223.t': 'Уши не пропадают, когда кот сонный или голодный', 'wn.ears1223.d': 'Сонный, голодный или спящий кот раньше опускал уши на целый ряд, и круглые, маленькие и сложенные уши тонули в голове, а остренькие превращались в точку. Теперь высокие уши только загибают кончики, низкие остаются на месте, и у котов, спящих клубочком, уши тоже видны',
       'wn.zoomies1222.t': 'Беготня больше не обрезает хвост', 'wn.zoomies1222.d': 'Когда кошка носится как угорелая, она бежит только до края окна, поэтому раздвоенный хвост огненного вихря, крылья, бабочка и одежда больше не обрезаются. Широкие кошки пробегают чуть меньше',
-      'wn.evolve1222.t': 'Восемь пород перерисованы, а узоры теперь под одеждой', 'wn.evolve1222.d': 'Вторая и третья стадии кошки-вихря, звёздной кошки, ростка, песочной кошки, шестерёнки, моти, жаворонка и кота-данго больше не добавляют предметы: меняются хвост, мех и фигура. У кошки-вихря вырастают зубчатая грива и раздвоенный хвост-молния, хвост звёздной кошки закручивается в галактику, а на третьей стадии вырастают белые перистые крылья, на хвосте ростка завязывается бутон и потом раскрывается, внутри песочной кошки сыплется песок, а хвост становится часами, у шестерёнки хвост-пружина сменяется хвостом-вилкой и визором, кошка-моти на третьей стадии становится облаком меха, у жаворонка появляются хвост-веер и золотая грудка, а у кота-данго хвост-данго. Узоры, рога и ростки рисуются под одеждой и шапками, сверху только парящие эффекты. Двухвостая кошка, капелька, сова и дракончик лишились верёвки, колокольчика, волн и кружащих огоньков, а лисьи огоньки двигаются вместе с хвостами',
+      'wn.evolve1222.t': 'Восемь пород перерисованы, а узоры теперь под одеждой', 'wn.evolve1222.d': 'Вторая и третья стадии кошки-вихря, звёздной кошки, ростка, песочной кошки, шестерёнки, моти, жаворонка и кота-данго больше не добавляют предметы: меняются хвост, мех и фигура. У кошки-вихря вырастают зубчатая грива и раздвоенный хвост-молния, хвост звёздной кошки закручивается в галактику, а на третьей стадии вырастают белые перистые крылья, на голове ростка завязывается бутон и потом раскрывается, внутри песочной кошки сыплется песок, а хвост становится часами, у шестерёнки хвост-пружина сменяется хвостом-вилкой и визором, кошка-моти на третьей стадии становится облаком меха, у жаворонка появляются хвост-веер и золотая грудка, а у кота-данго хвост-данго. Узоры, рога и ростки рисуются под одеждой и шапками, сверху только парящие эффекты. Двухвостая кошка, капелька, сова и дракончик лишились верёвки, колокольчика, волн и кружащих огоньков, а лисьи огоньки двигаются вместе с хвостами',
       'wn.fur1222.t': 'Книжница и сырная кошка отращивают новый мех', 'wn.fur1222.d': 'Вторая стадия больше не выглядит как первая с анимацией. У книжницы на щеках вырастает грива из страниц, на груди появляются строчки, а хвост становится свитком; у сырной кошки шире голова, появляются полоски и толстый хвост в кольцах. Третья стадия продолжает: грива доходит до плеч, свиток разворачивается; мех на щеках и груди белеет, а полосатый хвост поднимается выше головы',
-      'wn.forms1222.t': 'Девять обликов эволюции перерисованы', 'wn.forms1222.d': 'Книжница 2 и 3, сырная кошка 2 и 3, вторая стадия данго, песочной кошки, ростка и жаворонка. Тело остаётся котом первой стадии своей породы, так что костюмы сидят как надо; меняются хвост, то, что за спиной, и земля под лапами: хвост-кисть и росчерк туши, кружащие буквы, хвост-вопрос и граф заметок, борода до земли, хвост-моти, растущая горка песка, лозы и бутон, хвост-веер и лучи солнца',
+      'wn.forms1222.t': 'Девять обликов эволюции перерисованы', 'wn.forms1222.d': 'Книжница 2 и 3, сырная кошка 2 и 3, вторая стадия данго, песочной кошки, ростка и жаворонка. Тело остаётся котом первой стадии своей породы, так что костюмы сидят как надо; меняются хвост, то, что за спиной, и земля под лапами: хвост-кисть и росчерк туши, кружащие буквы, хвост-вопрос и граф заметок, борода до земли, хвост-моти, растущая горка песка, бутон на голове и большие листья по бокам, хвост-веер и лучи солнца',
       'wn.mochi1222.t': 'У кошки-моти своё имя', 'wn.mochi1222.d': 'В китайском и корейском порода, что растёт в снежок и облако, называлась так же, как кот-данго. Теперь это кошка-моти и там. Ваши коты не меняются',
       'tame.ask': 'Какая карточка связана с этой?',
       'tame.askReason': 'Какую карточку ты связал по этой причине?',
@@ -43563,9 +43563,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.evolveneed1223.t': '진화 조건이 쉬워졌어요', 'wn.evolveneed1223.d': '모든 품종이 더 낮은 레벨에서 진화해요 (2단계 Lv.10~12, 3단계 Lv.25~30). 글자는 2단계에 전의 40%, 3단계에 30%만 있으면 되고, 링크 · 이은 카드 · 쓴 날 · 밤에 쓴 날 · 아침에 쓴 날 · 집중 세션은 절반이면 돼요. 이미 새 조건을 채운 고양이는 바로 진화해요',
       'wn.ears1223.t': '졸거나 배고플 때도 귀가 보여요', 'wn.ears1223.d': '꾸벅꾸벅 졸 때 · 배고플 때 · 잘 때 귀를 통째로 한 칸 내리던 탓에, 둥근 귀 · 작은 세모 귀 · 접힌 귀는 머리에 묻혀 사라지고 뾰족 귀는 점 하나만 남았어요. 이제는 높은 귀만 끝을 접고 낮은 귀는 그대로라서, 몸을 말고 잘 때도 귀가 보여요',
       'wn.zoomies1222.t': '우다다 할 때 꼬리가 잘리지 않아요', 'wn.zoomies1222.d': '우다다 할 때 고양이가 화면 끝에 닿을 때까지만 달려서, 불꽃 바람의 갈라진 꼬리 · 날개 · 나비 · 옷이 더는 잘리지 않아요. 몸이 넓은 고양이는 조금 덜 달려요',
-      'wn.evolve1222.t': '여덟 품종의 진화 모습을 다시 그렸고, 무늬는 옷 밑으로 갔어요', 'wn.evolve1222.d': '바람 · 별가루 · 새싹 · 모래시계 · 톱니 · 모찌 · 종달새 · 경단 고양이의 2 · 3단계는 이제 소품을 더하지 않고 꼬리 · 털 · 몸매가 바뀌어요. 바람 고양이는 들쭉날쭉한 갈기와 갈라진 번개 꼬리가 자라고, 별가루 고양이는 꼬리가 은하처럼 말리고 3단계에 하얀 깃털 날개가 돋아요. 새싹 고양이는 꼬리에 꽃봉오리가 맺혔다가 피고, 모래시계 고양이는 몸속에 모래가 떨어지고 꼬리가 시계가 돼요. 톱니 고양이는 태엽 꼬리에서 플러그 꼬리와 고글로, 모찌 고양이는 3단계에 구름 같은 털 뭉치가 되고, 종달새 고양이는 부채 꼬리와 금빛 가슴털, 경단 고양이는 경단 꼬리가 생겨요. 무늬 · 뿔 · 새싹은 옷과 모자 밑에 그려지고 떠다니는 효과만 그 위에 그려져요. 두꼬리 · 물방울 · 올빼미 · 아기용 고양이는 밧줄 · 방울 · 물결 · 도는 빛을 덜었고, 여우불은 꼬리를 따라 움직여요',
+      'wn.evolve1222.t': '여덟 품종의 진화 모습을 다시 그렸고, 무늬는 옷 밑으로 갔어요', 'wn.evolve1222.d': '바람 · 별가루 · 새싹 · 모래시계 · 톱니 · 모찌 · 종달새 · 경단 고양이의 2 · 3단계는 이제 소품을 더하지 않고 꼬리 · 털 · 몸매가 바뀌어요. 바람 고양이는 들쭉날쭉한 갈기와 갈라진 번개 꼬리가 자라고, 별가루 고양이는 꼬리가 은하처럼 말리고 3단계에 하얀 깃털 날개가 돋아요. 새싹 고양이는 머리 위에 꽃봉오리가 맺혔다가 피고, 모래시계 고양이는 몸속에 모래가 떨어지고 꼬리가 시계가 돼요. 톱니 고양이는 태엽 꼬리에서 플러그 꼬리와 고글로, 모찌 고양이는 3단계에 구름 같은 털 뭉치가 되고, 종달새 고양이는 부채 꼬리와 금빛 가슴털, 경단 고양이는 경단 꼬리가 생겨요. 무늬 · 뿔 · 새싹은 옷과 모자 밑에 그려지고 떠다니는 효과만 그 위에 그려져요. 두꼬리 · 물방울 · 올빼미 · 아기용 고양이는 밧줄 · 방울 · 물결 · 도는 빛을 덜었고, 여우불은 꼬리를 따라 움직여요',
       'wn.fur1222.t': '책벌레와 치즈 고양이는 진화하면 털이 달라져요', 'wn.fur1222.d': '2단계가 이제 1단계에 애니메이션만 얹은 모습이 아니에요. 책벌레는 볼에 책장 같은 갈기, 가슴에 글줄 무늬, 두루마리 꼬리가 생기고, 치즈 고양이는 머리가 넓어지고 줄무늬와 굵은 고리 꼬리가 생겨요. 3단계는 그대로 이어져요: 갈기가 어깨까지 내려오고 두루마리가 풀리며, 볼과 가슴 털이 하얗게 세고 고리 꼬리가 머리 위로 솟아요',
-      'wn.forms1222.t': '진화 모습 아홉 가지를 다시 그렸어요', 'wn.forms1222.d': '책벌레 2 · 3단계, 치즈 2 · 3단계, 경단 · 모래시계 · 새싹 · 종달새 2단계. 몸은 그 품종의 1단계 그대로라 코스튬이 꼭 맞고, 바뀌는 건 꼬리 · 등 뒤 · 발치예요: 붓 꼬리와 먹 획, 도는 글자, 물음표 꼬리와 노트 그래프, 땅까지 늘어진 수염, 찹쌀떡 꼬리, 쌓이는 모래, 덩굴과 봉오리, 부채 꼬리와 햇살',
+      'wn.forms1222.t': '진화 모습 아홉 가지를 다시 그렸어요', 'wn.forms1222.d': '책벌레 2 · 3단계, 치즈 2 · 3단계, 경단 · 모래시계 · 새싹 · 종달새 2단계. 몸은 그 품종의 1단계 그대로라 코스튬이 꼭 맞고, 바뀌는 건 꼬리 · 등 뒤 · 발치예요: 붓 꼬리와 먹 획, 도는 글자, 물음표 꼬리와 노트 그래프, 땅까지 늘어진 수염, 찹쌀떡 꼬리, 쌓이는 모래, 머리 위 봉오리와 양옆의 큰 잎, 부채 꼬리와 햇살',
       'wn.mochi1222.t': '모찌 고양이로 이름이 바뀌었어요', 'wn.mochi1222.d': '눈뭉치 · 구름으로 자라는 품종은 경단 고양이와 이름이 같았어요. 이제 모찌 고양이예요. 모은 고양이는 그대로예요',
       'tame.ask': '이 카드와 이어진 카드는?',
       'tame.askReason': '내가 이 이유로 이은 카드는?',
@@ -43702,9 +43702,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.evolveneed1223.t': 'Evolving takes less', 'wn.evolveneed1223.d': 'Every breed evolves at a lower level (Lv.10–12 for stage 2, Lv.25–30 for stage 3). Stage 2 needs 40% of the chars it used to and stage 3 needs 30%; links, connections, writing days, late nights, early mornings and focus sessions are halved. A cat that already meets the new conditions evolves right away',
       'wn.ears1223.t': 'Ears stay visible when a cat is sleepy or hungry', 'wn.ears1223.d': 'A sleepy, hungry or sleeping cat used to lower its ears by a whole row, so round, small and folded ears sank into the head and pointy ears shrank to a dot. Now tall ears only fold their tips and short ears stay put, so cats curled up asleep show their ears too',
       'wn.zoomies1222.t': 'Zoomies stay on screen', 'wn.zoomies1222.d': 'During zoomies the cat only runs until it touches the edge, so the Blaze gale\'s forked tail, wings, the butterfly and clothes are no longer cut off. Wide cats run a little less far',
-      'wn.evolve1222.t': 'Eight breeds redrawn, and markings sit under clothes', 'wn.evolve1222.d': 'Stages 2 and 3 of the Gale, Stardust, Sprout, Hourglass, Gear, Mochi, Lark and Dango cats no longer add props; the tail, fur and shape change instead. The Gale cat grows a jagged mane and a forked bolt tail, the Stardust cat\'s tail curls into a galaxy and stage 3 grows white feathered wings, the Sprout cat\'s tail buds and then blooms, sand falls inside the Hourglass cat and its tail becomes a clock, the Gear cat goes from a spring tail to a plug tail and a visor, the Mochi cat turns into a cloud of fur at stage 3, the Lark cat grows a fan tail and a gold breast, and the Dango cat grows a dango tail. Markings, horns and sprouts sit under clothes and hats; only floating effects draw on top. The Twin-tail, Droplet, Owl and Dragonling cats lose their rope, bell, waves and orbiting lights, and the foxfire follows the tails',
+      'wn.evolve1222.t': 'Eight breeds redrawn, and markings sit under clothes', 'wn.evolve1222.d': 'Stages 2 and 3 of the Gale, Stardust, Sprout, Hourglass, Gear, Mochi, Lark and Dango cats no longer add props; the tail, fur and shape change instead. The Gale cat grows a jagged mane and a forked bolt tail, the Stardust cat\'s tail curls into a galaxy and stage 3 grows white feathered wings, a bud grows on the Sprout cat\'s head and then blooms, sand falls inside the Hourglass cat and its tail becomes a clock, the Gear cat goes from a spring tail to a plug tail and a visor, the Mochi cat turns into a cloud of fur at stage 3, the Lark cat grows a fan tail and a gold breast, and the Dango cat grows a dango tail. Markings, horns and sprouts sit under clothes and hats; only floating effects draw on top. The Twin-tail, Droplet, Owl and Dragonling cats lose their rope, bell, waves and orbiting lights, and the foxfire follows the tails',
       'wn.fur1222.t': 'Bookworm and Cheese cats grow new fur as they evolve', 'wn.fur1222.d': 'Stage 2 is no longer stage 1 plus an animation. The Bookworm grows a ruff of pages on its cheeks, lines of text on its chest and a scroll for a tail; the Cheese cat gets a wider head, tabby stripes and a thick ringed tail. Stage 3 carries on: the ruff reaches the shoulders and the scroll unrolls; the cheek and chest fur turn white and the ringed tail rises above the head',
-      'wn.forms1222.t': 'Nine evolution looks redrawn', 'wn.forms1222.d': 'Bookworm 2 and 3, Cheese 2 and 3, and stage 2 of the Dango, Hourglass, Sprout and Lark cats. The body stays the breed\'s stage-1 cat so costumes fit; what changes is the tail, what\'s behind the cat and the ground: a brush tail and ink swash, orbiting letters, a question-mark tail and a note graph, a beard down to the ground, a mochi tail, piling sand, vines and a bud, a fan tail and sun rays',
+      'wn.forms1222.t': 'Nine evolution looks redrawn', 'wn.forms1222.d': 'Bookworm 2 and 3, Cheese 2 and 3, and stage 2 of the Dango, Hourglass, Sprout and Lark cats. The body stays the breed\'s stage-1 cat so costumes fit; what changes is the tail, what\'s behind the cat and the ground: a brush tail and ink swash, orbiting letters, a question-mark tail and a note graph, a beard down to the ground, a mochi tail, piling sand, a bud on the head with big leaves beside it, a fan tail and sun rays',
       'wn.mochi1222.t': 'The Mochi cat has its own name', 'wn.mochi1222.d': 'In Chinese and Korean the breed that grows into Snowball and Cloud shared its name with the Dango cat. It is the Mochi cat there too now. Your cats are unchanged',
       'tame.ask': 'Which card is linked to this one?',
       'tame.askReason': 'Which card did you link for this reason?',
@@ -43841,9 +43841,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.evolveneed1223.t': '進化條件放寬了', 'wn.evolveneed1223.d': '所有品種進化需要的等級都降低了（二階 Lv.10–12，三階 Lv.25–30）。字數二階只要原本的 40%、三階只要 30%，連結、串連、寫作天數、深夜寫作天數、早晨寫作天數和專注時段都減半。已經達到新條件的貓會馬上進化',
       'wn.ears1223.t': '打盹和肚子餓時耳朵不會再不見', 'wn.ears1223.d': '貓打盹、肚子餓和睡著時，原本會把整個耳朵往下壓一格，圓耳、小三角耳和折耳就陷進頭裡不見，尖耳也只剩一個點。現在高的耳朵只折下耳尖，矮的耳朵維持原樣，捲成一團睡覺的貓也看得到耳朵',
       'wn.zoomies1222.t': '跑酷暴走不會再切到尾巴', 'wn.zoomies1222.d': '跑酷暴走時，貓只跑到碰到畫面邊緣為止，烈焰疾風貓的分岔尾、翅膀、蝴蝶背飾和衣服都不會再被切掉。身形寬的貓跑的距離會短一點',
-      'wn.evolve1222.t': '八個品種的進化重畫，花紋改在衣服底下', 'wn.evolve1222.d': '疾風貓、星塵貓、芽芽貓、沙漏貓、齒輪貓、麻糬貓、雲雀貓、糰子貓的二、三階不再加道具，改成尾巴、毛色和身形在變：疾風貓長出鋸齒鬃毛和分岔閃電尾，星塵貓的尾巴捲成星雲、三階長出白色羽翼，芽芽貓的尾巴結出花苞再開花，沙漏貓身體裡落沙、尾巴變成時鐘，齒輪貓從發條尾長成插頭尾和護目鏡，麻糬貓三階變成一團雲朵毛，雲雀貓長出扇尾和金色胸毛，糰子貓長出糰子尾巴。花紋、角和新芽畫在衣服和帽子底下，只有飄著的效果在上面。雙尾貓、水滴貓、夜梟貓、幼龍貓拿掉了繩子、鈴鐺、浪花和繞圈的光點，雙尾貓的狐火跟著尾巴擺',
+      'wn.evolve1222.t': '八個品種的進化重畫，花紋改在衣服底下', 'wn.evolve1222.d': '疾風貓、星塵貓、芽芽貓、沙漏貓、齒輪貓、麻糬貓、雲雀貓、糰子貓的二、三階不再加道具，改成尾巴、毛色和身形在變：疾風貓長出鋸齒鬃毛和分岔閃電尾，星塵貓的尾巴捲成星雲、三階長出白色羽翼，芽芽貓的頭頂結出花苞再開花，沙漏貓身體裡落沙、尾巴變成時鐘，齒輪貓從發條尾長成插頭尾和護目鏡，麻糬貓三階變成一團雲朵毛，雲雀貓長出扇尾和金色胸毛，糰子貓長出糰子尾巴。花紋、角和新芽畫在衣服和帽子底下，只有飄著的效果在上面。雙尾貓、水滴貓、夜梟貓、幼龍貓拿掉了繩子、鈴鐺、浪花和繞圈的光點，雙尾貓的狐火跟著尾巴擺',
       'wn.fur1222.t': '書卷貓和起司貓進化會長出新毛', 'wn.fur1222.d': '二階不再只是一階加上動畫。書卷貓臉頰長出書頁般的鬃毛、胸口有字行花紋、尾巴變成卷軸；起司貓頭變寬，長出虎斑條紋和粗環尾。三階接著長：鬃毛到肩、卷軸攤開；頰毛和胸毛變白、環尾高過頭頂',
-      'wn.forms1222.t': '九個進化外型重畫', 'wn.forms1222.d': '書卷貓二、三階，起司貓二、三階，糰子貓、沙漏貓、芽芽貓、雲雀貓二階。身體維持該品種一階的貓形，衣服合身；改變的是尾巴、背後和腳邊：毛筆尾和墨筆觸、環繞的字母、問號尾和筆記圖、垂到地面的鬍子、麻糬尾、堆高的沙、藤蔓與花苞、扇尾與光芒',
+      'wn.forms1222.t': '九個進化外型重畫', 'wn.forms1222.d': '書卷貓二、三階，起司貓二、三階，糰子貓、沙漏貓、芽芽貓、雲雀貓二階。身體維持該品種一階的貓形，衣服合身；改變的是尾巴、背後和腳邊：毛筆尾和墨筆觸、環繞的字母、問號尾和筆記圖、垂到地面的鬍子、麻糬尾、堆高的沙、頭頂的花苞和兩側的大葉、扇尾與光芒',
       'wn.mochi1222.t': '麻糬貓有自己的名字了', 'wn.mochi1222.d': '長成雪球、雲朵的那個品種原本和糰子貓同名，現在叫麻糬貓。已收服的貓不受影響',
       'tame.ask': '哪一張卡跟它連在一起？',
       'tame.askReason': '你用這個理由連到了哪一張卡？',
@@ -43980,9 +43980,9 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.evolveneed1223.t': 'Эволюция стала проще', 'wn.evolveneed1223.d': 'Все породы эволюционируют на более низком уровне (2-я стадия — ур. 10–12, 3-я — ур. 25–30). Для 2-й стадии нужно 40% прежних символов, для 3-й — 30%; ссылок, связей, дней письма, поздних вечеров, ранних утр и сеансов концентрации нужно вдвое меньше. Кот, который уже выполнил новые условия, эволюционирует сразу',
       'wn.ears1223.t': 'Уши не пропадают, когда кот сонный или голодный', 'wn.ears1223.d': 'Сонный, голодный или спящий кот раньше опускал уши на целый ряд, и круглые, маленькие и сложенные уши тонули в голове, а остренькие превращались в точку. Теперь высокие уши только загибают кончики, низкие остаются на месте, и у котов, спящих клубочком, уши тоже видны',
       'wn.zoomies1222.t': 'Беготня больше не обрезает хвост', 'wn.zoomies1222.d': 'Когда кошка носится как угорелая, она бежит только до края окна, поэтому раздвоенный хвост огненного вихря, крылья, бабочка и одежда больше не обрезаются. Широкие кошки пробегают чуть меньше',
-      'wn.evolve1222.t': 'Восемь пород перерисованы, а узоры теперь под одеждой', 'wn.evolve1222.d': 'Вторая и третья стадии кошки-вихря, звёздной кошки, ростка, песочной кошки, шестерёнки, моти, жаворонка и кота-данго больше не добавляют предметы: меняются хвост, мех и фигура. У кошки-вихря вырастают зубчатая грива и раздвоенный хвост-молния, хвост звёздной кошки закручивается в галактику, а на третьей стадии вырастают белые перистые крылья, на хвосте ростка завязывается бутон и потом раскрывается, внутри песочной кошки сыплется песок, а хвост становится часами, у шестерёнки хвост-пружина сменяется хвостом-вилкой и визором, кошка-моти на третьей стадии становится облаком меха, у жаворонка появляются хвост-веер и золотая грудка, а у кота-данго хвост-данго. Узоры, рога и ростки рисуются под одеждой и шапками, сверху только парящие эффекты. Двухвостая кошка, капелька, сова и дракончик лишились верёвки, колокольчика, волн и кружащих огоньков, а лисьи огоньки двигаются вместе с хвостами',
+      'wn.evolve1222.t': 'Восемь пород перерисованы, а узоры теперь под одеждой', 'wn.evolve1222.d': 'Вторая и третья стадии кошки-вихря, звёздной кошки, ростка, песочной кошки, шестерёнки, моти, жаворонка и кота-данго больше не добавляют предметы: меняются хвост, мех и фигура. У кошки-вихря вырастают зубчатая грива и раздвоенный хвост-молния, хвост звёздной кошки закручивается в галактику, а на третьей стадии вырастают белые перистые крылья, на голове ростка завязывается бутон и потом раскрывается, внутри песочной кошки сыплется песок, а хвост становится часами, у шестерёнки хвост-пружина сменяется хвостом-вилкой и визором, кошка-моти на третьей стадии становится облаком меха, у жаворонка появляются хвост-веер и золотая грудка, а у кота-данго хвост-данго. Узоры, рога и ростки рисуются под одеждой и шапками, сверху только парящие эффекты. Двухвостая кошка, капелька, сова и дракончик лишились верёвки, колокольчика, волн и кружащих огоньков, а лисьи огоньки двигаются вместе с хвостами',
       'wn.fur1222.t': 'Книжница и сырная кошка отращивают новый мех', 'wn.fur1222.d': 'Вторая стадия больше не выглядит как первая с анимацией. У книжницы на щеках вырастает грива из страниц, на груди появляются строчки, а хвост становится свитком; у сырной кошки шире голова, появляются полоски и толстый хвост в кольцах. Третья стадия продолжает: грива доходит до плеч, свиток разворачивается; мех на щеках и груди белеет, а полосатый хвост поднимается выше головы',
-      'wn.forms1222.t': 'Девять обликов эволюции перерисованы', 'wn.forms1222.d': 'Книжница 2 и 3, сырная кошка 2 и 3, вторая стадия данго, песочной кошки, ростка и жаворонка. Тело остаётся котом первой стадии своей породы, так что костюмы сидят как надо; меняются хвост, то, что за спиной, и земля под лапами: хвост-кисть и росчерк туши, кружащие буквы, хвост-вопрос и граф заметок, борода до земли, хвост-моти, растущая горка песка, лозы и бутон, хвост-веер и лучи солнца',
+      'wn.forms1222.t': 'Девять обликов эволюции перерисованы', 'wn.forms1222.d': 'Книжница 2 и 3, сырная кошка 2 и 3, вторая стадия данго, песочной кошки, ростка и жаворонка. Тело остаётся котом первой стадии своей породы, так что костюмы сидят как надо; меняются хвост, то, что за спиной, и земля под лапами: хвост-кисть и росчерк туши, кружащие буквы, хвост-вопрос и граф заметок, борода до земли, хвост-моти, растущая горка песка, бутон на голове и большие листья по бокам, хвост-веер и лучи солнца',
       'wn.mochi1222.t': 'У кошки-моти своё имя', 'wn.mochi1222.d': 'В китайском и корейском порода, что растёт в снежок и облако, называлась так же, как кот-данго. Теперь это кошка-моти и там. Ваши коты не меняются',
       'tame.ask': 'Какая карточка связана с этой?',
       'tame.askReason': 'Какую карточку ты связал по этой причине?',
@@ -50262,10 +50262,10 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
 
   /* ══ 새 품종 넷 (2026-11) ══ */
 
-  /* ── 새싹: 머리에 떡잎 · 잎 꼬리 → 꽃봉오리(머리 새싹이 두 층으로 자라고 · 배에 잎맥 무늬 · 꼬리 끝이 줄기와 분홍 봉오리로)
-   *        → 숲지기(머리에서 가지 뿔이 뻗고 · 껍질 무늬의 굵은 몸 · 꼬리 끝 봉오리가 꽃으로 핀다, 효과는 흩날리는 꽃잎) ──
+  /* ── 새싹: 머리에 떡잎 · 잎 꼬리 → 꽃봉오리(귀 사이의 큰 봉오리 · 머리 양옆으로 늘어진 큰 잎 · 목이 생긴 몸 · 초록 잎 꼬리)
+   *        → 숲지기(봉오리가 큰 꽃으로 피고 · 머리 양옆의 잎이 잎 달린 가지 뿔로 · 한 줄 더 길어진 몸 · 더 큰 잎 꼬리, 효과는 흩날리는 꽃잎) ──
    * 2026-12-22: 2단계의 땅에서 타고 오르는 덩굴 · 발치 새싹, 3단계의 화관 · 목걸이 · 도는 빛은 몸에 붙지 않은 물건이라 걷어 냈다.
-   * 봉오리 · 꽃은 꼬리 칸에 칠해서 꼬리와 같이 흔들린다 (onTail) */
+   * 2026-12-24: 자라는 건 머리 위다 (떡잎 → 봉오리 → 꽃). 꼬리는 잎 모양 그대로 커지고, 꼬리 칸에 초록을 칠해 같이 흔들린다 (onTail) */
   const LEAF = { G: '#6fcf5a', g: '#3f9a3a', P: '#ff8fb5', p: '#e0608a', Y: GOLD, K: '#7a5a32', O: '#2f5a2a', W: '#ffd0e0' };
   const SPR_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBMMMMMBBBBO', '.OBBBMMMMMBBBO.'];
   const SPR_FEET = ['..OBBOOOOOBBO..', '..OOO.....OOO..'];
@@ -50286,31 +50286,46 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       }
     });
   }
-  // 꽃봉오리: 머리 새싹이 두 층으로 자라고, 배에 잎맥 무늬가 생기고, 꼬리 끝이 초록 줄기와 분홍 봉오리가 된다 (가끔 끝이 살짝 벌어져 노란 속이 보인다)
+  // 꽃봉오리: 귀 사이에서 줄기가 올라와 큰 봉오리가 맺히고(가끔 끝이 벌어져 노란 속이 보인다), 머리 양옆으로 큰 잎이 늘어지고,
+  // 목이 생겨 머리와 몸통이 나뉘고, 꼬리가 통째로 초록 잎이 된다.
+  // 2026-12-24: 두 층 새싹 · 배 잎맥 · 꼬리 끝 봉오리는 3칸짜리라 "1단계에 장식을 얹은 것"으로 보였다. 윤곽이 바뀌게 크게 (봉오리 · 잎은 back 이라 모자가 덮는다)
+  const BUD = ['.....O.....', '....OPO....', '...OPWPO...', '..OPPWpPO..', '..OPPpPPO..', '..OPpPPpO..', '...OpPpO...', '....OgO....', '....ggg....'];
+  const BUD_LEAF = ['..OO', '.OGG', 'OGgG', 'OGGg', 'OGGO', '.OO.'];
   const sprout2 = form(
-    [...SPR_HEAD.slice(0, 5), 'OBBBBMMSMMBBBBO', '.OBBBSMSMSBBBO.', '.OBBBMSSSMBBBO.', '.OBBBBMSMBBBBO.', ...SPR_FEET],
-    { x: 13, y: 1, rows: ['.OOO.', 'OLLLO', 'OLLLO', '.OLO.', '.OLO.', 'OLLO.', 'OLO..', 'OBO..', 'OBO..', 'OO...'] },
+    [...SPR_HEAD.slice(0, 5), '.OBBBBBBBBBBBO.', '..OBBMMMMMBBO..', '.OBBMMMMMMMBBO.', '.OBBBMMMMMBBBO.', ...SPR_FEET],
+    { x: 13, y: 4, rows: ['....OO.', '...OLLO', '..OLLLO', '.OLLLLO', '.OLLLO.', '.OLLO..', 'OLLO...', 'OBO....', 'OO.....'] },
     {
-      mark: marks(sproutLeaf(['..G.G..', '...g...', 'GG.g.GG', '.GGgGG.', '...g...']), awake(function (g, a, t) {
-        const peek = per(t, 5, 1);
-        onTail.call(this, g, [peek ? '.pYp.' : '.ppp.', 'pPWPp', 'pPPPp', '.gGg.', '.gGg.', 'gGGg.', 'gGg..'], LEAF);
-      })),
+      back: awake(function (g, a, t) {
+        // 외곽선은 고양이 선 색: 몸에서 자란 것으로 보인다
+        const s = per(t, 3, 0.4) ? 1 : 0, m = { ...LEAF, O: g.c.outline };
+        this.pattern(BUD_LEAF, a.hx - 9, a.top - 3, m, false);
+        this.pattern(mir(BUD_LEAF), a.hx + 6, a.top - 3, m, false);
+        this.pattern(BUD, a.hx - 5 + s, a.top - 9, m, false);
+        if (per(t, 5, 1)) this.px(a.hx + s, a.top - 8, LEAF.Y, false);
+      }),
+      mark: awake(function (g) {
+        onTail.call(this, g, ['.......', '....GG.', '...GGg.', '..GGgG.', '..GgG..', '..gG...', '.gG....'], LEAF);
+      }),
     },
   );
-  // 숲지기: 머리 새싹이 가지 뿔로 뻗고(한쪽 가지에 꽃), 몸이 굵어지며 옆구리에 껍질 무늬, 꼬리 끝 봉오리가 다섯 잎 꽃으로 핀다. 효과는 흩날리는 꽃잎 하나
-  const BRANCH = ['....G..GG', '.GG.GK.G.', '.GPG.K.K.', '..GK.KK..', '...KKK...', '....K....', '....K....'];
+  // 숲지기: 2단계에서 이어진다. 귀 사이 봉오리가 큰 꽃으로 피고, 머리 양옆의 잎이 잎 달린 가지 뿔로 뻗고,
+  // 몸이 한 줄 더 길어지고, 잎 꼬리가 더 커진다. 효과는 흩날리는 꽃잎 하나
+  // 2026-12-24: 전엔 귀에서 솟은 가지 뿔 + 꼬리 끝의 꽃이었다. 2단계 봉오리가 머리로 올라가서 꽃도 머리에서 핀다
+  const BLOOM = ['...OOO...', '..OPWPO..', '.OOPPPOO.', 'OPPpYpPPO', 'OWPYYYPWO', 'OPPpYpPPO', '.OOPPPOO.', '..OPPPO..', '...OgO...', '...ggg...'];
+  const BRANCH = ['....GGG..', '.GG.GGK.G', 'GGG..KKGG', '.GK..KK.G', '..KK.KK..', '...KKK...', '...KK....', '..KK.....', '.KK......'];
   const sprout3 = form(
-    [...SPR_HEAD.slice(0, 5), 'OBBBBMMSMMBBBBO', 'OSBBSMSMSMSBBSO', 'OBSBBMSSSMBBSBO', 'OSBBBBMSMBBBBSO', '.OBBBBBMBBBBBO.', ...SPR_FEET],
-    { x: 13, y: -1, rows: ['.OO.OO.', 'OLLOLLO', '.OLLLO.', 'OLLLLLO', '.OOLOO.', '..OLO..', '.OLLO..', 'OLLO...', '.OLO...', '.OBO...', 'OBO....', 'OO.....'] },
+    [...SPR_HEAD.slice(0, 5), '.OBBBBBBBBBBBO.', '..OBBMMMMMBBO..', '.OBBMMMMMMMBBO.', '.OBBMMMMMMMBBO.', '.OBBBMMMMMBBBO.', ...SPR_FEET],
+    { x: 13, y: 2, rows: ['.....OO.', '....OLLO', '...OLLLO', '..OLLLLO', '.OLLLLLO', '.OLLLLO.', '.OLLLO..', '.OLLO...', 'OLLO....', 'OBO.....', 'OO......'] },
     {
       sparkle: '#eaffd8',
-      back: awake(function (g, a) {
-        // 머리에서 뻗은 나뭇가지 뿔
-        this.pattern(BRANCH, a.hx + 1, a.top - 7, LEAF, false);
-        this.pattern(mir(BRANCH), a.hx - 9, a.top - 7, LEAF, false);
+      back: awake(function (g, a, t) {
+        const s = per(t, 3, 0.4) ? 1 : 0;
+        this.pattern(BRANCH, a.hx + 5, a.top - 7, LEAF, false);
+        this.pattern(mir(BRANCH), a.hx - 13, a.top - 7, LEAF, false);
+        this.pattern(BLOOM, a.hx - 4 + s, a.top - 10, { ...LEAF, O: g.c.outline }, false);
       }),
-      mark: awake(function (g, a, t) {
-        onTail.call(this, g, ['.pp.pp.', 'pPPpPPp', '.pPYPp.', 'pPPPPPp', '.ppGpp.', '..gGg..', '.gGGg..', 'gGGg...', '.gGg...'], LEAF);
+      mark: awake(function (g) {
+        onTail.call(this, g, ['........', '.....GG.', '....GGg.', '...GGgG.', '..GGgGG.', '..GgGG..', '..gGG...', '..gG....', '.gG.....'], LEAF);
       }),
       // 효과 하나: 흩날리는 꽃잎
       top: awake(function (g, a, t) {

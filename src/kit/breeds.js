@@ -569,10 +569,10 @@
 
   /* ══ 새 품종 넷 (2026-11) ══ */
 
-  /* ── 새싹: 머리에 떡잎 · 잎 꼬리 → 꽃봉오리(머리 새싹이 두 층으로 자라고 · 배에 잎맥 무늬 · 꼬리 끝이 줄기와 분홍 봉오리로)
-   *        → 숲지기(머리에서 가지 뿔이 뻗고 · 껍질 무늬의 굵은 몸 · 꼬리 끝 봉오리가 꽃으로 핀다, 효과는 흩날리는 꽃잎) ──
+  /* ── 새싹: 머리에 떡잎 · 잎 꼬리 → 꽃봉오리(귀 사이의 큰 봉오리 · 머리 양옆으로 늘어진 큰 잎 · 목이 생긴 몸 · 초록 잎 꼬리)
+   *        → 숲지기(봉오리가 큰 꽃으로 피고 · 머리 양옆의 잎이 잎 달린 가지 뿔로 · 한 줄 더 길어진 몸 · 더 큰 잎 꼬리, 효과는 흩날리는 꽃잎) ──
    * 2026-12-22: 2단계의 땅에서 타고 오르는 덩굴 · 발치 새싹, 3단계의 화관 · 목걸이 · 도는 빛은 몸에 붙지 않은 물건이라 걷어 냈다.
-   * 봉오리 · 꽃은 꼬리 칸에 칠해서 꼬리와 같이 흔들린다 (onTail) */
+   * 2026-12-24: 자라는 건 머리 위다 (떡잎 → 봉오리 → 꽃). 꼬리는 잎 모양 그대로 커지고, 꼬리 칸에 초록을 칠해 같이 흔들린다 (onTail) */
   const LEAF = { G: '#6fcf5a', g: '#3f9a3a', P: '#ff8fb5', p: '#e0608a', Y: GOLD, K: '#7a5a32', O: '#2f5a2a', W: '#ffd0e0' };
   const SPR_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBMMMMMBBBBO', '.OBBBMMMMMBBBO.'];
   const SPR_FEET = ['..OBBOOOOOBBO..', '..OOO.....OOO..'];
@@ -593,31 +593,46 @@
       }
     });
   }
-  // 꽃봉오리: 머리 새싹이 두 층으로 자라고, 배에 잎맥 무늬가 생기고, 꼬리 끝이 초록 줄기와 분홍 봉오리가 된다 (가끔 끝이 살짝 벌어져 노란 속이 보인다)
+  // 꽃봉오리: 귀 사이에서 줄기가 올라와 큰 봉오리가 맺히고(가끔 끝이 벌어져 노란 속이 보인다), 머리 양옆으로 큰 잎이 늘어지고,
+  // 목이 생겨 머리와 몸통이 나뉘고, 꼬리가 통째로 초록 잎이 된다.
+  // 2026-12-24: 두 층 새싹 · 배 잎맥 · 꼬리 끝 봉오리는 3칸짜리라 "1단계에 장식을 얹은 것"으로 보였다. 윤곽이 바뀌게 크게 (봉오리 · 잎은 back 이라 모자가 덮는다)
+  const BUD = ['.....O.....', '....OPO....', '...OPWPO...', '..OPPWpPO..', '..OPPpPPO..', '..OPpPPpO..', '...OpPpO...', '....OgO....', '....ggg....'];
+  const BUD_LEAF = ['..OO', '.OGG', 'OGgG', 'OGGg', 'OGGO', '.OO.'];
   const sprout2 = form(
-    [...SPR_HEAD.slice(0, 5), 'OBBBBMMSMMBBBBO', '.OBBBSMSMSBBBO.', '.OBBBMSSSMBBBO.', '.OBBBBMSMBBBBO.', ...SPR_FEET],
-    { x: 13, y: 1, rows: ['.OOO.', 'OLLLO', 'OLLLO', '.OLO.', '.OLO.', 'OLLO.', 'OLO..', 'OBO..', 'OBO..', 'OO...'] },
+    [...SPR_HEAD.slice(0, 5), '.OBBBBBBBBBBBO.', '..OBBMMMMMBBO..', '.OBBMMMMMMMBBO.', '.OBBBMMMMMBBBO.', ...SPR_FEET],
+    { x: 13, y: 4, rows: ['....OO.', '...OLLO', '..OLLLO', '.OLLLLO', '.OLLLO.', '.OLLO..', 'OLLO...', 'OBO....', 'OO.....'] },
     {
-      mark: marks(sproutLeaf(['..G.G..', '...g...', 'GG.g.GG', '.GGgGG.', '...g...']), awake(function (g, a, t) {
-        const peek = per(t, 5, 1);
-        onTail.call(this, g, [peek ? '.pYp.' : '.ppp.', 'pPWPp', 'pPPPp', '.gGg.', '.gGg.', 'gGGg.', 'gGg..'], LEAF);
-      })),
+      back: awake(function (g, a, t) {
+        // 외곽선은 고양이 선 색: 몸에서 자란 것으로 보인다
+        const s = per(t, 3, 0.4) ? 1 : 0, m = { ...LEAF, O: g.c.outline };
+        this.pattern(BUD_LEAF, a.hx - 9, a.top - 3, m, false);
+        this.pattern(mir(BUD_LEAF), a.hx + 6, a.top - 3, m, false);
+        this.pattern(BUD, a.hx - 5 + s, a.top - 9, m, false);
+        if (per(t, 5, 1)) this.px(a.hx + s, a.top - 8, LEAF.Y, false);
+      }),
+      mark: awake(function (g) {
+        onTail.call(this, g, ['.......', '....GG.', '...GGg.', '..GGgG.', '..GgG..', '..gG...', '.gG....'], LEAF);
+      }),
     },
   );
-  // 숲지기: 머리 새싹이 가지 뿔로 뻗고(한쪽 가지에 꽃), 몸이 굵어지며 옆구리에 껍질 무늬, 꼬리 끝 봉오리가 다섯 잎 꽃으로 핀다. 효과는 흩날리는 꽃잎 하나
-  const BRANCH = ['....G..GG', '.GG.GK.G.', '.GPG.K.K.', '..GK.KK..', '...KKK...', '....K....', '....K....'];
+  // 숲지기: 2단계에서 이어진다. 귀 사이 봉오리가 큰 꽃으로 피고, 머리 양옆의 잎이 잎 달린 가지 뿔로 뻗고,
+  // 몸이 한 줄 더 길어지고, 잎 꼬리가 더 커진다. 효과는 흩날리는 꽃잎 하나
+  // 2026-12-24: 전엔 귀에서 솟은 가지 뿔 + 꼬리 끝의 꽃이었다. 2단계 봉오리가 머리로 올라가서 꽃도 머리에서 핀다
+  const BLOOM = ['...OOO...', '..OPWPO..', '.OOPPPOO.', 'OPPpYpPPO', 'OWPYYYPWO', 'OPPpYpPPO', '.OOPPPOO.', '..OPPPO..', '...OgO...', '...ggg...'];
+  const BRANCH = ['....GGG..', '.GG.GGK.G', 'GGG..KKGG', '.GK..KK.G', '..KK.KK..', '...KKK...', '...KK....', '..KK.....', '.KK......'];
   const sprout3 = form(
-    [...SPR_HEAD.slice(0, 5), 'OBBBBMMSMMBBBBO', 'OSBBSMSMSMSBBSO', 'OBSBBMSSSMBBSBO', 'OSBBBBMSMBBBBSO', '.OBBBBBMBBBBBO.', ...SPR_FEET],
-    { x: 13, y: -1, rows: ['.OO.OO.', 'OLLOLLO', '.OLLLO.', 'OLLLLLO', '.OOLOO.', '..OLO..', '.OLLO..', 'OLLO...', '.OLO...', '.OBO...', 'OBO....', 'OO.....'] },
+    [...SPR_HEAD.slice(0, 5), '.OBBBBBBBBBBBO.', '..OBBMMMMMBBO..', '.OBBMMMMMMMBBO.', '.OBBMMMMMMMBBO.', '.OBBBMMMMMBBBO.', ...SPR_FEET],
+    { x: 13, y: 2, rows: ['.....OO.', '....OLLO', '...OLLLO', '..OLLLLO', '.OLLLLLO', '.OLLLLO.', '.OLLLO..', '.OLLO...', 'OLLO....', 'OBO.....', 'OO......'] },
     {
       sparkle: '#eaffd8',
-      back: awake(function (g, a) {
-        // 머리에서 뻗은 나뭇가지 뿔
-        this.pattern(BRANCH, a.hx + 1, a.top - 7, LEAF, false);
-        this.pattern(mir(BRANCH), a.hx - 9, a.top - 7, LEAF, false);
+      back: awake(function (g, a, t) {
+        const s = per(t, 3, 0.4) ? 1 : 0;
+        this.pattern(BRANCH, a.hx + 5, a.top - 7, LEAF, false);
+        this.pattern(mir(BRANCH), a.hx - 13, a.top - 7, LEAF, false);
+        this.pattern(BLOOM, a.hx - 4 + s, a.top - 10, { ...LEAF, O: g.c.outline }, false);
       }),
-      mark: awake(function (g, a, t) {
-        onTail.call(this, g, ['.pp.pp.', 'pPPpPPp', '.pPYPp.', 'pPPPPPp', '.ppGpp.', '..gGg..', '.gGGg..', 'gGGg...', '.gGg...'], LEAF);
+      mark: awake(function (g) {
+        onTail.call(this, g, ['........', '.....GG.', '....GGg.', '...GGgG.', '..GGgGG.', '..GgGG..', '..gGG...', '..gG....', '.gG.....'], LEAF);
       }),
       // 효과 하나: 흩날리는 꽃잎
       top: awake(function (g, a, t) {
