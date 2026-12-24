@@ -25816,13 +25816,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   I.NEWS = [
     // [Plus] 포크 릴리스는 '<상류>-plus.N' 으로 넣는다. 글은 i18n-plus.js 에
     { v: '2.12.0-plus.11', rows: [['evolveneed1223', 'sparkle', 'cats']] },
-    { v: '2.12.0-plus.10', rows: [['kagami1223', 'heart', 'cats'], ['forestar1223', 'sparkle', 'cats'], ['ears1223', 'paw', 'cats']] },
+    { v: '2.12.0-plus.10', rows: [['forestar1223', 'sparkle', 'cats'], ['ears1223', 'paw', 'cats']] },
     { v: '2.12.0-plus.9', rows: [['starlight1223', 'sparkle', 'cats']] },
     { v: '2.12.0-plus.8', rows: [['dangobelly1222', 'paw', 'cats']] },
     { v: '2.12.0-plus.7', rows: [['zoomies1222', 'paw', 'cats']] },
-    { v: '2.12.0-plus.6', rows: [['evolve1222', 'sparkle', 'cats']] },
-    { v: '2.12.0-plus.5', rows: [['fur1222', 'sparkle', 'cats']] },
-    { v: '2.12.0-plus.4', rows: [['forms1222', 'sparkle', 'cats'], ['mochi1222', 'paw', 'cats']] },
+    { v: '2.12.0-plus.4', rows: [['mochi1222', 'paw', 'cats']] },
     { v: '2.12.0-plus.3', rows: [['star1219', 'sparkle', 'cats'], ['tame1219', 'paw', 'cats']] },
     { v: '2.12.0-plus.2', rows: [['connect1210', 'link', 'review']] },
     { v: '2.12.0-plus.1', rows: [['kasa1205', 'sparkle', 'shop'], ['dango1205', 'heart', 'cats'], ['vary1205', 'paw', 'wardrobe']] },
@@ -26071,15 +26069,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.star1219.t': '별밤 고양이의 새 모습', 'wn.star1219.d': '별밤 고양이가 1단계부터 날씬한 허리 · 긴 다리 · 별 끝 꼬리 · 이마 별로 물방울 고양이와 한눈에 달라요. 털색은 검정이 기본이고, 꼬리가 생김새인 품종은 긴 꼬리로만 와요. 이미 모은 고양이도 맞춰져요',
       'wn.tame1219.t': '길들이기 문제가 섞여요', 'wn.tame1219.d': '길들이기 문제는 이유를 적은 카드로 절반까지만, 나머지는 이웃 카드로 내요. 이유를 적은 카드가 몇 장 없어도 매번 같은 문제만 나오지 않아요',
       'wn.dangobelly1222.t': '경단 고양이의 배가 찹쌀떡처럼 하얘요', 'wn.dangobelly1222.d': '경단 고양이 세 단계 모두 배와 턱이 털색과 상관없이 찹쌀떡처럼 하얘져서, 초코 털 경단도 배가 잘 보여요',
-      'wn.starlight1223.t': '별밤 고양이의 별 무늬가 검은 털에서도 보여요', 'wn.starlight1223.d': '별밤 고양이의 꼬리 끝 별 · 가슴 별 · 소용돌이 꼬리가 털색과 상관없이 하얀 별빛이 되어, 기본 털색인 검정에서도 잘 보여요. 3단계 소용돌이는 한 줄로 감기는 나선으로 다시 그렸어요',
-      'wn.kagami1223.t': '경단 고양이 3단계의 배가 가가미모치가 됐어요', 'wn.kagami1223.d': '3단계 경단 고양이의 하얀 배가 턱부터 발까지 곧은 줄이던 것을, 작은 떡이 큰 떡 위에 올라앉은 가가미모치 모양으로 바꿨어요. 허리에서 끊겨 떡 두 개로 보여요',
+      'wn.starlight1223.t': '별밤 고양이의 별 무늬가 검은 털에서도 보여요', 'wn.starlight1223.d': '별밤 고양이의 별 무늬가 털색과 상관없이 하얀 별빛이 되어, 기본 털색인 검정에서도 잘 보여요',
       'wn.forestar1223.t': '별밤 고양이의 이마 별이 눈을 가리지 않아요', 'wn.forestar1223.d': '별밤 고양이의 이마 별이 작아져서 정수리에만 있어요. 전에는 눈 높이까지 내려와 검정 털의 노란 눈과 한 덩이로 보였고, 곁눈질하면 눈을 덮었어요',
       'wn.evolveneed1223.t': '진화 조건이 쉬워졌어요', 'wn.evolveneed1223.d': '모든 품종이 더 낮은 레벨에서 진화해요 (2단계 Lv.10~12, 3단계 Lv.25~30). 글자는 2단계에 전의 40%, 3단계에 30%만 있으면 되고, 링크 · 이은 카드 · 쓴 날 · 밤에 쓴 날 · 아침에 쓴 날 · 집중 세션은 절반이면 돼요. 이미 새 조건을 채운 고양이는 바로 진화해요',
       'wn.ears1223.t': '졸거나 배고플 때도 귀가 보여요', 'wn.ears1223.d': '꾸벅꾸벅 졸 때 · 배고플 때 · 잘 때 귀를 통째로 한 칸 내리던 탓에, 둥근 귀 · 작은 세모 귀 · 접힌 귀는 머리에 묻혀 사라지고 뾰족 귀는 점 하나만 남았어요. 이제는 높은 귀만 끝을 접고 낮은 귀는 그대로라서, 몸을 말고 잘 때도 귀가 보여요',
       'wn.zoomies1222.t': '우다다 할 때 꼬리가 잘리지 않아요', 'wn.zoomies1222.d': '우다다 할 때 고양이가 화면 끝에 닿을 때까지만 달려서, 불꽃 바람의 갈라진 꼬리 · 날개 · 나비 · 옷이 더는 잘리지 않아요. 몸이 넓은 고양이는 조금 덜 달려요',
-      'wn.evolve1222.t': '여덟 품종의 진화 모습을 다시 그렸고, 무늬는 옷 밑으로 갔어요', 'wn.evolve1222.d': '바람 · 별가루 · 새싹 · 모래시계 · 톱니 · 모찌 · 종달새 · 경단 고양이의 2 · 3단계는 이제 소품을 더하지 않고 꼬리 · 털 · 몸매가 바뀌어요. 바람 고양이는 들쭉날쭉한 갈기와 갈라진 번개 꼬리가 자라고, 별가루 고양이는 꼬리가 은하처럼 말리고 3단계에 하얀 깃털 날개가 돋아요. 새싹 고양이는 머리 위에 꽃봉오리가 맺혔다가 피고, 모래시계 고양이는 몸속에 모래가 떨어지고 꼬리가 시계가 돼요. 톱니 고양이는 태엽 꼬리에서 플러그 꼬리와 고글로, 모찌 고양이는 3단계에 구름 같은 털 뭉치가 되고, 종달새 고양이는 부채 꼬리와 금빛 가슴털, 경단 고양이는 경단 꼬리가 생겨요. 무늬 · 뿔 · 새싹은 옷과 모자 밑에 그려지고 떠다니는 효과만 그 위에 그려져요. 두꼬리 · 물방울 · 올빼미 · 아기용 고양이는 밧줄 · 방울 · 물결 · 도는 빛을 덜었고, 여우불은 꼬리를 따라 움직여요',
-      'wn.fur1222.t': '책벌레와 치즈 고양이는 진화하면 털이 달라져요', 'wn.fur1222.d': '2단계가 이제 1단계에 애니메이션만 얹은 모습이 아니에요. 책벌레는 볼에 책장 같은 갈기, 가슴에 글줄 무늬, 두루마리 꼬리가 생기고, 치즈 고양이는 머리가 넓어지고 줄무늬와 굵은 고리 꼬리가 생겨요. 3단계는 그대로 이어져요: 갈기가 어깨까지 내려오고 두루마리가 풀리며, 볼과 가슴 털이 하얗게 세고 고리 꼬리가 머리 위로 솟아요',
-      'wn.forms1222.t': '진화 모습 아홉 가지를 다시 그렸어요', 'wn.forms1222.d': '책벌레 2 · 3단계, 치즈 2 · 3단계, 경단 · 모래시계 · 새싹 · 종달새 2단계. 몸은 그 품종의 1단계 그대로라 코스튬이 꼭 맞고, 바뀌는 건 꼬리 · 등 뒤 · 발치예요: 붓 꼬리와 먹 획, 도는 글자, 물음표 꼬리와 노트 그래프, 땅까지 늘어진 수염, 찹쌀떡 꼬리, 쌓이는 모래, 머리 위 봉오리와 양옆의 큰 잎, 부채 꼬리와 햇살',
       'wn.mochi1222.t': '모찌 고양이로 이름이 바뀌었어요', 'wn.mochi1222.d': '눈뭉치 · 구름으로 자라는 품종은 경단 고양이와 이름이 같았어요. 이제 모찌 고양이예요. 모은 고양이는 그대로예요',
       'tame.ask': '이 카드와 이어진 카드는?',
       'tame.askReason': '내가 이 이유로 이은 카드는?',
@@ -26098,13 +26092,13 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'stage.weaver': '거미줄 고양이', 'stage.weaver2': '실타래 거미줄', 'stage.weaver3': '별그물 거미줄',
       'stage.owl': '올빼미 고양이', 'stage.owl2': '달깃 올빼미', 'stage.owl3': '별밤 올빼미',
       'stage.dash': '바람 고양이', 'stage.dash2': '번개 바람', 'stage.dash3': '불꽃 바람',
-      'stage.star': '별가루 고양이', 'stage.star2': '은하 별가루', 'stage.star3': '천사 별가루',
+      'stage.star': '별가루 고양이', 'stage.star2': '은하 별가루', 'stage.star3': '별빛 별가루',
       'stage.twin': '두꼬리 고양이', 'stage.twin2': '여우불 두꼬리', 'stage.twin3': '쌍불 네코마타',
       'breed.sprout': '새싹 고양이', 'breed.tide': '물방울 고양이', 'breed.gear': '톱니 고양이', 'breed.dragon': '아기용 고양이',
       'stage.sprout': '새싹 고양이', 'stage.sprout2': '꽃봉오리 새싹', 'stage.sprout3': '숲지기 새싹',
       'stage.tide': '물방울 고양이', 'stage.tide2': '파도 물방울', 'stage.tide3': '해룡 물방울',
       'stage.gear': '톱니 고양이', 'stage.gear2': '태엽 톱니', 'stage.gear3': '강철 톱니',
-      'stage.dragon': '아기용 고양이', 'stage.dragon2': '날개 아기용', 'stage.dragon3': '화룡',
+      'stage.dragon': '아기용 고양이', 'stage.dragon2': '가시 아기용', 'stage.dragon3': '화룡',
       'breed.lark': '종달새 고양이', 'breed.hourglass': '모래시계 고양이',
       'stage.lark': '종달새 고양이', 'stage.lark2': '아침해 종달새', 'stage.lark3': '햇살 종달새',
       'stage.hourglass': '모래시계 고양이', 'stage.hourglass2': '흐르는 모래시계', 'stage.hourglass3': '시간지기 모래시계',
@@ -26210,15 +26204,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.star1219.t': 'The Stardust cat\'s new look', 'wn.star1219.d': 'From stage 1 the Stardust cat has a narrow waist, long legs, a star-tipped tail and a forehead star, so it no longer looks like the Droplet cat. Black fur by default, and breeds whose tail is part of the design only come with a long tail. Cats you already have are adjusted too',
       'wn.tame1219.t': 'Taming questions are mixed', 'wn.tame1219.d': 'Taming takes at most half of its questions from cards with a written reason and the rest from linked neighbors, so a vault with only a few reason cards doesn\'t ask the same questions every time',
       'wn.dangobelly1222.t': 'The Dango cat\'s belly is mochi white', 'wn.dangobelly1222.d': 'In all three stages the Dango cat\'s belly and chin are now mochi white on every fur, so a chocolate Dango no longer looks all one color',
-      'wn.starlight1223.t': 'The Stardust cat\'s star marks show on black fur', 'wn.starlight1223.d': 'The Stardust cat\'s tail-tip star, chest star and spiral tail are now starlight white on every fur, so they show on black, its default fur. The stage 3 spiral is redrawn as a single winding line',
-      'wn.kagami1223.t': 'The stage 3 Dango cat\'s belly is a kagami mochi', 'wn.kagami1223.d': 'The stage 3 Dango cat\'s white belly used to run straight from chin to feet. Now a small mochi sits on a bigger one, like kagami mochi, with a break at the waist',
+      'wn.starlight1223.t': 'The Stardust cat\'s star marks show on black fur', 'wn.starlight1223.d': 'The Stardust cat\'s star marks are now starlight white on every fur, so they show on black, its default fur',
       'wn.forestar1223.t': 'The Stardust cat\'s forehead star no longer covers its eyes', 'wn.forestar1223.d': 'The Stardust cat\'s forehead star is smaller and stays on top of the head. It used to reach down to the eyes, blending into the yellow eyes on black fur and covering one when the cat glanced aside',
       'wn.evolveneed1223.t': 'Evolving takes less', 'wn.evolveneed1223.d': 'Every breed evolves at a lower level (Lv.10–12 for stage 2, Lv.25–30 for stage 3). Stage 2 needs 40% of the chars it used to and stage 3 needs 30%; links, connections, writing days, late nights, early mornings and focus sessions are halved. A cat that already meets the new conditions evolves right away',
       'wn.ears1223.t': 'Ears stay visible when a cat is sleepy or hungry', 'wn.ears1223.d': 'A sleepy, hungry or sleeping cat used to lower its ears by a whole row, so round, small and folded ears sank into the head and pointy ears shrank to a dot. Now tall ears only fold their tips and short ears stay put, so cats curled up asleep show their ears too',
       'wn.zoomies1222.t': 'Zoomies stay on screen', 'wn.zoomies1222.d': 'During zoomies the cat only runs until it touches the edge, so the Blaze gale\'s forked tail, wings, the butterfly and clothes are no longer cut off. Wide cats run a little less far',
-      'wn.evolve1222.t': 'Eight breeds redrawn, and markings sit under clothes', 'wn.evolve1222.d': 'Stages 2 and 3 of the Gale, Stardust, Sprout, Hourglass, Gear, Mochi, Lark and Dango cats no longer add props; the tail, fur and shape change instead. The Gale cat grows a jagged mane and a forked bolt tail, the Stardust cat\'s tail curls into a galaxy and stage 3 grows white feathered wings, a bud grows on the Sprout cat\'s head and then blooms, sand falls inside the Hourglass cat and its tail becomes a clock, the Gear cat goes from a spring tail to a plug tail and a visor, the Mochi cat turns into a cloud of fur at stage 3, the Lark cat grows a fan tail and a gold breast, and the Dango cat grows a dango tail. Markings, horns and sprouts sit under clothes and hats; only floating effects draw on top. The Twin-tail, Droplet, Owl and Dragonling cats lose their rope, bell, waves and orbiting lights, and the foxfire follows the tails',
-      'wn.fur1222.t': 'Bookworm and Cheese cats grow new fur as they evolve', 'wn.fur1222.d': 'Stage 2 is no longer stage 1 plus an animation. The Bookworm grows a ruff of pages on its cheeks, lines of text on its chest and a scroll for a tail; the Cheese cat gets a wider head, tabby stripes and a thick ringed tail. Stage 3 carries on: the ruff reaches the shoulders and the scroll unrolls; the cheek and chest fur turn white and the ringed tail rises above the head',
-      'wn.forms1222.t': 'Nine evolution looks redrawn', 'wn.forms1222.d': 'Bookworm 2 and 3, Cheese 2 and 3, and stage 2 of the Dango, Hourglass, Sprout and Lark cats. The body stays the breed\'s stage-1 cat so costumes fit; what changes is the tail, what\'s behind the cat and the ground: a brush tail and ink swash, orbiting letters, a question-mark tail and a note graph, a beard down to the ground, a mochi tail, piling sand, a bud on the head with big leaves beside it, a fan tail and sun rays',
       'wn.mochi1222.t': 'The Mochi cat has its own name', 'wn.mochi1222.d': 'In Chinese and Korean the breed that grows into Snowball and Cloud shared its name with the Dango cat. It is the Mochi cat there too now. Your cats are unchanged',
       'tame.ask': 'Which card is linked to this one?',
       'tame.askReason': 'Which card did you link for this reason?',
@@ -26237,13 +26227,13 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'stage.weaver': 'Weaver cat', 'stage.weaver2': 'Thread weaver', 'stage.weaver3': 'Starweb weaver',
       'stage.owl': 'Owl cat', 'stage.owl2': 'Moonfeather owl', 'stage.owl3': 'Starry owl',
       'stage.dash': 'Gale cat', 'stage.dash2': 'Thunder gale', 'stage.dash3': 'Blaze gale',
-      'stage.star': 'Stardust cat', 'stage.star2': 'Galaxy stardust', 'stage.star3': 'Angel stardust',
+      'stage.star': 'Stardust cat', 'stage.star2': 'Galaxy stardust', 'stage.star3': 'Starburst stardust',
       'stage.twin': 'Twin-tail cat', 'stage.twin2': 'Foxfire twin-tail', 'stage.twin3': 'Nekomata',
       'breed.sprout': 'Sprout cat', 'breed.tide': 'Droplet cat', 'breed.gear': 'Gear cat', 'breed.dragon': 'Dragonling cat',
       'stage.sprout': 'Sprout cat', 'stage.sprout2': 'Bud sprout', 'stage.sprout3': 'Grove keeper',
       'stage.tide': 'Droplet cat', 'stage.tide2': 'Wave droplet', 'stage.tide3': 'Sea dragon',
       'stage.gear': 'Gear cat', 'stage.gear2': 'Clockwork gear', 'stage.gear3': 'Mecha gear',
-      'stage.dragon': 'Dragonling cat', 'stage.dragon2': 'Winged dragonling', 'stage.dragon3': 'Fire dragon',
+      'stage.dragon': 'Dragonling cat', 'stage.dragon2': 'Spiked dragonling', 'stage.dragon3': 'Fire dragon',
       'breed.lark': 'Lark cat', 'breed.hourglass': 'Hourglass cat',
       'stage.lark': 'Lark cat', 'stage.lark2': 'Sunrise lark', 'stage.lark3': 'Sunbeam lark',
       'stage.hourglass': 'Hourglass cat', 'stage.hourglass2': 'Sandfall hourglass', 'stage.hourglass3': 'Timekeeper',
@@ -26349,15 +26339,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.star1219.t': '星塵貓的新外型', 'wn.star1219.d': '星塵貓從一階就有收腰、長腿、星形尾尖和額頭星星，不會再和水滴貓長得一樣。毛色預設黑色，尾巴是造型的品種只會以長尾出現。已經收服的貓也會一起調整',
       'wn.tame1219.t': '收服題會混著出', 'wn.tame1219.d': '收服題最多一半出自寫了理由的卡，其餘出自有連結的鄰居卡。寫了理由的卡只有幾張時，也不會每次都是同樣的題目',
       'wn.dangobelly1222.t': '糰子貓的肚子變成麻糬白', 'wn.dangobelly1222.d': '糰子貓三個階段的肚子和下巴都改成麻糬般的白色，不管什麼毛色都看得清楚，巧克力色的糰子貓不再整隻同一個顏色',
-      'wn.starlight1223.t': '星塵貓的星星記號在黑毛上也看得見', 'wn.starlight1223.d': '星塵貓的尾巴尖星星、胸口星星和漩渦尾巴不管什麼毛色都改成白色星光，預設的黑毛也看得清楚。三階的漩渦重畫成一圈圈往內捲的螺旋',
-      'wn.kagami1223.t': '糰子貓三階的肚子變成鏡餅', 'wn.kagami1223.d': '三階糰子貓的白肚子原本是從下巴到腳的一條直線，現在改成小麻糬疊在大麻糬上的鏡餅，在腰身斷開，看得出是兩塊麻糬',
+      'wn.starlight1223.t': '星塵貓的星星記號在黑毛上也看得見', 'wn.starlight1223.d': '星塵貓的星星記號不管什麼毛色都改成白色星光，預設的黑毛也看得清楚',
       'wn.forestar1223.t': '星塵貓的額頭星星不再擋住眼睛', 'wn.forestar1223.d': '星塵貓額頭的星星縮小了，只在頭頂。以前星星一直長到眼睛旁邊，黑毛的黃眼睛和星星連成一塊，往旁邊看時還會蓋住眼睛',
       'wn.evolveneed1223.t': '進化條件放寬了', 'wn.evolveneed1223.d': '所有品種進化需要的等級都降低了（二階 Lv.10–12，三階 Lv.25–30）。字數二階只要原本的 40%、三階只要 30%，連結、串連、寫作天數、深夜寫作天數、早晨寫作天數和專注時段都減半。已經達到新條件的貓會馬上進化',
       'wn.ears1223.t': '打盹和肚子餓時耳朵不會再不見', 'wn.ears1223.d': '貓打盹、肚子餓和睡著時，原本會把整個耳朵往下壓一格，圓耳、小三角耳和折耳就陷進頭裡不見，尖耳也只剩一個點。現在高的耳朵只折下耳尖，矮的耳朵維持原樣，捲成一團睡覺的貓也看得到耳朵',
       'wn.zoomies1222.t': '跑酷暴走不會再切到尾巴', 'wn.zoomies1222.d': '跑酷暴走時，貓只跑到碰到畫面邊緣為止，烈焰疾風貓的分岔尾、翅膀、蝴蝶背飾和衣服都不會再被切掉。身形寬的貓跑的距離會短一點',
-      'wn.evolve1222.t': '八個品種的進化重畫，花紋改在衣服底下', 'wn.evolve1222.d': '疾風貓、星塵貓、芽芽貓、沙漏貓、齒輪貓、麻糬貓、雲雀貓、糰子貓的二、三階不再加道具，改成尾巴、毛色和身形在變：疾風貓長出鋸齒鬃毛和分岔閃電尾，星塵貓的尾巴捲成星雲、三階長出白色羽翼，芽芽貓的頭頂結出花苞再開花，沙漏貓身體裡落沙、尾巴變成時鐘，齒輪貓從發條尾長成插頭尾和護目鏡，麻糬貓三階變成一團雲朵毛，雲雀貓長出扇尾和金色胸毛，糰子貓長出糰子尾巴。花紋、角和新芽畫在衣服和帽子底下，只有飄著的效果在上面。雙尾貓、水滴貓、夜梟貓、幼龍貓拿掉了繩子、鈴鐺、浪花和繞圈的光點，雙尾貓的狐火跟著尾巴擺',
-      'wn.fur1222.t': '書卷貓和起司貓進化會長出新毛', 'wn.fur1222.d': '二階不再只是一階加上動畫。書卷貓臉頰長出書頁般的鬃毛、胸口有字行花紋、尾巴變成卷軸；起司貓頭變寬，長出虎斑條紋和粗環尾。三階接著長：鬃毛到肩、卷軸攤開；頰毛和胸毛變白、環尾高過頭頂',
-      'wn.forms1222.t': '九個進化外型重畫', 'wn.forms1222.d': '書卷貓二、三階，起司貓二、三階，糰子貓、沙漏貓、芽芽貓、雲雀貓二階。身體維持該品種一階的貓形，衣服合身；改變的是尾巴、背後和腳邊：毛筆尾和墨筆觸、環繞的字母、問號尾和筆記圖、垂到地面的鬍子、麻糬尾、堆高的沙、頭頂的花苞和兩側的大葉、扇尾與光芒',
       'wn.mochi1222.t': '麻糬貓有自己的名字了', 'wn.mochi1222.d': '長成雪球、雲朵的那個品種原本和糰子貓同名，現在叫麻糬貓。已收服的貓不受影響',
       'tame.ask': '哪一張卡跟它連在一起？',
       'tame.askReason': '你用這個理由連到了哪一張卡？',
@@ -26376,13 +26362,13 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'stage.weaver': '織網貓', 'stage.weaver2': '牽絲織網貓', 'stage.weaver3': '星網織網貓',
       'stage.owl': '夜梟貓', 'stage.owl2': '月羽夜梟貓', 'stage.owl3': '星夜梟貓',
       'stage.dash': '疾風貓', 'stage.dash2': '雷光疾風貓', 'stage.dash3': '烈焰疾風貓',
-      'stage.star': '星塵貓', 'stage.star2': '銀河星塵貓', 'stage.star3': '天使星塵貓',
+      'stage.star': '星塵貓', 'stage.star2': '銀河星塵貓', 'stage.star3': '星芒星塵貓',
       'stage.twin': '雙尾貓', 'stage.twin2': '狐火雙尾貓', 'stage.twin3': '雙焰貓又',
       'breed.sprout': '芽芽貓', 'breed.tide': '水滴貓', 'breed.gear': '齒輪貓', 'breed.dragon': '幼龍貓',
       'stage.sprout': '芽芽貓', 'stage.sprout2': '花苞芽芽貓', 'stage.sprout3': '森靈芽芽貓',
       'stage.tide': '水滴貓', 'stage.tide2': '浪花水滴貓', 'stage.tide3': '海龍水滴貓',
       'stage.gear': '齒輪貓', 'stage.gear2': '發條齒輪貓', 'stage.gear3': '機甲齒輪貓',
-      'stage.dragon': '幼龍貓', 'stage.dragon2': '飛翼幼龍貓', 'stage.dragon3': '炎龍貓',
+      'stage.dragon': '幼龍貓', 'stage.dragon2': '棘刺幼龍貓', 'stage.dragon3': '炎龍貓',
       'breed.lark': '雲雀貓', 'breed.hourglass': '沙漏貓',
       'stage.lark': '雲雀貓', 'stage.lark2': '晨曦雲雀貓', 'stage.lark3': '日光雲雀貓',
       'stage.hourglass': '沙漏貓', 'stage.hourglass2': '流沙沙漏貓', 'stage.hourglass3': '時之守護沙漏貓',
@@ -26488,15 +26474,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.star1219.t': 'Новый облик звёздного кота', 'wn.star1219.d': 'С первой стадии у звёздного кота тонкая талия, длинные лапы, хвост со звездой на кончике и звезда на лбу, так что он больше не похож на кота-каплю. Шерсть по умолчанию чёрная, а породы с фигурным хвостом приходят только с длинным хвостом. Уже пойманные коты тоже подстраиваются',
       'wn.tame1219.t': 'Вопросы приручения перемешаны', 'wn.tame1219.d': 'Приручение берёт не больше половины вопросов из карточек с написанной причиной, остальные — из связанных соседей, так что с парой карточек с причинами вопросы не повторяются каждый раз',
       'wn.dangobelly1222.t': 'У кота-данго белое брюшко, как моти', 'wn.dangobelly1222.d': 'На всех трёх стадиях брюшко и подбородок кота-данго теперь белые, как моти, при любом окрасе, так что шоколадный данго больше не сливается в один цвет',
-      'wn.starlight1223.t': 'Звёзды звёздного кота видны и на чёрной шерсти', 'wn.starlight1223.d': 'Звезда на кончике хвоста, звезда на груди и хвост-спираль звёздного кота теперь белые, как звёздный свет, при любом окрасе, так что они видны и на чёрной шерсти по умолчанию. Спираль третьей стадии перерисована одной закрученной линией',
-      'wn.kagami1223.t': 'Брюшко кота-данго третьей стадии стало кагами-моти', 'wn.kagami1223.d': 'Белое брюшко кота-данго третьей стадии раньше шло прямой полосой от подбородка до лап. Теперь маленькое моти сидит на большом, как кагами-моти, а на талии они разделены',
+      'wn.starlight1223.t': 'Звёзды звёздного кота видны и на чёрной шерсти', 'wn.starlight1223.d': 'Звёзды звёздного кота теперь белые, как звёздный свет, при любом окрасе, так что они видны и на чёрной шерсти по умолчанию',
       'wn.forestar1223.t': 'Звезда на лбу звёздного кота больше не закрывает глаза', 'wn.forestar1223.d': 'Звезда на лбу звёздного кота стала меньше и держится на макушке. Раньше она доходила до глаз, на чёрной шерсти сливалась с жёлтыми глазами и закрывала глаз, когда кот косился в сторону',
       'wn.evolveneed1223.t': 'Эволюция стала проще', 'wn.evolveneed1223.d': 'Все породы эволюционируют на более низком уровне (2-я стадия — ур. 10–12, 3-я — ур. 25–30). Для 2-й стадии нужно 40% прежних символов, для 3-й — 30%; ссылок, связей, дней письма, поздних вечеров, ранних утр и сеансов концентрации нужно вдвое меньше. Кот, который уже выполнил новые условия, эволюционирует сразу',
       'wn.ears1223.t': 'Уши не пропадают, когда кот сонный или голодный', 'wn.ears1223.d': 'Сонный, голодный или спящий кот раньше опускал уши на целый ряд, и круглые, маленькие и сложенные уши тонули в голове, а остренькие превращались в точку. Теперь высокие уши только загибают кончики, низкие остаются на месте, и у котов, спящих клубочком, уши тоже видны',
       'wn.zoomies1222.t': 'Беготня больше не обрезает хвост', 'wn.zoomies1222.d': 'Когда кошка носится как угорелая, она бежит только до края окна, поэтому раздвоенный хвост огненного вихря, крылья, бабочка и одежда больше не обрезаются. Широкие кошки пробегают чуть меньше',
-      'wn.evolve1222.t': 'Восемь пород перерисованы, а узоры теперь под одеждой', 'wn.evolve1222.d': 'Вторая и третья стадии кошки-вихря, звёздной кошки, ростка, песочной кошки, шестерёнки, моти, жаворонка и кота-данго больше не добавляют предметы: меняются хвост, мех и фигура. У кошки-вихря вырастают зубчатая грива и раздвоенный хвост-молния, хвост звёздной кошки закручивается в галактику, а на третьей стадии вырастают белые перистые крылья, на голове ростка завязывается бутон и потом раскрывается, внутри песочной кошки сыплется песок, а хвост становится часами, у шестерёнки хвост-пружина сменяется хвостом-вилкой и визором, кошка-моти на третьей стадии становится облаком меха, у жаворонка появляются хвост-веер и золотая грудка, а у кота-данго хвост-данго. Узоры, рога и ростки рисуются под одеждой и шапками, сверху только парящие эффекты. Двухвостая кошка, капелька, сова и дракончик лишились верёвки, колокольчика, волн и кружащих огоньков, а лисьи огоньки двигаются вместе с хвостами',
-      'wn.fur1222.t': 'Книжница и сырная кошка отращивают новый мех', 'wn.fur1222.d': 'Вторая стадия больше не выглядит как первая с анимацией. У книжницы на щеках вырастает грива из страниц, на груди появляются строчки, а хвост становится свитком; у сырной кошки шире голова, появляются полоски и толстый хвост в кольцах. Третья стадия продолжает: грива доходит до плеч, свиток разворачивается; мех на щеках и груди белеет, а полосатый хвост поднимается выше головы',
-      'wn.forms1222.t': 'Девять обликов эволюции перерисованы', 'wn.forms1222.d': 'Книжница 2 и 3, сырная кошка 2 и 3, вторая стадия данго, песочной кошки, ростка и жаворонка. Тело остаётся котом первой стадии своей породы, так что костюмы сидят как надо; меняются хвост, то, что за спиной, и земля под лапами: хвост-кисть и росчерк туши, кружащие буквы, хвост-вопрос и граф заметок, борода до земли, хвост-моти, растущая горка песка, бутон на голове и большие листья по бокам, хвост-веер и лучи солнца',
       'wn.mochi1222.t': 'У кошки-моти своё имя', 'wn.mochi1222.d': 'В китайском и корейском порода, что растёт в снежок и облако, называлась так же, как кот-данго. Теперь это кошка-моти и там. Ваши коты не меняются',
       'tame.ask': 'Какая карточка связана с этой?',
       'tame.askReason': 'Какую карточку ты связал по этой причине?',
@@ -26515,13 +26497,13 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'stage.weaver': 'Кошка-ткачиха', 'stage.weaver2': 'Ткачиха нитей', 'stage.weaver3': 'Ткачиха звёздной паутины',
       'stage.owl': 'Кошка-сова', 'stage.owl2': 'Сова лунного пера', 'stage.owl3': 'Звёздная сова',
       'stage.dash': 'Кошка-вихрь', 'stage.dash2': 'Громовой вихрь', 'stage.dash3': 'Огненный вихрь',
-      'stage.star': 'Звёздная кошка', 'stage.star2': 'Галактическая кошка', 'stage.star3': 'Звёздный ангел',
+      'stage.star': 'Звёздная кошка', 'stage.star2': 'Галактическая кошка', 'stage.star3': 'Звёздная вспышка',
       'stage.twin': 'Двухвостая кошка', 'stage.twin2': 'Двухвостая с лисьим огнём', 'stage.twin3': 'Нэкомата',
       'breed.sprout': 'Кошка-росток', 'breed.tide': 'Кошка-капелька', 'breed.gear': 'Кошка-шестерёнка', 'breed.dragon': 'Кошка-дракончик',
       'stage.sprout': 'Кошка-росток', 'stage.sprout2': 'Росток с бутоном', 'stage.sprout3': 'Хранительница рощи',
       'stage.tide': 'Кошка-капелька', 'stage.tide2': 'Капелька-волна', 'stage.tide3': 'Морской дракон',
       'stage.gear': 'Кошка-шестерёнка', 'stage.gear2': 'Заводная шестерёнка', 'stage.gear3': 'Меха-шестерёнка',
-      'stage.dragon': 'Кошка-дракончик', 'stage.dragon2': 'Крылатый дракончик', 'stage.dragon3': 'Огненный дракон',
+      'stage.dragon': 'Кошка-дракончик', 'stage.dragon2': 'Шипастый дракончик', 'stage.dragon3': 'Огненный дракон',
       'breed.lark': 'Кошка-жаворонок', 'breed.hourglass': 'Песочная кошка',
       'stage.lark': 'Кошка-жаворонок', 'stage.lark2': 'Жаворонок зари', 'stage.lark3': 'Солнечный жаворонок',
       'stage.hourglass': 'Песочная кошка', 'stage.hourglass2': 'Струящийся песок', 'stage.hourglass3': 'Хранительница времени',
@@ -43301,13 +43283,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   I.NEWS = [
     // [Plus] 포크 릴리스는 '<상류>-plus.N' 으로 넣는다. 글은 i18n-plus.js 에
     { v: '2.12.0-plus.11', rows: [['evolveneed1223', 'sparkle', 'cats']] },
-    { v: '2.12.0-plus.10', rows: [['kagami1223', 'heart', 'cats'], ['forestar1223', 'sparkle', 'cats'], ['ears1223', 'paw', 'cats']] },
+    { v: '2.12.0-plus.10', rows: [['forestar1223', 'sparkle', 'cats'], ['ears1223', 'paw', 'cats']] },
     { v: '2.12.0-plus.9', rows: [['starlight1223', 'sparkle', 'cats']] },
     { v: '2.12.0-plus.8', rows: [['dangobelly1222', 'paw', 'cats']] },
     { v: '2.12.0-plus.7', rows: [['zoomies1222', 'paw', 'cats']] },
-    { v: '2.12.0-plus.6', rows: [['evolve1222', 'sparkle', 'cats']] },
-    { v: '2.12.0-plus.5', rows: [['fur1222', 'sparkle', 'cats']] },
-    { v: '2.12.0-plus.4', rows: [['forms1222', 'sparkle', 'cats'], ['mochi1222', 'paw', 'cats']] },
+    { v: '2.12.0-plus.4', rows: [['mochi1222', 'paw', 'cats']] },
     { v: '2.12.0-plus.3', rows: [['star1219', 'sparkle', 'cats'], ['tame1219', 'paw', 'cats']] },
     { v: '2.12.0-plus.2', rows: [['connect1210', 'link', 'review']] },
     { v: '2.12.0-plus.1', rows: [['kasa1205', 'sparkle', 'shop'], ['dango1205', 'heart', 'cats'], ['vary1205', 'paw', 'wardrobe']] },
@@ -43557,15 +43537,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.star1219.t': '별밤 고양이의 새 모습', 'wn.star1219.d': '별밤 고양이가 1단계부터 날씬한 허리 · 긴 다리 · 별 끝 꼬리 · 이마 별로 물방울 고양이와 한눈에 달라요. 털색은 검정이 기본이고, 꼬리가 생김새인 품종은 긴 꼬리로만 와요. 이미 모은 고양이도 맞춰져요',
       'wn.tame1219.t': '길들이기 문제가 섞여요', 'wn.tame1219.d': '길들이기 문제는 이유를 적은 카드로 절반까지만, 나머지는 이웃 카드로 내요. 이유를 적은 카드가 몇 장 없어도 매번 같은 문제만 나오지 않아요',
       'wn.dangobelly1222.t': '경단 고양이의 배가 찹쌀떡처럼 하얘요', 'wn.dangobelly1222.d': '경단 고양이 세 단계 모두 배와 턱이 털색과 상관없이 찹쌀떡처럼 하얘져서, 초코 털 경단도 배가 잘 보여요',
-      'wn.starlight1223.t': '별밤 고양이의 별 무늬가 검은 털에서도 보여요', 'wn.starlight1223.d': '별밤 고양이의 꼬리 끝 별 · 가슴 별 · 소용돌이 꼬리가 털색과 상관없이 하얀 별빛이 되어, 기본 털색인 검정에서도 잘 보여요. 3단계 소용돌이는 한 줄로 감기는 나선으로 다시 그렸어요',
-      'wn.kagami1223.t': '경단 고양이 3단계의 배가 가가미모치가 됐어요', 'wn.kagami1223.d': '3단계 경단 고양이의 하얀 배가 턱부터 발까지 곧은 줄이던 것을, 작은 떡이 큰 떡 위에 올라앉은 가가미모치 모양으로 바꿨어요. 허리에서 끊겨 떡 두 개로 보여요',
+      'wn.starlight1223.t': '별밤 고양이의 별 무늬가 검은 털에서도 보여요', 'wn.starlight1223.d': '별밤 고양이의 별 무늬가 털색과 상관없이 하얀 별빛이 되어, 기본 털색인 검정에서도 잘 보여요',
       'wn.forestar1223.t': '별밤 고양이의 이마 별이 눈을 가리지 않아요', 'wn.forestar1223.d': '별밤 고양이의 이마 별이 작아져서 정수리에만 있어요. 전에는 눈 높이까지 내려와 검정 털의 노란 눈과 한 덩이로 보였고, 곁눈질하면 눈을 덮었어요',
       'wn.evolveneed1223.t': '진화 조건이 쉬워졌어요', 'wn.evolveneed1223.d': '모든 품종이 더 낮은 레벨에서 진화해요 (2단계 Lv.10~12, 3단계 Lv.25~30). 글자는 2단계에 전의 40%, 3단계에 30%만 있으면 되고, 링크 · 이은 카드 · 쓴 날 · 밤에 쓴 날 · 아침에 쓴 날 · 집중 세션은 절반이면 돼요. 이미 새 조건을 채운 고양이는 바로 진화해요',
       'wn.ears1223.t': '졸거나 배고플 때도 귀가 보여요', 'wn.ears1223.d': '꾸벅꾸벅 졸 때 · 배고플 때 · 잘 때 귀를 통째로 한 칸 내리던 탓에, 둥근 귀 · 작은 세모 귀 · 접힌 귀는 머리에 묻혀 사라지고 뾰족 귀는 점 하나만 남았어요. 이제는 높은 귀만 끝을 접고 낮은 귀는 그대로라서, 몸을 말고 잘 때도 귀가 보여요',
       'wn.zoomies1222.t': '우다다 할 때 꼬리가 잘리지 않아요', 'wn.zoomies1222.d': '우다다 할 때 고양이가 화면 끝에 닿을 때까지만 달려서, 불꽃 바람의 갈라진 꼬리 · 날개 · 나비 · 옷이 더는 잘리지 않아요. 몸이 넓은 고양이는 조금 덜 달려요',
-      'wn.evolve1222.t': '여덟 품종의 진화 모습을 다시 그렸고, 무늬는 옷 밑으로 갔어요', 'wn.evolve1222.d': '바람 · 별가루 · 새싹 · 모래시계 · 톱니 · 모찌 · 종달새 · 경단 고양이의 2 · 3단계는 이제 소품을 더하지 않고 꼬리 · 털 · 몸매가 바뀌어요. 바람 고양이는 들쭉날쭉한 갈기와 갈라진 번개 꼬리가 자라고, 별가루 고양이는 꼬리가 은하처럼 말리고 3단계에 하얀 깃털 날개가 돋아요. 새싹 고양이는 머리 위에 꽃봉오리가 맺혔다가 피고, 모래시계 고양이는 몸속에 모래가 떨어지고 꼬리가 시계가 돼요. 톱니 고양이는 태엽 꼬리에서 플러그 꼬리와 고글로, 모찌 고양이는 3단계에 구름 같은 털 뭉치가 되고, 종달새 고양이는 부채 꼬리와 금빛 가슴털, 경단 고양이는 경단 꼬리가 생겨요. 무늬 · 뿔 · 새싹은 옷과 모자 밑에 그려지고 떠다니는 효과만 그 위에 그려져요. 두꼬리 · 물방울 · 올빼미 · 아기용 고양이는 밧줄 · 방울 · 물결 · 도는 빛을 덜었고, 여우불은 꼬리를 따라 움직여요',
-      'wn.fur1222.t': '책벌레와 치즈 고양이는 진화하면 털이 달라져요', 'wn.fur1222.d': '2단계가 이제 1단계에 애니메이션만 얹은 모습이 아니에요. 책벌레는 볼에 책장 같은 갈기, 가슴에 글줄 무늬, 두루마리 꼬리가 생기고, 치즈 고양이는 머리가 넓어지고 줄무늬와 굵은 고리 꼬리가 생겨요. 3단계는 그대로 이어져요: 갈기가 어깨까지 내려오고 두루마리가 풀리며, 볼과 가슴 털이 하얗게 세고 고리 꼬리가 머리 위로 솟아요',
-      'wn.forms1222.t': '진화 모습 아홉 가지를 다시 그렸어요', 'wn.forms1222.d': '책벌레 2 · 3단계, 치즈 2 · 3단계, 경단 · 모래시계 · 새싹 · 종달새 2단계. 몸은 그 품종의 1단계 그대로라 코스튬이 꼭 맞고, 바뀌는 건 꼬리 · 등 뒤 · 발치예요: 붓 꼬리와 먹 획, 도는 글자, 물음표 꼬리와 노트 그래프, 땅까지 늘어진 수염, 찹쌀떡 꼬리, 쌓이는 모래, 머리 위 봉오리와 양옆의 큰 잎, 부채 꼬리와 햇살',
       'wn.mochi1222.t': '모찌 고양이로 이름이 바뀌었어요', 'wn.mochi1222.d': '눈뭉치 · 구름으로 자라는 품종은 경단 고양이와 이름이 같았어요. 이제 모찌 고양이예요. 모은 고양이는 그대로예요',
       'tame.ask': '이 카드와 이어진 카드는?',
       'tame.askReason': '내가 이 이유로 이은 카드는?',
@@ -43584,13 +43560,13 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'stage.weaver': '거미줄 고양이', 'stage.weaver2': '실타래 거미줄', 'stage.weaver3': '별그물 거미줄',
       'stage.owl': '올빼미 고양이', 'stage.owl2': '달깃 올빼미', 'stage.owl3': '별밤 올빼미',
       'stage.dash': '바람 고양이', 'stage.dash2': '번개 바람', 'stage.dash3': '불꽃 바람',
-      'stage.star': '별가루 고양이', 'stage.star2': '은하 별가루', 'stage.star3': '천사 별가루',
+      'stage.star': '별가루 고양이', 'stage.star2': '은하 별가루', 'stage.star3': '별빛 별가루',
       'stage.twin': '두꼬리 고양이', 'stage.twin2': '여우불 두꼬리', 'stage.twin3': '쌍불 네코마타',
       'breed.sprout': '새싹 고양이', 'breed.tide': '물방울 고양이', 'breed.gear': '톱니 고양이', 'breed.dragon': '아기용 고양이',
       'stage.sprout': '새싹 고양이', 'stage.sprout2': '꽃봉오리 새싹', 'stage.sprout3': '숲지기 새싹',
       'stage.tide': '물방울 고양이', 'stage.tide2': '파도 물방울', 'stage.tide3': '해룡 물방울',
       'stage.gear': '톱니 고양이', 'stage.gear2': '태엽 톱니', 'stage.gear3': '강철 톱니',
-      'stage.dragon': '아기용 고양이', 'stage.dragon2': '날개 아기용', 'stage.dragon3': '화룡',
+      'stage.dragon': '아기용 고양이', 'stage.dragon2': '가시 아기용', 'stage.dragon3': '화룡',
       'breed.lark': '종달새 고양이', 'breed.hourglass': '모래시계 고양이',
       'stage.lark': '종달새 고양이', 'stage.lark2': '아침해 종달새', 'stage.lark3': '햇살 종달새',
       'stage.hourglass': '모래시계 고양이', 'stage.hourglass2': '흐르는 모래시계', 'stage.hourglass3': '시간지기 모래시계',
@@ -43696,15 +43672,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.star1219.t': 'The Stardust cat\'s new look', 'wn.star1219.d': 'From stage 1 the Stardust cat has a narrow waist, long legs, a star-tipped tail and a forehead star, so it no longer looks like the Droplet cat. Black fur by default, and breeds whose tail is part of the design only come with a long tail. Cats you already have are adjusted too',
       'wn.tame1219.t': 'Taming questions are mixed', 'wn.tame1219.d': 'Taming takes at most half of its questions from cards with a written reason and the rest from linked neighbors, so a vault with only a few reason cards doesn\'t ask the same questions every time',
       'wn.dangobelly1222.t': 'The Dango cat\'s belly is mochi white', 'wn.dangobelly1222.d': 'In all three stages the Dango cat\'s belly and chin are now mochi white on every fur, so a chocolate Dango no longer looks all one color',
-      'wn.starlight1223.t': 'The Stardust cat\'s star marks show on black fur', 'wn.starlight1223.d': 'The Stardust cat\'s tail-tip star, chest star and spiral tail are now starlight white on every fur, so they show on black, its default fur. The stage 3 spiral is redrawn as a single winding line',
-      'wn.kagami1223.t': 'The stage 3 Dango cat\'s belly is a kagami mochi', 'wn.kagami1223.d': 'The stage 3 Dango cat\'s white belly used to run straight from chin to feet. Now a small mochi sits on a bigger one, like kagami mochi, with a break at the waist',
+      'wn.starlight1223.t': 'The Stardust cat\'s star marks show on black fur', 'wn.starlight1223.d': 'The Stardust cat\'s star marks are now starlight white on every fur, so they show on black, its default fur',
       'wn.forestar1223.t': 'The Stardust cat\'s forehead star no longer covers its eyes', 'wn.forestar1223.d': 'The Stardust cat\'s forehead star is smaller and stays on top of the head. It used to reach down to the eyes, blending into the yellow eyes on black fur and covering one when the cat glanced aside',
       'wn.evolveneed1223.t': 'Evolving takes less', 'wn.evolveneed1223.d': 'Every breed evolves at a lower level (Lv.10–12 for stage 2, Lv.25–30 for stage 3). Stage 2 needs 40% of the chars it used to and stage 3 needs 30%; links, connections, writing days, late nights, early mornings and focus sessions are halved. A cat that already meets the new conditions evolves right away',
       'wn.ears1223.t': 'Ears stay visible when a cat is sleepy or hungry', 'wn.ears1223.d': 'A sleepy, hungry or sleeping cat used to lower its ears by a whole row, so round, small and folded ears sank into the head and pointy ears shrank to a dot. Now tall ears only fold their tips and short ears stay put, so cats curled up asleep show their ears too',
       'wn.zoomies1222.t': 'Zoomies stay on screen', 'wn.zoomies1222.d': 'During zoomies the cat only runs until it touches the edge, so the Blaze gale\'s forked tail, wings, the butterfly and clothes are no longer cut off. Wide cats run a little less far',
-      'wn.evolve1222.t': 'Eight breeds redrawn, and markings sit under clothes', 'wn.evolve1222.d': 'Stages 2 and 3 of the Gale, Stardust, Sprout, Hourglass, Gear, Mochi, Lark and Dango cats no longer add props; the tail, fur and shape change instead. The Gale cat grows a jagged mane and a forked bolt tail, the Stardust cat\'s tail curls into a galaxy and stage 3 grows white feathered wings, a bud grows on the Sprout cat\'s head and then blooms, sand falls inside the Hourglass cat and its tail becomes a clock, the Gear cat goes from a spring tail to a plug tail and a visor, the Mochi cat turns into a cloud of fur at stage 3, the Lark cat grows a fan tail and a gold breast, and the Dango cat grows a dango tail. Markings, horns and sprouts sit under clothes and hats; only floating effects draw on top. The Twin-tail, Droplet, Owl and Dragonling cats lose their rope, bell, waves and orbiting lights, and the foxfire follows the tails',
-      'wn.fur1222.t': 'Bookworm and Cheese cats grow new fur as they evolve', 'wn.fur1222.d': 'Stage 2 is no longer stage 1 plus an animation. The Bookworm grows a ruff of pages on its cheeks, lines of text on its chest and a scroll for a tail; the Cheese cat gets a wider head, tabby stripes and a thick ringed tail. Stage 3 carries on: the ruff reaches the shoulders and the scroll unrolls; the cheek and chest fur turn white and the ringed tail rises above the head',
-      'wn.forms1222.t': 'Nine evolution looks redrawn', 'wn.forms1222.d': 'Bookworm 2 and 3, Cheese 2 and 3, and stage 2 of the Dango, Hourglass, Sprout and Lark cats. The body stays the breed\'s stage-1 cat so costumes fit; what changes is the tail, what\'s behind the cat and the ground: a brush tail and ink swash, orbiting letters, a question-mark tail and a note graph, a beard down to the ground, a mochi tail, piling sand, a bud on the head with big leaves beside it, a fan tail and sun rays',
       'wn.mochi1222.t': 'The Mochi cat has its own name', 'wn.mochi1222.d': 'In Chinese and Korean the breed that grows into Snowball and Cloud shared its name with the Dango cat. It is the Mochi cat there too now. Your cats are unchanged',
       'tame.ask': 'Which card is linked to this one?',
       'tame.askReason': 'Which card did you link for this reason?',
@@ -43723,13 +43695,13 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'stage.weaver': 'Weaver cat', 'stage.weaver2': 'Thread weaver', 'stage.weaver3': 'Starweb weaver',
       'stage.owl': 'Owl cat', 'stage.owl2': 'Moonfeather owl', 'stage.owl3': 'Starry owl',
       'stage.dash': 'Gale cat', 'stage.dash2': 'Thunder gale', 'stage.dash3': 'Blaze gale',
-      'stage.star': 'Stardust cat', 'stage.star2': 'Galaxy stardust', 'stage.star3': 'Angel stardust',
+      'stage.star': 'Stardust cat', 'stage.star2': 'Galaxy stardust', 'stage.star3': 'Starburst stardust',
       'stage.twin': 'Twin-tail cat', 'stage.twin2': 'Foxfire twin-tail', 'stage.twin3': 'Nekomata',
       'breed.sprout': 'Sprout cat', 'breed.tide': 'Droplet cat', 'breed.gear': 'Gear cat', 'breed.dragon': 'Dragonling cat',
       'stage.sprout': 'Sprout cat', 'stage.sprout2': 'Bud sprout', 'stage.sprout3': 'Grove keeper',
       'stage.tide': 'Droplet cat', 'stage.tide2': 'Wave droplet', 'stage.tide3': 'Sea dragon',
       'stage.gear': 'Gear cat', 'stage.gear2': 'Clockwork gear', 'stage.gear3': 'Mecha gear',
-      'stage.dragon': 'Dragonling cat', 'stage.dragon2': 'Winged dragonling', 'stage.dragon3': 'Fire dragon',
+      'stage.dragon': 'Dragonling cat', 'stage.dragon2': 'Spiked dragonling', 'stage.dragon3': 'Fire dragon',
       'breed.lark': 'Lark cat', 'breed.hourglass': 'Hourglass cat',
       'stage.lark': 'Lark cat', 'stage.lark2': 'Sunrise lark', 'stage.lark3': 'Sunbeam lark',
       'stage.hourglass': 'Hourglass cat', 'stage.hourglass2': 'Sandfall hourglass', 'stage.hourglass3': 'Timekeeper',
@@ -43835,15 +43807,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.star1219.t': '星塵貓的新外型', 'wn.star1219.d': '星塵貓從一階就有收腰、長腿、星形尾尖和額頭星星，不會再和水滴貓長得一樣。毛色預設黑色，尾巴是造型的品種只會以長尾出現。已經收服的貓也會一起調整',
       'wn.tame1219.t': '收服題會混著出', 'wn.tame1219.d': '收服題最多一半出自寫了理由的卡，其餘出自有連結的鄰居卡。寫了理由的卡只有幾張時，也不會每次都是同樣的題目',
       'wn.dangobelly1222.t': '糰子貓的肚子變成麻糬白', 'wn.dangobelly1222.d': '糰子貓三個階段的肚子和下巴都改成麻糬般的白色，不管什麼毛色都看得清楚，巧克力色的糰子貓不再整隻同一個顏色',
-      'wn.starlight1223.t': '星塵貓的星星記號在黑毛上也看得見', 'wn.starlight1223.d': '星塵貓的尾巴尖星星、胸口星星和漩渦尾巴不管什麼毛色都改成白色星光，預設的黑毛也看得清楚。三階的漩渦重畫成一圈圈往內捲的螺旋',
-      'wn.kagami1223.t': '糰子貓三階的肚子變成鏡餅', 'wn.kagami1223.d': '三階糰子貓的白肚子原本是從下巴到腳的一條直線，現在改成小麻糬疊在大麻糬上的鏡餅，在腰身斷開，看得出是兩塊麻糬',
+      'wn.starlight1223.t': '星塵貓的星星記號在黑毛上也看得見', 'wn.starlight1223.d': '星塵貓的星星記號不管什麼毛色都改成白色星光，預設的黑毛也看得清楚',
       'wn.forestar1223.t': '星塵貓的額頭星星不再擋住眼睛', 'wn.forestar1223.d': '星塵貓額頭的星星縮小了，只在頭頂。以前星星一直長到眼睛旁邊，黑毛的黃眼睛和星星連成一塊，往旁邊看時還會蓋住眼睛',
       'wn.evolveneed1223.t': '進化條件放寬了', 'wn.evolveneed1223.d': '所有品種進化需要的等級都降低了（二階 Lv.10–12，三階 Lv.25–30）。字數二階只要原本的 40%、三階只要 30%，連結、串連、寫作天數、深夜寫作天數、早晨寫作天數和專注時段都減半。已經達到新條件的貓會馬上進化',
       'wn.ears1223.t': '打盹和肚子餓時耳朵不會再不見', 'wn.ears1223.d': '貓打盹、肚子餓和睡著時，原本會把整個耳朵往下壓一格，圓耳、小三角耳和折耳就陷進頭裡不見，尖耳也只剩一個點。現在高的耳朵只折下耳尖，矮的耳朵維持原樣，捲成一團睡覺的貓也看得到耳朵',
       'wn.zoomies1222.t': '跑酷暴走不會再切到尾巴', 'wn.zoomies1222.d': '跑酷暴走時，貓只跑到碰到畫面邊緣為止，烈焰疾風貓的分岔尾、翅膀、蝴蝶背飾和衣服都不會再被切掉。身形寬的貓跑的距離會短一點',
-      'wn.evolve1222.t': '八個品種的進化重畫，花紋改在衣服底下', 'wn.evolve1222.d': '疾風貓、星塵貓、芽芽貓、沙漏貓、齒輪貓、麻糬貓、雲雀貓、糰子貓的二、三階不再加道具，改成尾巴、毛色和身形在變：疾風貓長出鋸齒鬃毛和分岔閃電尾，星塵貓的尾巴捲成星雲、三階長出白色羽翼，芽芽貓的頭頂結出花苞再開花，沙漏貓身體裡落沙、尾巴變成時鐘，齒輪貓從發條尾長成插頭尾和護目鏡，麻糬貓三階變成一團雲朵毛，雲雀貓長出扇尾和金色胸毛，糰子貓長出糰子尾巴。花紋、角和新芽畫在衣服和帽子底下，只有飄著的效果在上面。雙尾貓、水滴貓、夜梟貓、幼龍貓拿掉了繩子、鈴鐺、浪花和繞圈的光點，雙尾貓的狐火跟著尾巴擺',
-      'wn.fur1222.t': '書卷貓和起司貓進化會長出新毛', 'wn.fur1222.d': '二階不再只是一階加上動畫。書卷貓臉頰長出書頁般的鬃毛、胸口有字行花紋、尾巴變成卷軸；起司貓頭變寬，長出虎斑條紋和粗環尾。三階接著長：鬃毛到肩、卷軸攤開；頰毛和胸毛變白、環尾高過頭頂',
-      'wn.forms1222.t': '九個進化外型重畫', 'wn.forms1222.d': '書卷貓二、三階，起司貓二、三階，糰子貓、沙漏貓、芽芽貓、雲雀貓二階。身體維持該品種一階的貓形，衣服合身；改變的是尾巴、背後和腳邊：毛筆尾和墨筆觸、環繞的字母、問號尾和筆記圖、垂到地面的鬍子、麻糬尾、堆高的沙、頭頂的花苞和兩側的大葉、扇尾與光芒',
       'wn.mochi1222.t': '麻糬貓有自己的名字了', 'wn.mochi1222.d': '長成雪球、雲朵的那個品種原本和糰子貓同名，現在叫麻糬貓。已收服的貓不受影響',
       'tame.ask': '哪一張卡跟它連在一起？',
       'tame.askReason': '你用這個理由連到了哪一張卡？',
@@ -43862,13 +43830,13 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'stage.weaver': '織網貓', 'stage.weaver2': '牽絲織網貓', 'stage.weaver3': '星網織網貓',
       'stage.owl': '夜梟貓', 'stage.owl2': '月羽夜梟貓', 'stage.owl3': '星夜梟貓',
       'stage.dash': '疾風貓', 'stage.dash2': '雷光疾風貓', 'stage.dash3': '烈焰疾風貓',
-      'stage.star': '星塵貓', 'stage.star2': '銀河星塵貓', 'stage.star3': '天使星塵貓',
+      'stage.star': '星塵貓', 'stage.star2': '銀河星塵貓', 'stage.star3': '星芒星塵貓',
       'stage.twin': '雙尾貓', 'stage.twin2': '狐火雙尾貓', 'stage.twin3': '雙焰貓又',
       'breed.sprout': '芽芽貓', 'breed.tide': '水滴貓', 'breed.gear': '齒輪貓', 'breed.dragon': '幼龍貓',
       'stage.sprout': '芽芽貓', 'stage.sprout2': '花苞芽芽貓', 'stage.sprout3': '森靈芽芽貓',
       'stage.tide': '水滴貓', 'stage.tide2': '浪花水滴貓', 'stage.tide3': '海龍水滴貓',
       'stage.gear': '齒輪貓', 'stage.gear2': '發條齒輪貓', 'stage.gear3': '機甲齒輪貓',
-      'stage.dragon': '幼龍貓', 'stage.dragon2': '飛翼幼龍貓', 'stage.dragon3': '炎龍貓',
+      'stage.dragon': '幼龍貓', 'stage.dragon2': '棘刺幼龍貓', 'stage.dragon3': '炎龍貓',
       'breed.lark': '雲雀貓', 'breed.hourglass': '沙漏貓',
       'stage.lark': '雲雀貓', 'stage.lark2': '晨曦雲雀貓', 'stage.lark3': '日光雲雀貓',
       'stage.hourglass': '沙漏貓', 'stage.hourglass2': '流沙沙漏貓', 'stage.hourglass3': '時之守護沙漏貓',
@@ -43974,15 +43942,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'wn.star1219.t': 'Новый облик звёздного кота', 'wn.star1219.d': 'С первой стадии у звёздного кота тонкая талия, длинные лапы, хвост со звездой на кончике и звезда на лбу, так что он больше не похож на кота-каплю. Шерсть по умолчанию чёрная, а породы с фигурным хвостом приходят только с длинным хвостом. Уже пойманные коты тоже подстраиваются',
       'wn.tame1219.t': 'Вопросы приручения перемешаны', 'wn.tame1219.d': 'Приручение берёт не больше половины вопросов из карточек с написанной причиной, остальные — из связанных соседей, так что с парой карточек с причинами вопросы не повторяются каждый раз',
       'wn.dangobelly1222.t': 'У кота-данго белое брюшко, как моти', 'wn.dangobelly1222.d': 'На всех трёх стадиях брюшко и подбородок кота-данго теперь белые, как моти, при любом окрасе, так что шоколадный данго больше не сливается в один цвет',
-      'wn.starlight1223.t': 'Звёзды звёздного кота видны и на чёрной шерсти', 'wn.starlight1223.d': 'Звезда на кончике хвоста, звезда на груди и хвост-спираль звёздного кота теперь белые, как звёздный свет, при любом окрасе, так что они видны и на чёрной шерсти по умолчанию. Спираль третьей стадии перерисована одной закрученной линией',
-      'wn.kagami1223.t': 'Брюшко кота-данго третьей стадии стало кагами-моти', 'wn.kagami1223.d': 'Белое брюшко кота-данго третьей стадии раньше шло прямой полосой от подбородка до лап. Теперь маленькое моти сидит на большом, как кагами-моти, а на талии они разделены',
+      'wn.starlight1223.t': 'Звёзды звёздного кота видны и на чёрной шерсти', 'wn.starlight1223.d': 'Звёзды звёздного кота теперь белые, как звёздный свет, при любом окрасе, так что они видны и на чёрной шерсти по умолчанию',
       'wn.forestar1223.t': 'Звезда на лбу звёздного кота больше не закрывает глаза', 'wn.forestar1223.d': 'Звезда на лбу звёздного кота стала меньше и держится на макушке. Раньше она доходила до глаз, на чёрной шерсти сливалась с жёлтыми глазами и закрывала глаз, когда кот косился в сторону',
       'wn.evolveneed1223.t': 'Эволюция стала проще', 'wn.evolveneed1223.d': 'Все породы эволюционируют на более низком уровне (2-я стадия — ур. 10–12, 3-я — ур. 25–30). Для 2-й стадии нужно 40% прежних символов, для 3-й — 30%; ссылок, связей, дней письма, поздних вечеров, ранних утр и сеансов концентрации нужно вдвое меньше. Кот, который уже выполнил новые условия, эволюционирует сразу',
       'wn.ears1223.t': 'Уши не пропадают, когда кот сонный или голодный', 'wn.ears1223.d': 'Сонный, голодный или спящий кот раньше опускал уши на целый ряд, и круглые, маленькие и сложенные уши тонули в голове, а остренькие превращались в точку. Теперь высокие уши только загибают кончики, низкие остаются на месте, и у котов, спящих клубочком, уши тоже видны',
       'wn.zoomies1222.t': 'Беготня больше не обрезает хвост', 'wn.zoomies1222.d': 'Когда кошка носится как угорелая, она бежит только до края окна, поэтому раздвоенный хвост огненного вихря, крылья, бабочка и одежда больше не обрезаются. Широкие кошки пробегают чуть меньше',
-      'wn.evolve1222.t': 'Восемь пород перерисованы, а узоры теперь под одеждой', 'wn.evolve1222.d': 'Вторая и третья стадии кошки-вихря, звёздной кошки, ростка, песочной кошки, шестерёнки, моти, жаворонка и кота-данго больше не добавляют предметы: меняются хвост, мех и фигура. У кошки-вихря вырастают зубчатая грива и раздвоенный хвост-молния, хвост звёздной кошки закручивается в галактику, а на третьей стадии вырастают белые перистые крылья, на голове ростка завязывается бутон и потом раскрывается, внутри песочной кошки сыплется песок, а хвост становится часами, у шестерёнки хвост-пружина сменяется хвостом-вилкой и визором, кошка-моти на третьей стадии становится облаком меха, у жаворонка появляются хвост-веер и золотая грудка, а у кота-данго хвост-данго. Узоры, рога и ростки рисуются под одеждой и шапками, сверху только парящие эффекты. Двухвостая кошка, капелька, сова и дракончик лишились верёвки, колокольчика, волн и кружащих огоньков, а лисьи огоньки двигаются вместе с хвостами',
-      'wn.fur1222.t': 'Книжница и сырная кошка отращивают новый мех', 'wn.fur1222.d': 'Вторая стадия больше не выглядит как первая с анимацией. У книжницы на щеках вырастает грива из страниц, на груди появляются строчки, а хвост становится свитком; у сырной кошки шире голова, появляются полоски и толстый хвост в кольцах. Третья стадия продолжает: грива доходит до плеч, свиток разворачивается; мех на щеках и груди белеет, а полосатый хвост поднимается выше головы',
-      'wn.forms1222.t': 'Девять обликов эволюции перерисованы', 'wn.forms1222.d': 'Книжница 2 и 3, сырная кошка 2 и 3, вторая стадия данго, песочной кошки, ростка и жаворонка. Тело остаётся котом первой стадии своей породы, так что костюмы сидят как надо; меняются хвост, то, что за спиной, и земля под лапами: хвост-кисть и росчерк туши, кружащие буквы, хвост-вопрос и граф заметок, борода до земли, хвост-моти, растущая горка песка, бутон на голове и большие листья по бокам, хвост-веер и лучи солнца',
       'wn.mochi1222.t': 'У кошки-моти своё имя', 'wn.mochi1222.d': 'В китайском и корейском порода, что растёт в снежок и облако, называлась так же, как кот-данго. Теперь это кошка-моти и там. Ваши коты не меняются',
       'tame.ask': 'Какая карточка связана с этой?',
       'tame.askReason': 'Какую карточку ты связал по этой причине?',
@@ -44001,13 +43965,13 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'stage.weaver': 'Кошка-ткачиха', 'stage.weaver2': 'Ткачиха нитей', 'stage.weaver3': 'Ткачиха звёздной паутины',
       'stage.owl': 'Кошка-сова', 'stage.owl2': 'Сова лунного пера', 'stage.owl3': 'Звёздная сова',
       'stage.dash': 'Кошка-вихрь', 'stage.dash2': 'Громовой вихрь', 'stage.dash3': 'Огненный вихрь',
-      'stage.star': 'Звёздная кошка', 'stage.star2': 'Галактическая кошка', 'stage.star3': 'Звёздный ангел',
+      'stage.star': 'Звёздная кошка', 'stage.star2': 'Галактическая кошка', 'stage.star3': 'Звёздная вспышка',
       'stage.twin': 'Двухвостая кошка', 'stage.twin2': 'Двухвостая с лисьим огнём', 'stage.twin3': 'Нэкомата',
       'breed.sprout': 'Кошка-росток', 'breed.tide': 'Кошка-капелька', 'breed.gear': 'Кошка-шестерёнка', 'breed.dragon': 'Кошка-дракончик',
       'stage.sprout': 'Кошка-росток', 'stage.sprout2': 'Росток с бутоном', 'stage.sprout3': 'Хранительница рощи',
       'stage.tide': 'Кошка-капелька', 'stage.tide2': 'Капелька-волна', 'stage.tide3': 'Морской дракон',
       'stage.gear': 'Кошка-шестерёнка', 'stage.gear2': 'Заводная шестерёнка', 'stage.gear3': 'Меха-шестерёнка',
-      'stage.dragon': 'Кошка-дракончик', 'stage.dragon2': 'Крылатый дракончик', 'stage.dragon3': 'Огненный дракон',
+      'stage.dragon': 'Кошка-дракончик', 'stage.dragon2': 'Шипастый дракончик', 'stage.dragon3': 'Огненный дракон',
       'breed.lark': 'Кошка-жаворонок', 'breed.hourglass': 'Песочная кошка',
       'stage.lark': 'Кошка-жаворонок', 'stage.lark2': 'Жаворонок зари', 'stage.lark3': 'Солнечный жаворонок',
       'stage.hourglass': 'Песочная кошка', 'stage.hourglass2': 'Струящийся песок', 'stage.hourglass3': 'Хранительница времени',
@@ -49750,22 +49714,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     return { ...base, ...o, map: { ...base.map, rows: [...EARS3, ...rows], tail: tail || base.map.tail, cy: base.map.cy + n / 2, ry: base.map.ry + n / 2, _meta: undefined } };
   };
   const GOLD = '#ffd65a', WHITE = '#fff4e2';
-  // 머리 뒤 둥근 테: 점 n 개, color(k) 로 칠한다. spin 은 초당 도는 양 (0 이면 멈춰 있다)
-  function headRing(g, a, t, { n, rx, ry, color, spin = 0 }) {
-    for (let k = 0; k < n; k++) {
-      const ang = t * spin + (k * Math.PI * 2) / n;
-      this.px(a.hx + Math.cos(ang) * rx, a.top + 4 + Math.sin(ang) * ry, color(k), false);
-    }
-  }
   // 잘 때(몸을 만다)는 큰 조각을 안 그린다
   const awake = (f) => function (g, a, t) { if (!a.curled) f.call(this, g, a, t); };
-  // 등 뒤 날개 한 쌍 (천천히 퍼덕인다)
-  const WING = ['...OOO..', '..OWWWO.', '.OWWWWWO', 'OWWSWWWO', 'OWWWSWWO', '.OWWWWO.', '.OWOWOO.', '..O.O...'];
-  const wings = (colors) => awake(function (g, a, t) {
-    const m = colors(g), up = per(t, 1.6, 0.8) ? 0 : 1;
-    this.pattern(WING, a.right - 1, a.neck - 9 + up, m, false);
-    this.pattern(mir(WING), a.left - 6, a.neck - 9 + up, m, false);
-  });
 
   /* ── 치즈: 고양이 → 공부 고양이(넓어진 머리 · 이마와 볼과 옆구리의 줄무늬 · 굵은 고리 꼬리 · 머리 옆 물음표가 느낌표로)
    *          → 현자(하얗게 센 볼 갈기 · 가슴의 흰 수염 털 · 긴 흰 눈썹 · 머리 위까지 솟은 고리 꼬리) ──
@@ -50033,7 +49983,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     },
   );
 
-  /* ── 올빼미: 올빼미 → 달깃(접은 날개 · 부채 꼬리 · 깃 눈썹) → 별밤(펼친 날개 · 등 뒤 초승달 · 별) ── */
+  /* ── 올빼미: 올빼미 → 달깃(접은 날개 · 부채 꼬리 · 깃 눈썹) → 별밤(양옆으로 부풀린 깃 · 등 뒤 초승달 · 별) ── */
   const owl1 = body(
     ['.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OSBBBBBBBBBBBSO', 'OSSBBBBBBBBBSSO', '.OSBBBBBBBBBSO.', '..OBBBBBBBBBO..', '...OBOOOOOBO...', '...OOO...OOO...'],
     { x: 13, y: 4, rows: ['.OO.', 'OBBO', 'OSBO', 'OBBO', 'OSBO', '.OO.'] },
@@ -50057,6 +50007,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     { x: 13, y: 8, rows: ['.OOO.', 'OSBSO', 'OBSBO', 'OSBSO', '.OOO.'] },
     { ...OWL_E, mark: marks(moon, awake(owlFace)) },
   );
+  const OWL_FLUFF = ['..OO', '.OSL', 'OSLL', 'OLLL', '.OSL', 'OSLL', 'OLLL', '.OSL', '..OO'];
   const owl3 = form(
     [...OWL_HEAD, 'OSSSBLBLBLBSSSO', '.OSSBBBBBBBSSO.', '..OOBOOOOOBOO..', '...OOO...OOO...'],
     { x: 13, y: 8, rows: ['..OOO.', '.OSBSO', 'OSBSBO', 'OBSBSO', 'OSBSBO', '.OOOO.'] },
@@ -50068,7 +50019,12 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
           // 등 뒤에 걸린 큰 초승달
           this.pattern(['...YYYY..', '.YYYY....', '.YYY.....', 'YYY......', 'YYY......', 'YYY......', '.YYY.....', '.YYYY....', '...YYYY..'], a.right - 1, a.top - 9, { Y: GOLD }, false);
         }),
-        wings((g) => ({ O: g.c.outline, W: g.c.body, S: g.c.stripe || g.c.shade })),
+        // 부풀린 깃: 머리 · 몸 양옆으로 비늘처럼 겹친 깃이 삐져나와 몸이 둥글고 넓어진다 (2026-12-24: 전엔 펼친 날개였는데 날개 코스튬과 겹쳤다)
+        awake(function (g, a) {
+          const m = { O: g.c.outline, L: g.c.body, S: g.c.stripe || g.c.shade };
+          this.pattern(OWL_FLUFF, a.left - 4, a.top + 2, m, false);
+          this.pattern(mir(OWL_FLUFF), a.right + 1, a.top + 2, m, false);
+        }),
       ),
       mark: marks(moon, awake(owlFace)),
     },
@@ -50129,7 +50085,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
 
   /* ── 별밤 (귀함): 날씬한 허리 · 긴 다리 · 별 모양 끝의 가는 꼬리 · 이마 별 · 별가루
    *        → 은하(꼬리 끝이 소용돌이 은하로 말린다 · 가슴의 별 모양 흰 털 · 한 마디 긴 다리, 효과는 소용돌이 가운데의 반짝임)
-   *        → 천사(소용돌이가 한 바퀴 반으로 커져 귀 위로 솟고 · 등에서 은하빛 날개가 돋고 · 가슴 별 털이 넓어진다) ──
+   *        → 별빛(소용돌이가 한 바퀴 반으로 커져 귀 위로 솟고 · 어깨와 허리에서 별 끝 같은 흰 털이 뻗어 몸이 별 꼴 · 가슴 별 털이 넓어진다) ──
    * 1단계도 물방울(둥근 배 · 물고기 꼬리)과 한눈에 다르게 (2026-12-19). 꼬리는 엉덩이 위쪽에서 나와 별 끝이 귀 옆까지 올라간다
    * 2026-12-22: 2단계는 몸을 두른 행성 고리(앞쪽 반이 옷 위로 지나갔다), 3단계는 다른 품종과 같은 흰 날개 · 머리 위 고리 · 도는 빛이라 바꿨다
    * 2026-12-23: 별 무늬(L: 꼬리 끝 별 · 가슴 별 털 · 소용돌이)는 털색과 상관없이 흰 별빛 (light). 기본 털색인 검정에선 털의 밝은 색이 몸과 거의 같아 안 보였다.
@@ -50175,11 +50131,10 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     { x: 12, y: -1, rows: ['....OOO..', '...OLLLO.', '..OLOOOLO', '..OLOLOLO', '..OLOOLLO', '..OLO.OO.', '..OLO....', '.OLO.....', 'OLO......', 'OO.......'] },
     { light: WHITE, mark: marks(dust(8), foreStar, galaxy([[5, 3], [5, 1], [7, 3], [6, 4]])), top: coreFlash(5, 3, 2.8) },
   );
-  // 천사: 소용돌이가 한 바퀴 반으로 커져 귀 위로 솟고, 등에서 은하빛 날개(세 깃)가 돋고, 가슴의 별 털이 어깨까지 넓어진다.
-  // 효과는 2단계처럼 소용돌이 가운데의 반짝임 하나 (더 자주)
-  const ANGEL = { O: '#7c6fd0', W: '#ffffff', n: '#d9d0ff', Y: GOLD };
-  // 위로 솟은 깃 날개 (오른쪽). 다른 품종의 둥근 날개(WING)와 다르게 끝이 뾰족하고 깃 줄이 비스듬하다
-  const STAR_WING = ['......OO.', '....OOWWO', '...OWWWnO', '..OWWWnWO', '.OWWWnWWO', 'OWWWnWWnO', 'OWWnWWnO.', 'OWnWWnO..', '.OnWnO...', '..OOO....'];
+  // 별빛: 소용돌이가 한 바퀴 반으로 커져 귀 위로 솟고, 어깨와 허리에서 별 끝 같은 흰 털이 뾰족하게 뻗어 몸이 별 꼴이 된다 (머리가 위 꼭짓점).
+  // 가슴의 별 털이 어깨까지 넓어진다. 효과는 2단계처럼 소용돌이 가운데의 반짝임 하나 (더 자주)
+  // 2026-12-24: 전엔 등에서 돋은 은하빛 날개였다. 날개 코스튬과 겹쳐서 몸의 털이 별 끝으로 뻗게 바꿨다
+  const STAR_POINT = ['OOOO......', 'OLLLOOO...', '.OLLLLLOO.', '..OOLLLLLL', '....OLLLLL', '....OLLLLL', '...OLLLLLO', '..OLLLOOO.', '..OOOO....'];
   const star3 = form(
     [...STAR_HEAD, '..OBBBBLBBBBO..', '..OLLLLLLLLLO..', '...OLLLLLLLO...', '....OLLLLLO....', '....OLOOOLO....', '....OBO.OBO....', '....OBO.OBO....', '.....OO.OO.....'],
     { x: 12, y: -6, rows: ['....OOOOO..', '...OLLLLLO.', '..OLOOOOOLO', '..OLOLLLOLO', '..OLOLOLOLO', '..OLOLOLOLO', '..OLOLOOOLO', '..OLOLLLLO.', '..OLOOOOO..', '.OLO.......', 'OLO........', 'OO.........'] },
@@ -50187,14 +50142,14 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       light: WHITE,
       sparkle: '#ffffff',
       back: awake(function (g, a, t) {
-        // 등에서 돋은 흰 날개: 천천히 퍼덕이고, 깃마다 별가루가 깜빡인다
-        const up = per(t, 1.8, 0.9) ? 0 : 1, y = a.neck - 10 + up;
-        this.pattern(STAR_WING, a.right - 1, y, ANGEL, false);
-        this.pattern(mir(STAR_WING), a.left - 7, y, ANGEL, false);
-        for (const [dx, dy, k] of [[6, 2, 0], [4, 5, 1], [2, 7, 2]]) {
+        // 별 끝 털: 끝마다 별가루가 깜빡인다
+        const m = { O: g.c.outline, L: WHITE }, by = g.y0 + g.m.rows.length - 1 + g.grow, y = by - STAR_POINT.length + 1;
+        this.pattern(STAR_POINT, g.x0 - 3, y, m, false);
+        this.pattern(mir(STAR_POINT), g.x0 + 8, y, m, false);
+        for (const [dx, dy, k] of [[1, 1, 0], [3, 7, 1]]) {
           if (Math.sin(t * 2.2 + k * 2.1) < 0.3) continue;
-          this.px(a.right - 1 + dx, y + dy, GOLD, false);
-          this.px(a.left - 7 + 8 - dx, y + dy, GOLD, false);
+          this.px(g.x0 - 3 + dx, y + dy, GOLD, false);
+          this.px(g.x0 + 17 - dx, y + dy, GOLD, false);
         }
       }),
       mark: marks(dust(8), foreStar, galaxy([[6, 4], [6, 1], [9, 4], [7, 7], [5, 5]])),
@@ -50262,19 +50217,20 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
 
   /* ══ 새 품종 넷 (2026-11) ══ */
 
-  /* ── 새싹: 머리에 떡잎 · 잎 꼬리 → 꽃봉오리(귀 사이의 큰 봉오리 · 머리 양옆으로 늘어진 큰 잎 · 목이 생긴 몸 · 초록 잎 꼬리)
-   *        → 숲지기(봉오리가 큰 꽃으로 피고 · 머리 양옆의 잎이 잎 달린 가지 뿔로 · 한 줄 더 길어진 몸 · 더 큰 잎 꼬리, 효과는 흩날리는 꽃잎) ──
+  /* ── 새싹: 이마의 잎 무늬 · 초록 잎 꼬리 → 꽃봉오리(귀 사이의 큰 봉오리 · 머리 양옆으로 늘어진 큰 잎 · 목이 생긴 몸 · 초록 잎 꼬리)
+   *        → 숲지기(봉오리가 큰 꽃으로 피고 · 머리 양옆의 잎이 귀보다 높이 선다 · 한 줄 더 길어진 몸 · 더 큰 잎 꼬리, 효과는 흩날리는 꽃잎) ──
    * 2026-12-22: 2단계의 땅에서 타고 오르는 덩굴 · 발치 새싹, 3단계의 화관 · 목걸이 · 도는 빛은 몸에 붙지 않은 물건이라 걷어 냈다.
    * 2026-12-24: 자라는 건 머리 위다 (떡잎 → 봉오리 → 꽃). 꼬리는 잎 모양 그대로 커지고, 꼬리 칸에 초록을 칠해 같이 흔들린다 (onTail) */
   const LEAF = { G: '#6fcf5a', g: '#3f9a3a', P: '#ff8fb5', p: '#e0608a', Y: GOLD, K: '#7a5a32', O: '#2f5a2a', W: '#ffd0e0' };
   const SPR_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', 'OBBBBMMMMMBBBBO', '.OBBBMMMMMBBBO.'];
   const SPR_FEET = ['..OBBOOOOOBBO..', '..OOO.....OOO..'];
-  // 머리의 새싹 (털이라 모자가 덮는다)
-  const sproutLeaf = (rows) => function (g, a, t) {
-    const s = per(t, 3, 0.4) ? 1 : 0;
-    this.pattern(rows, a.hx - 3 + s, a.top + 1 - rows.length, LEAF);
-  };
-  const sprout1 = form([...SPR_HEAD, '.OBBBBMMMBBBBO.', ...SPR_FEET], { x: 13, y: 5, rows: ['..OO', '.OLO', 'OLLO', 'OLO.', 'OO..'] }, { mark: sproutLeaf(['GG...GG', '.GGgGG.', '...g...']) });
+  // 이마의 잎 무늬 (털 무늬라 모자가 덮는다). 2026-12-24: 전엔 머리 위로 솟은 떡잎이었는데 새싹 코스튬(sprout)과 같은 물건이라 무늬로 바꿨다
+  function sproutMark(g, a) {
+    this.pattern(['.G.', 'GgG', '.g.'], a.hx - 1, a.top, LEAF);
+  }
+  const sprout1 = form([...SPR_HEAD, '.OBBBBMMMBBBBO.', ...SPR_FEET], { x: 13, y: 5, rows: ['..OO', '.OLO', 'OLLO', 'OLO.', 'OO..'] }, {
+    mark: marks(sproutMark, awake(function (g) { onTail.call(this, g, ['....', '..G.', '.Gg.', '.g..'], LEAF); })),
+  });
   // 꼬리 도트 위에 색을 칠한다: rows 의 (i, j) 가 꼬리 칸 자리, 글자는 m 의 색. 줄마다 꼬리 흔들림을 따라간다
   function onTail(g, rows, m) {
     if (!g.tailAt) return;
@@ -50308,11 +50264,11 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       }),
     },
   );
-  // 숲지기: 2단계에서 이어진다. 귀 사이 봉오리가 큰 꽃으로 피고, 머리 양옆의 잎이 잎 달린 가지 뿔로 뻗고,
+  // 숲지기: 2단계에서 이어진다. 귀 사이 봉오리가 큰 꽃으로 피고, 머리 양옆에 늘어졌던 잎이 귀보다 높이 곧게 서고,
   // 몸이 한 줄 더 길어지고, 잎 꼬리가 더 커진다. 효과는 흩날리는 꽃잎 하나
-  // 2026-12-24: 전엔 귀에서 솟은 가지 뿔 + 꼬리 끝의 꽃이었다. 2단계 봉오리가 머리로 올라가서 꽃도 머리에서 핀다
+  // 2026-12-24: 전엔 귀에서 솟은 가지 뿔 + 꼬리 끝의 꽃이었다. 2단계 봉오리가 머리로 올라가서 꽃도 머리에서 핀다. 가지 뿔은 사슴뿔 코스튬(antlers)과 겹쳐서 잎으로
   const BLOOM = ['...OOO...', '..OPWPO..', '.OOPPPOO.', 'OPPpYpPPO', 'OWPYYYPWO', 'OPPpYpPPO', '.OOPPPOO.', '..OPPPO..', '...OgO...', '...ggg...'];
-  const BRANCH = ['....GGG..', '.GG.GGK.G', 'GGG..KKGG', '.GK..KK.G', '..KK.KK..', '...KKK...', '...KK....', '..KK.....', '.KK......'];
+  const TALL_LEAF = ['.OO..', 'OGGO.', 'OGgGO', 'OGGgO', '.OGgO', '.OGGO', '..OGO', '..OGO', '...OO'];
   const sprout3 = form(
     [...SPR_HEAD.slice(0, 5), '.OBBBBBBBBBBBO.', '..OBBMMMMMBBO..', '.OBBMMMMMMMBBO.', '.OBBMMMMMMMBBO.', '.OBBBMMMMMBBBO.', ...SPR_FEET],
     { x: 13, y: 2, rows: ['.....OO.', '....OLLO', '...OLLLO', '..OLLLLO', '.OLLLLLO', '.OLLLLO.', '.OLLLO..', '.OLLO...', 'OLLO....', 'OBO.....', 'OO......'] },
@@ -50320,9 +50276,10 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       sparkle: '#eaffd8',
       back: awake(function (g, a, t) {
         const s = per(t, 3, 0.4) ? 1 : 0;
-        this.pattern(BRANCH, a.hx + 5, a.top - 7, LEAF, false);
-        this.pattern(mir(BRANCH), a.hx - 13, a.top - 7, LEAF, false);
-        this.pattern(BLOOM, a.hx - 4 + s, a.top - 10, { ...LEAF, O: g.c.outline }, false);
+        const m = { ...LEAF, O: g.c.outline };
+        this.pattern(TALL_LEAF, a.hx - 10, a.top - 7, m, false);
+        this.pattern(mir(TALL_LEAF), a.hx + 6, a.top - 7, m, false);
+        this.pattern(BLOOM, a.hx - 4 + s, a.top - 10, m, false);
       }),
       mark: awake(function (g) {
         onTail.call(this, g, ['........', '.....GG.', '....GGg.', '...GGgG.', '..GGgGG.', '..GgGG..', '..gGG...', '..gG....', '.gG.....'], LEAF);
@@ -50462,7 +50419,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     },
   );
 
-  /* ── 아기용 (귀함): 작은 뿔 → 날개(박쥐 날개 · 굵어진 뿔, 효과는 콧김) → 화룡(큰 날개 · 긴 뿔 · 줄무늬 배, 효과는 불 뿜기) ──
+  /* ── 아기용 (귀함): 작은 뿔 → 가시(일어선 비늘 배 몸통 · 볼 옆 가시 갈기 · 머리 높이까지 솟은 가시 꼬리 · 굵어진 뿔, 효과는 콧김) → 화룡(어깨 넓은 큰 몸통 · 세 가시 갈기 · 귀 위로 솟은 굵은 가시 꼬리 · 긴 뿔, 효과는 불 뿜기) ──
    * 2026-12-22: 뿔은 머리의 일부라 모자 밑에 그린다. 3단계의 이마 보석 · 콧김 · 도는 빛은 걷어 냈다 (효과는 단계마다 하나) */
   const DRG = { H: GOLD, h: '#d9a21f', M: '#a56ae8', m: '#6f3fb8', O: '#3a2458', R: '#ff5a5a', W: '#ffffff' };
   const DRG_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', '..OBBMMMMMBBO..', '..OBMMMMMMMBO..'];
@@ -50477,32 +50434,30 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     for (const d of [-1, 1]) this.pattern(['WW', 'WW'], a.hx + d * (3 + Math.round(p * 6)) - (d < 0 ? 1 : 0), a.my + 1 - Math.round(p * 6), { W: 'rgba(255,255,255,0.75)' }, false);
   }
   const dragon1 = form([...DRG_HEAD, '..OBBMMMMMBBO..', ...DRG_FEET], { x: 13, y: 4, rows: ['..O..', '.OLO.', 'OLLLO', '.OBO.', '.OBO.', 'OBO..', 'OO...'] }, { mark: horns(['H', 'H', 'h']) });
-  const SWING = ['OOOO....', 'OMMMOO..', 'OMmMMMO.', 'OMOMmMMO', 'OO.OMOMO', '....O.O.'];
+  // 볼 옆으로 삐죽삐죽 돋은 가시 갈기 (왼쪽 것, 오른쪽 끝이 몸 쪽). 털색이라 몸의 일부로 보이고, 끝만 뿔 색
+  const frill = (rows) => awake(function (g, a) {
+    const m = { O: g.c.outline, L: g.c.body, H: DRG.H };
+    this.pattern(rows, a.left + 1 - rows[0].length, a.top + 2, m, false);
+    this.pattern(mir(rows), a.right, a.top + 2, m, false);
+  });
+  // 가시 아기용: 턱 밑으로 비늘 배의 몸통이 두 줄 생겨 일어서고, 볼 옆으로 가시 갈기 두 개가 돋고, 꼬리가 굵어져 머리 높이까지 솟으며 등 쪽으로 가시가 줄지어 난다. 뿔이 굵어진다. 효과는 콧김
+  // 2026-12-24: 전엔 박쥐 날개였다. 날개 코스튬(devilwings 등)과 겹쳐서, 2 · 3단계 모두 날개 대신 몸통 · 갈기 · 꼬리 · 뿔이 자란다
   const dragon2 = form(
-    [...DRG_HEAD, '..OBMMMMMMMBO..', '..OBBMMMMMBBO..', ...DRG_FEET],
-    { x: 13, y: 3, rows: ['..O..', '.OLO.', 'OLLLO', 'OLLLO', '.OBO.', '.OBO.', 'OBO..', 'OO...'] },
+    [...DRG_HEAD, '.OBBMMMMMMMBBO.', '.OBBMSMSMSMBBO.', '..OBBMMMMMBBO..', ...DRG_FEET],
+    { x: 13, y: -1, rows: ['....O..', '...OLO.', '..OLLLO', '.OLLLLO', '..OOBO.', '...OBOO', '..OBBO.', '..OBBOO', '..OBBO.', '.OBBOO.', '.OBBO..', 'OBBBO..', 'OBBO...', 'OBO....', 'OO.....'] },
     {
-      back: awake(function (g, a, t) {
-        const up = per(t, 1.2, 0.6) ? 0 : 1;
-        this.pattern(SWING, a.right - 1, a.neck - 7 + up, DRG, false);
-        this.pattern(mir(SWING), a.left - 6, a.neck - 7 + up, DRG, false);
-      }),
+      back: frill(['..OO', '.OHL', 'OHLL', '.OOL', 'OHLL', '..OO']),
       mark: horns(['.H', 'HH', 'Hh', 'h.']),
       top: awake(snort),
     },
   );
-  const BWING_UP = ['.......OOO.', '.....OOMMMO', '...OOMMmMMO', '.OOMMMmMMMO', 'OMMMmMMOMMO', 'OMmMMMO.OMO', 'OMMMOO..OMO', 'OMOO.....O.', 'OO.........'];
-  const BWING_DN = ['OOOO.......', 'OMMMOOO....', 'OMmMMMMOO..', 'OMMmMMMMMO.', '.OMMmMMOMMO', '.OMMMMO.OMO', '..OMMO..OMO', '..OMO....O.', '...O.......'];
+  // 화룡: 어깨가 머리만큼 넓은 큰 몸통(비늘 배 세 줄)이 되고, 가시 갈기가 세 개로 늘고 길어지고, 굵은 꼬리가 귀 위까지 솟아 큰 화살촉 끝과 가시가 달린다. 뿔이 길어진다. 효과는 불 뿜기
   const dragon3 = form(
-    [...DRG_HEAD, '.OOBMMMMMMMBOO.', '.OBBSMMMMMSBBO.', '..OBBMMMMMBBO..', ...DRG_FEET],
-    { x: 13, y: 1, rows: ['...O..', '..OLO.', '.OLLLO', '..OLO.', '..OBO.', '.OBSO.', '.OBO..', 'OBSO..', 'OBO...', 'OO....'] },
+    [...DRG_HEAD, 'OOBBMMMMMMMBBOO', 'OBBBMSMSMSMBBBO', 'OBBBMMSMSMMBBBO', '.OBBBMSMSMBBBO.', '.OBBOOOOOOOBBO.', '..OOO.....OOO..'],
+    { x: 13, y: -5, rows: ['.....O...', '....OLO..', '...OLLLO.', '..OLLLLLO', '.OLLLLLLO', '..OOOBBO.', '....OBBOO', '....OBBO.', '...OBBBOO', '...OBBBO.', '..OBBBOO.', '..OBBBO..', '.OBBBBOO.', '.OBBBBO..', '.OBBBO...', 'OBBBBO...', 'OBBBO....', 'OBBO.....', 'OBO......', 'OO.......'] },
     {
       sparkle: '#ffe9ff',
-      back: awake(function (g, a, t) {
-        const W = per(t, 1.4, 0.7) ? BWING_UP : BWING_DN;
-        this.pattern(W, a.right - 1, a.neck - 11, DRG, false);
-        this.pattern(mir(W), a.left - 9, a.neck - 11, DRG, false);
-      }),
+      back: frill(['...OO', '..OHL', 'OHHLL', '.OOLL', 'OHHLL', '.OOLL', 'OHHLL', '..OOO']),
       mark: horns(['..H', '.HH', 'HH.', 'Hh.', 'h..']),
       top: awake(function (g, a, t) {
         // 몇 초마다 불을 뿜는다
@@ -50511,15 +50466,15 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
           const len = Math.round(Math.sin(p * Math.PI) * 11);
           for (let i = 1; i <= len; i++) {
             const h = Math.min(3, 1 + Math.floor(i / 3)), fl = (Math.floor(t * 12) + i) % 2;
-            for (let j = -h + fl; j <= h - fl; j++) this.px(a.left - 1 - i, a.my + 1 + j, Math.abs(j) < h - 1 ? (i < 4 ? FIRE.W : FIRE.Y) : FIRE.R, false);
+            for (let j = -h + fl; j <= h - fl; j++) this.px(a.left - 5 - i, a.my + 1 + j, Math.abs(j) < h - 1 ? (i < 4 ? FIRE.W : FIRE.Y) : FIRE.R, false);
           }
         }
       }),
     },
   );
 
-  /* ── 종달새: 이마의 작은 해 · 깃털 꼬리 → 아침해(옆구리에 접은 날개 · 가슴 줄무늬 · 아침놀 빛 가슴 · 세 깃 부채 꼬리 · 깃 장식)
-   *          → 햇살(접었던 날개를 위로 펼치고 · 금빛 가슴 · 다섯 깃 부채 꼬리, 효과는 머리 뒤 해 후광) ──
+  /* ── 종달새: 이마의 작은 해 · 깃털 꼬리 → 아침해(가는 새 다리 · 귀 사이의 깃 볏 · 넓게 부푼 아침놀 빛 가슴 · 머리 높이까지 솟은 세 깃 부채 꼬리)
+   *          → 햇살(더 긴 다리 · 어깨 뒤에서 머리 위까지 펼쳐지는 다섯 깃 큰 부채 꼬리 · 몸 밖으로 부푼 금빛 가슴) ──
    * 2026-12-22: 2단계의 등 뒤로 떠오르는 해, 3단계의 목 갈기(옷 위에 그려졌다) · 도는 빛을 걷어 냈다. 날개는 몸 무늬(접은 날개)에서 펼친 날개로 */
   const SUN = { Y: GOLD, y: '#fff3a8', R: '#ffa64d', O: '#c7742a' };
   const LARK_HEAD = ['.OBBBBBBBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO', '.OBBBBBBBBBBBO.', '.OBBBBMMMBBBBO.'];
@@ -50530,49 +50485,55 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     // 머리 위 깃 한 올 (가끔 까딱)
     this.pattern(per(t, 2.6, 0.4) ? ['.L', 'L.'] : ['L.', 'L.'], a.hx, a.top - 2, { L: g.c.light });
   }
-  function larkCrest(g, a, t) {
-    // 깃 장식 세 올 (바람에 흔들린다)
-    const s = per(t, 2, 1) ? 0 : 1;
-    this.pattern(['R.y.R', '.RyR.', '..R..'], a.hx - 2 + s, a.top - 5, SUN);
-  }
   // 가슴 털빛: 몸 도트의 가슴(M) 칸 자리 (a.neck = 몸 일곱째 줄), 옷이 덮는다. 2단계는 아침놀 주황, 3단계는 금빛
   const larkBreast = (c, cells) => function (g, a) {
     for (const [dx, dy] of cells) this.px(a.hx + dx, a.neck + dy, c);
   };
   const lark1 = form([...LARK_HEAD, '..OBBBMMMBBBO..', ...LARK_FEET], { x: 13, y: 4, rows: ['..OO.', '.OLLO', 'OLBLO', 'OLLO.', 'OBO..', 'OO...'] }, { ...LARK_E, mark: larkSun });
-  // 아침해: 옆구리에 접은 날개 무늬, 가슴에 줄무늬와 아침놀 빛, 꼬리는 세 깃 부채, 이마 위로 깃 장식
+  // 아침해: 새처럼 가는 다리로 선다. 가슴이 머리만큼 넓게 부풀고, 귀 사이에 깃 볏이 서고, 꼬리가 머리 높이까지 솟은 금빛 끝 세 깃 부채가 된다
+  // 2026-12-24: 옆구리의 접은 날개 무늬 · 떠 있는 깃 장식은 윤곽이 1단계와 거의 같았다. 등 뒤에 붙이는 건(날개 · 깃 부채) 코스튬과 겹치므로 몸 도트 · 꼬리 · 볏만 바꾼다
+  const LARK_PLUME = ['....OO.', '.O.OYRO', 'OROYRO.', 'ORYRO..', '.OOO...'];
+  const larkPlume = awake(function (g, a, t) {
+    this.pattern(LARK_PLUME, a.hx - 2 + (per(t, 2, 1) ? 0 : 1), a.top - 6, { ...SUN, O: g.c.outline }, false);
+  });
+  // 가는 새 다리 (몸 도트의 맨 아래 줄들, 외곽선 색 위에 주황을 칠한다)
+  const larkLegs = (n) => function (g) {
+    const by = g.y0 + g.m.rows.length - 1 + g.grow;
+    for (let k = 1; k <= n; k++) for (const i of [5, 9]) this.px(g.x0 + i, by - k, SUN.R);
+  };
   const lark2 = form(
-    [...LARK_HEAD, '.OBSBBMMMBBSBO.', 'OBSSBMSMSMBSSBO', '.OSSSBMMMBSSSO.', '...OBOOOOOBO...', '...OOO...OOO...'],
-    { x: 13, y: 2, rows: ['O.O.O', 'OLOLO', 'OLLLO', 'OLBLO', '.OLO.', '.OBO.', 'OBO..', 'OO...'] },
-    { ...LARK_E, mark: marks(larkSun, awake(larkCrest), larkBreast('#ffb36b', [[-1, 0], [0, 0], [1, 0], [-2, 1], [0, 1], [2, 1], [-1, 2], [0, 2], [1, 2]])) },
+    [...LARK_HEAD, 'OBBBBMMMMMBBBBO', 'OBBBBMMMMMBBBBO', '.OBBBBMMMBBBBO.', '..OOOBOOOBOOO..', '.....O...O.....', '....OOO.OOO....'],
+    { x: 13, y: 1, rows: ['..O.O.O.', '.OLOLOLO', '.OLOLOLO', '.OLLLLLO', '.OLLBLLO', '..OLLLO.', '..OLLO..', '.OLLO...', '.OBO....', 'OBO.....', 'OO......'] },
+    {
+      ...LARK_E,
+      back: larkPlume,
+      mark: marks(larkSun, larkBreast('#ffb36b', [[-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-2, 1], [0, 1], [2, 1], [-1, 2], [0, 2], [1, 2]]), awake(larkLegs(1)), awake(function (g) {
+        onTail.call(this, g, ['........', '..Y.Y.Y.', '..y.y.y.'], SUN);
+      })),
+    },
   );
-  // 햇살: 접었던 날개를 위로 펼친다(끝이 금빛인 뾰족한 새 날개). 옆구리 날개 무늬는 사라지고 가슴이 넓어져 금빛, 꼬리는 다섯 깃 부채. 효과는 머리 뒤 해 후광 하나
-  const LARK_WING = ['.......OO', '.....OOYO', '....OYYLO', '...OYLLLO', '..OYLLLOO', '.OYLLLLLO', 'OYLLLLOO.', 'OLLLLLLO.', 'OLLOLLO..', '.OO.OO...'];
+  // 햇살: 다리가 한 마디 더 길어지고, 가슴이 몸 밖으로 부풀어 금빛이 되고, 꼬리가 어깨 뒤에서 머리 위까지 펼쳐지는 다섯 깃 큰 부채가 된다 (금빛 끝 · 깃마다 눈 무늬)
+  // 2026-12-24: 위로 펼친 날개 · 머리 뒤 해 후광은 날개 · 후광 코스튬과 같은 물건이라 걷어 냈다
+  const LARK_PUFF3 = ['.OO', 'OLL', 'OLL', '.OL', 'OLL', '.OO'];
   const lark3 = form(
-    [...LARK_HEAD, '.OBBBMMMMMBBBO.', 'OBBBMMSMSMMBBBO', 'OBBBMSMSMSMBBBO', '.OBBBMMMMMBBBO.', '...OBOOOOOBO...', '...OOO...OOO...'],
-    { x: 13, y: 4, rows: ['O.O.O.O.O', 'OLOLOLOLO', 'OLLLLLLLO', '.OLLLLLO.', '..OLLLO..', '...OLO...', '..OBO....', '.OBO.....', 'OO.......'] },
+    [...LARK_HEAD, 'OBBBMMMMMMMBBBO', 'OBBBMMMMMMMBBBO', 'OBBBMMMMMMMBBBO', '.OBBBMMMMMBBBO.', '..OOOBOOOBOOO..', '.....O...O.....', '.....O...O.....', '....OOO.OOO....'],
+    { x: 9, y: -3, rows: ['..O.O.O.O.O..', '.OLOLOLOLOLO.', '.OLOLOLOLOLO.', '.OLLLLLLLLLO.', '.OLLLLLLLLLO.', '..OLLLLLLLO..', '..OLLLLLLLO..', '...OLLLLLO...', '...OLLLLO....', '...OLLLO.....', '..OLLLO......', '..OLLO.......', '.OLLO........', '.OBO.........', 'OBO..........', 'OO...........'] },
     {
       ...LARK_E,
       sparkle: '#fff7d6',
-      back: marks(
-        awake(function (g, a, t) {
-          // 머리 뒤 해 후광: 이어진 둥근 테에 빛이 천천히 돈다
-          const f = Math.floor(t * 4);
-          headRing.call(this, g, a, t, { n: 40, rx: 10, ry: 9, color: (k) => ((k + f) % 8 < 2 ? SUN.y : (k + f) % 8 < 5 ? SUN.Y : SUN.R) });
-        }),
-        awake(function (g, a, t) {
-          // 위로 펼친 날개 (천천히 퍼덕인다)
-          const m = { O: g.c.outline, L: g.c.body, Y: GOLD }, y = a.neck - 11 + (per(t, 1.4, 0.7) ? 0 : 1);
-          this.pattern(LARK_WING, a.right - 1, y, m, false);
-          this.pattern(mir(LARK_WING), a.left - 7, y, m, false);
-        }),
-      ),
-      mark: marks(larkSun, awake(larkCrest), larkBreast(GOLD, [[-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-3, 1], [-2, 1], [0, 1], [2, 1], [3, 1], [-3, 2], [-1, 2], [1, 2], [3, 2], [-2, 3], [-1, 3], [0, 3], [1, 3], [2, 3]])),
+      back: marks(larkPlume, awake(function (g, a) {
+        const m = { O: g.c.outline, L: g.c.body };
+        this.pattern(LARK_PUFF3, a.left - 3, a.neck - 1, m, false);
+        this.pattern(mir(LARK_PUFF3), a.right + 1, a.neck - 1, m, false);
+      })),
+      mark: marks(larkSun, larkBreast(GOLD, [[-3, 0], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [3, 0], [-3, 1], [-1, 1], [1, 1], [3, 1], [-3, 2], [-2, 2], [0, 2], [2, 2], [3, 2], [-2, 3], [-1, 3], [0, 3], [1, 3], [2, 3]]), awake(larkLegs(2)), awake(function (g) {
+        onTail.call(this, g, ['.............', '..Y.Y.Y.Y.Y..', '..y.y.y.y.y..', '..R.R.R.R.R..'], SUN);
+      })),
     },
   );
 
-  /* ── 모래시계: 이마의 모래시계 · 잘록한 허리 · 추 꼬리 → 흐르는 모래(몸이 모래시계 꼴로 잘록해지고, 잘록한 목으로 모래가 떨어져 아랫배에 쌓인다 · 커진 추 꼬리)
-   *            → 시간지기(아랫배가 더 커진 모래시계 몸 · 꼬리 끝 추가 째깍이는 시계판이 된다) ──
+  /* ── 모래시계: 이마의 모래시계 · 잘록한 허리 · 추 꼬리 → 흐르는 모래(머리 양옆으로 바닥까지 흘러내리는 모래 갈기 · 모래시계 꼴로 잘록한 몸 · 목으로 떨어져 아랫배에 쌓이는 모래 · 커진 추 꼬리)
+   *            → 시간지기(모래 갈기가 발치에 모래 언덕으로 쌓인다 · 아랫배가 더 커진 몸 · 꼬리 끝 추가 째깍이는 시계판이 된다) ──
    * 2026-12-22: 2단계의 추에서 떨어져 발치에 쌓이던 모래(꼬리와 따로 놀았다), 3단계의 등 뒤 시계판 · 허리띠(옷 위에 그려졌다) · 도는 빛을 걷어 냈다.
    * 떨어지는 모래는 몸 안의 무늬라 옷이 덮는다 */
   const SAND = { G: '#8a5a2b', g: '#f4c86a', S: '#d9a23f', W: '#fff1c2', y: '#d9a21f', K: '#5a3a1a' };
@@ -50592,18 +50553,32 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     if (L < full) this.px(a.hx, a.neck + (Math.floor(t * 6) % 2), SAND.G);
   };
   const hourglass1 = form([...HG_HEAD, '.OBBBMMMMMBBBO.', '.OBBBMMMMMBBBO.', ...HG_FEET], { x: 13, y: 5, rows: ['.OO', 'OLO', '.OO', '.O.', '.O.'] }, { mark: hourglassMark });
-  // 흐르는 모래: 허리가 더 잘록해져 몸이 모래시계 꼴이 되고(머리 = 윗칸, 아랫배 = 아랫칸), 목으로 모래알이 떨어져 아랫배에 쌓인다. 꼬리 끝 추가 커진다
+  // 모래 갈기: 머리 양옆에서 바닥까지 흘러내리는 모래 (줄무늬가 아래로 흐른다). rows 는 왼쪽 것(줄 길이가 같고 오른쪽 끝이 몸 쪽), 맨 아랫줄이 바닥. 몸 뒤에 그려 윤곽이 바뀐다
+  const sandMane = (rows) => function (g, a, t) {
+    const by = g.y0 + g.m.rows.length - 1 + g.grow, f = Math.floor(t * 2.5), O = g.c.outline;
+    for (const [R, x] of [[rows, g.x0 + 2 - rows[0].length], [mir(rows), g.x0 + 13]])
+      R.forEach((row, j) => {
+        const m = { O, F: (j - f) % 3 === 0 || (j - f) % 3 === -3 ? SAND.S : SAND.g };
+        this.pattern([row], x, by - rows.length + 1 + j, m, false);
+      });
+  };
+  // 흐르는 모래: 머리 양옆으로 모래 갈기가 바닥까지 흘러내리고, 허리가 더 잘록해져 몸이 모래시계 꼴이 되고(머리 = 윗칸, 아랫배 = 아랫칸),
+  // 목으로 모래알이 떨어져 아랫배에 쌓인다. 꼬리 끝 추가 커진다
+  // 2026-12-24: 잘록한 허리 · 커진 추만으로는 윤곽이 1단계와 거의 같았다
+  const MANE2 = ['....OO', '...OFF', '..OFFF', '..OFFF', '..OFFF', '.OFFFO', '.OFFFO', '.OFFFO', 'OFFFFO', 'OOOOOO'];
   const hourglass2 = form(
     [...HG_HEAD, '...OOBBBBBOO...', '..OBBBBBBBBBO..', '.OBBBBBBBBBBBO.', ...HG_FEET],
-    { x: 13, y: 2, rows: ['.OOO.', 'OLLLO', 'OLSLO', '.OOO.', '..O..', '..O..', '..O..', '..O..'] },
-    { mark: marks(hourglassMark, awake(sandFall([5, 4]))) },
+    { x: 17, y: 2, rows: ['.OOO.', 'OLLLO', 'OLSLO', '.OOO.', '..O..', '..O..', '.O...', 'O....'] },
+    { back: awake(sandMane(MANE2)), mark: marks(hourglassMark, awake(sandFall([5, 4]))) },
   );
-  // 시간지기: 아랫배가 한 줄 더 커지고, 꼬리 끝 추가 시계판이 되어 바늘이 1초에 한 칸씩 돈다
+  // 시간지기: 아랫배가 한 줄 더 커지고, 모래 갈기가 발치에서 모래 언덕으로 넓게 쌓이고, 꼬리 끝 추가 시계판이 되어 바늘이 1초에 한 칸씩 돈다
+  const MANE3 = ['......OO', '.....OFF', '....OFFF', '....OFFF', '....OFFF', '...OFFFO', '...OFFFO', '..OFFFFO', '.OFFFFFO', 'OFFFFFFO', 'OOOOOOOO'];
   const hourglass3 = form(
     [...HG_HEAD, '...OOBBBBBOO...', '..OBBBBBBBBBO..', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', '.OBBOOOOOOOBBO.', '..OOO.....OOO..'],
-    { x: 13, y: 1, rows: ['..OOO..', '.OLLLO.', 'OLLLLLO', 'OLLLLLO', 'OLLLLLO', '.OLLLO.', '..OOO..', '...O...', '..O....', '.O.....', 'O......'] },
+    { x: 18, y: 0, rows: ['..OOO..', '.OLLLO.', 'OLLLLLO', 'OLLLLLO', 'OLLLLLO', '.OLLLO.', '..OOO..', '...O...', '..O....', '.O.....', 'O......'] },
     {
       sparkle: '#fff1c2',
+      back: awake(sandMane(MANE3)),
       mark: marks(hourglassMark, awake(sandFall([6, 5, 4])), awake(function (g, a, t) {
         onTail.call(this, g, ['..yyy..', '.yWGWy.', 'yWWWWWy', 'yGWKWGy', 'yWWWWWy', '.yWGWy.', '..yyy..'], SAND);
         if (!g.tailAt) return;
@@ -50616,11 +50591,10 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     },
   );
 
-  /* ── 경단: 접힌 귀 · 동글동글 통통한 줄무늬 몸 · 발그레한 볼 · 흰 턱 → 찹쌀떡(더 둥근 몸 · 배의 둥근 흰 무늬 · 찹쌀떡 꼬리 · 찹쌀가루, 효과는 김) → 가가미모치(두 켜 몸 · 두 켜 떡 꼬리 · 머리 위 잎, 효과는 따뜻한 빛) ──
+  /* ── 경단: 접힌 귀 · 동글동글 통통한 줄무늬 몸 · 발그레한 볼 · 흰 턱 → 찹쌀떡(머리보다 넓은 흰 떡에 묻힌 몸 · 작은 떡 꼬리 · 찹쌀가루, 효과는 김) → 가가미모치(두 켜 떡, 효과는 따뜻한 빛) ──
    * 2026-12-05: 처음엔 삿갓 고양이였다. 삿갓 · 초록 목걸이는 코스튬이 됐다 (kit/accessories-plus.js) */
   const DANGO_HEAD = ['.OBBBSBSBSBBBO.', '.OBBBBBSBBBBBO.', '.OBBBBBBBBBBBO.', 'OBBBBBBBBBBBBBO', 'OBBBBBBBBBBBBBO'];
   const DANGO_SIDE = ['OBSBBBMMMBBBSBO', 'OBBSBBMMMBBSBBO'];
-  const DANGO_WAIST = '.OBSBBBBBBBSBO.'; // 가가미모치: 두 켜 사이 살짝 들어간 허리. 흰 배도 여기서 끊겨 떡 두 개로 보인다
   const DANGO_FEET = ['.OBBOOBBBOOBBO.', '..OO..OOO..OO..'];
   // 배(M)는 털색과 상관없이 찹쌀떡처럼 하얗다: 털의 배 색은 몸보다 살짝 밝을 뿐이라 초코 털에선 배가 안 보였다
   const DANGO_E = { eye: { w: 2, h: 2, spread: 3, dy: 0 }, belly: WHITE };
@@ -50636,38 +50610,45 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
     const b = per(t, 2.6, 1.3) ? 0 : 1;
     for (const [dx, dy] of [[-4, 1], [-1, 0], [2, 1], [5, 2], [-6, 3], [4, 4]]) this.px(a.hx + dx, a.top + dy + (dx % 2 ? b : 0), '#fffaf0');
   }
-  // 찹쌀떡(다이후쿠): 몸이 더 동그래지고 배에 소를 품은 듯 둥근 흰 무늬가 부푼다. 꼬리 끝은 짧은 대에 꽂힌 찹쌀떡 (짧은 꼬리면 떡만 남는다).
+  // 떡 덩이: 몸 뒤에 깔리는 흰 떡. halves = 줄마다 반폭 (위에서부터, 맨 아랫줄이 바닥). 몸보다 넓어서 윤곽이 바뀐다. 바닥에 붙어 있어 숨 쉴 때 안 들썩인다
+  const mochi = (halves) => function (g) {
+    const by = g.y0 + g.m.rows.length - 1 + g.grow, y0 = by - halves.length, cx = g.x0 + 7;
+    this.shape((x, y) => y >= y0 && y < by && Math.abs(x - cx) <= halves[y - y0], [cx - 13, y0, cx + 13, by - 1], () => WHITE, g.c.outline);
+  };
+  // 떡에 묻힌 몸: 턱 밑부터 흰 떡 (옆 외곽선이 없어 뒤의 떡 덩이와 이어진다)
+  const MOCHI_BODY = ['OBBBBBMMMBBBBBO', 'MBBMMMMMMMMMBBM'], MOCHI_ROW = 'MMMMMMMMMMMMMMM';
+  const mochiTail = (x, y) => ({ x, y, rows: ['.OOO.', 'OLLLO', 'OLLLO', '.OOO.'] });
+  // 찹쌀떡(다이후쿠): 고양이가 소가 됐다. 머리보다 넓은 둥근 흰 떡에 몸이 묻혀 머리와 발만 나오고, 꼬리는 어깨에 얹힌 작은 떡이 된다.
   // 머리 · 어깨에 찹쌀가루. 효과는 머리 뒤로 오르는 김 하나
   // 2026-12-22: 전엔 1단계 몸에 꼬리 · 김 · 발치 가루만 더한 모습이었다
+  // 2026-12-24: 배의 흰 무늬 · 대에 꽂힌 떡 꼬리로는 윤곽이 1단계 그대로였다. 몸이 통째로 떡이 되게
   const dango2 = form(
-    [...DANGO_HEAD, 'OBSBBBMMMBBBSBO', 'OBBSBMMMMMBSBBO', 'OBSBMMMMMMMBSBO', 'OBBSBMMMMMBSBBO', ...DANGO_FEET],
-    { x: 13, y: 4, rows: ['.OOO.', 'OLLLO', 'OLLLO', 'OLLLO', '.OOO.', '.OBO.', '.OBO.', '.OOO.'] },
+    [...DANGO_HEAD, ...MOCHI_BODY, MOCHI_ROW, MOCHI_ROW, ...DANGO_FEET],
+    mochiTail(17, 7),
     {
       ...DANGO_E,
-      back: awake(function (g, a, t) {
+      light: WHITE,
+      back: marks(awake(mochi([7, 8, 9, 10, 10, 10, 10, 10, 10, 9])), awake(function (g, a, t) {
         for (let k = 0; k < 3; k++) {
           const p = (t * 0.35 + k / 3) % 1;
           this.pattern(['.W', 'W.', '.W'], a.hx - 4 + k * 4 + Math.round(Math.sin(t * 2 + k)), a.top - 3 - Math.round(p * 7), { W: `rgba(255,255,255,${(0.8 * (1 - p)).toFixed(2)})` }, false);
         }
-      }),
+      })),
       mark: marks(dangoFace, dangoPowder),
     },
   );
-  // 머리 위 귤잎 한 가지 (가가미모치의 꼭대기, 털처럼 모자 밑에 그린다)
-  function dangoLeaf(g, a) {
-    this.pattern(['G.g', 'GgG', '.s.'], a.hx - 1, a.top - 3, { G: '#5fae3a', g: '#8dd05a', s: '#8a6a3a' });
-  }
-  // 가가미모치: 몸이 두 켜로 포개지고(허리가 살짝 들어간다), 꼬리 끝 찹쌀떡도 작은 떡이 큰 떡 위에 올라간 두 켜가 된다 (짧은 꼬리면 작은 떡만).
-  // 흰 배도 가가미모치: 입 밑의 작은 떡(5칸)이 큰 떡(7 → 9칸) 위에 올라앉는다 (2026-12-23: 전엔 턱부터 발까지 곧은 세 칸 줄이었다).
-  // 머리 위에 귤잎. 효과는 몸 둘레를 천천히 도는 따뜻한 빛 하나
+  // 가가미모치: 떡이 두 켜가 된다. 머리를 감싼 작은 떡이 넓은 아래 떡 위에 얹힌다 (사이가 잘록하다).
+  // 효과는 몸 둘레를 천천히 도는 따뜻한 빛 하나
+  // 2026-12-24: 전엔 배의 흰 무늬만 두 켜였고 윤곽은 2단계 그대로였다. 머리 위 귤 · 귤잎은 귤 코스튬(mikan)과 같은 물건이라 안 올린다
   const dango3 = form(
-    [...DANGO_HEAD, DANGO_SIDE[0], 'OBBSBMMMMMBSBBO', DANGO_WAIST, 'OBSBMMMMMMMBSBO', 'OBSMMMMMMMMMSBO', ...DANGO_FEET],
-    { x: 13, y: 4, rows: ['..OOO..', '.OLLLO.', '.OOOOO.', 'OLLLLLO', 'OLLLLLO', '.OOOOO.', '..OBO..', '..OOO..'] },
+    [...DANGO_HEAD, ...MOCHI_BODY, MOCHI_ROW, MOCHI_ROW, MOCHI_ROW, ...DANGO_FEET],
+    mochiTail(19, 9),
     {
       ...DANGO_E,
+      light: WHITE,
       sparkle: '#fff7e6',
-      back: awake(orbit('#ffe3a3', 6, 12, 0.35)),
-      mark: marks(dangoFace, dangoPowder, awake(dangoLeaf)),
+      back: marks(awake(orbit('#ffe3a3', 6, 14, 0.35)), awake(mochi([7, 8, 9, 9, 9, 9, 8, 11, 12, 12, 11]))),
+      mark: marks(dangoFace, dangoPowder),
     },
   );
 

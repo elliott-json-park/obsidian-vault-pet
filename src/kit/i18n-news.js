@@ -11,13 +11,11 @@
   I.NEWS = [
     // [Plus] 포크 릴리스는 '<상류>-plus.N' 으로 넣는다. 글은 i18n-plus.js 에
     { v: '2.12.0-plus.11', rows: [['evolveneed1223', 'sparkle', 'cats']] },
-    { v: '2.12.0-plus.10', rows: [['kagami1223', 'heart', 'cats'], ['forestar1223', 'sparkle', 'cats'], ['ears1223', 'paw', 'cats']] },
+    { v: '2.12.0-plus.10', rows: [['forestar1223', 'sparkle', 'cats'], ['ears1223', 'paw', 'cats']] },
     { v: '2.12.0-plus.9', rows: [['starlight1223', 'sparkle', 'cats']] },
     { v: '2.12.0-plus.8', rows: [['dangobelly1222', 'paw', 'cats']] },
     { v: '2.12.0-plus.7', rows: [['zoomies1222', 'paw', 'cats']] },
-    { v: '2.12.0-plus.6', rows: [['evolve1222', 'sparkle', 'cats']] },
-    { v: '2.12.0-plus.5', rows: [['fur1222', 'sparkle', 'cats']] },
-    { v: '2.12.0-plus.4', rows: [['forms1222', 'sparkle', 'cats'], ['mochi1222', 'paw', 'cats']] },
+    { v: '2.12.0-plus.4', rows: [['mochi1222', 'paw', 'cats']] },
     { v: '2.12.0-plus.3', rows: [['star1219', 'sparkle', 'cats'], ['tame1219', 'paw', 'cats']] },
     { v: '2.12.0-plus.2', rows: [['connect1210', 'link', 'review']] },
     { v: '2.12.0-plus.1', rows: [['kasa1205', 'sparkle', 'shop'], ['dango1205', 'heart', 'cats'], ['vary1205', 'paw', 'wardrobe']] },
