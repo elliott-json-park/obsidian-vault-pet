@@ -19,6 +19,8 @@ const { Store, DEFAULT_SETTINGS, DEFAULT_PET_NAME } = require('./store');
 const { KitHost, STATE_DEFAULTS } = require('./host');
 const { KitFrame } = require('./frame');
 const { PetStage } = require('./stage');
+const { listenTouch } = require('./touch');
+const { isMobile, pick, loadLocal, saveLocal } = require('./mobile');
 const { isLegacy, legacySummary, legacySettings, LEGACY_COSTUME } = require('./legacy');
 const { loadSafe, backupDaily, readJson } = require('./safedata');
 const { SyncBook } = require('./sync');
@@ -130,6 +132,8 @@ class HouseView extends ItemView {
       const r = el.getBoundingClientRect();
       st.forward({ clientX: r.left + e.clientX, clientY: r.top + e.clientY, screenX: e.screenX, screenY: e.screenY, buttons: 0, target: el });
     }, { passive: true });
+    // 모바일: 하우스가 고양이 밑에 있으면 그 iframe 이 터치를 먼저 받는다. 여기서도 고양이를 누른 것인지 본다
+    if (isMobile()) listenTouch(fw, () => this.plugin.stage && this.plugin.stage.touch, this.frame.iframe);
     fw.addEventListener('mousedown', () => {
       if (ws.getActiveViewOfType(HouseView) !== this) ws.setActiveLeaf(this.leaf, { focus: false });
     }, { capture: true });
@@ -193,6 +197,7 @@ class KitSettingTab extends PluginSettingTab {
     const el = this.containerEl;
     el.empty();
     el.createEl('p', { text: t('obs.settingsIntro'), cls: 'setting-item-description' });
+    if (isMobile()) el.createEl('p', { text: t('obs.mobileBeta'), cls: 'setting-item-description' });
     new Setting(el)
       .setName(t('obs.openHouse'))
       .setDesc(t('obs.openHouseDesc'))
@@ -361,6 +366,7 @@ class KitCommitPlugin extends Plugin {
     const firstInstall = !raw.settings || !!legacy;
     const saveHook = (now) => (now ? this.saveNow() : this.saveSoon());
     this.settings = new Store(raw.settings, DEFAULT_SETTINGS, saveHook);
+    if (isMobile()) this.useLocalSettings(raw.settings);
     this.state = new Store(raw.state, STATE_DEFAULTS, saveHook);
     this.meta = { scanned: false, baseline: { c: 0, l: 0, n: 0, s: 0 }, ...(raw.meta || {}) };
     // 여러 기기 합치기의 판 장부 (plugin/sync.js)
@@ -410,7 +416,7 @@ class KitCommitPlugin extends Plugin {
 
     // 키보드·마우스를 마지막으로 만진 때 (데스크톱판의 powerMonitor.getSystemIdleTime 자리)
     const touch = () => (this.lastInput = Date.now());
-    for (const ev of ['keydown', 'mousedown', 'wheel']) this.registerDomEvent(document, ev, touch, { capture: true, passive: true });
+    for (const ev of ['keydown', 'mousedown', 'wheel', 'touchstart']) this.registerDomEvent(document, ev, touch, { capture: true, passive: true });
     this.registerDomEvent(document, 'mousemove', () => {
       const now = Date.now();
       if (now - this.lastInput > 2000) this.lastInput = now;
@@ -419,6 +425,20 @@ class KitCommitPlugin extends Plugin {
     // 밝기: 옵시디언 테마를 따라간다
     this.registerEvent(this.app.workspace.on('css-change', () => this.applyTheme()));
     this.app.workspace.onLayoutReady(() => this.start());
+  }
+
+  // 모바일: 자리 · 보이기 · 저전력은 이 기기 값을 쓴다. data.json 에 있던 데스크톱 값은 들고 있다가 저장할 때 그대로 돌려 적는다 (plugin/mobile.js)
+  useLocalSettings(disk) {
+    this.deskSettings = pick(disk);
+    Object.assign(this.settings.data, loadLocal(this.app));
+  }
+
+  // data.json 에 적을 설정
+  settingsForDisk() {
+    if (!this.deskSettings) return this.settings.data;
+    const out = { ...this.settings.data };
+    for (const k of Object.keys(pick(out))) delete out[k];
+    return { ...out, ...this.deskSettings };
   }
 
   onunload() {
@@ -1265,6 +1285,7 @@ class KitCommitPlugin extends Plugin {
       // 깨졌거나 아직 다 안 써졌으면 다음 소식을 기다린다 (지금 것은 그대로, 다음 저장이 덮는다)
       if (!raw || !raw.settings || !raw.state) return;
       this.diskStamp = stamp;
+      if (this.deskSettings) this.deskSettings = pick(raw.settings);
       const local = this.snapshot();
       const r = this.sync.incoming(local, raw);
       // 상대가 어느 판까지 봤는지는 바뀐 게 없어도 적어 둔다 (다음 합치기의 공통 조상)
@@ -1298,7 +1319,7 @@ class KitCommitPlugin extends Plugin {
   // 지금 메모리의 자료 (합치기 재료). 밥 게이지는 따로 들고 있어서 먼저 적어 둔다
   snapshot() {
     if (this.host && this.host.gauge) this.host.gauge.save();
-    return structuredClone({ version: DATA_VERSION, settings: this.settings.data, state: this.state.data, usage: this.usage.data, meta: this.meta });
+    return structuredClone({ version: DATA_VERSION, settings: this.settingsForDisk(), state: this.state.data, usage: this.usage.data, meta: this.meta });
   }
 
   // 합친 자료를 메모리에 넣는다. core 모듈들이 같은 객체를 들고 있어서 갈아 끼우지 않고 안을 바꾼다
@@ -1307,7 +1328,9 @@ class KitCommitPlugin extends Plugin {
       for (const k of Object.keys(target)) if (!(k in src)) delete target[k];
       Object.assign(target, src);
     };
+    const own = this.deskSettings ? pick(this.settings.data) : null;
     put(this.settings.data, m.settings || {});
+    if (own) Object.assign(this.settings.data, own);
     put(this.state.data, m.state || {});
     put(this.usage.data, m.usage || {});
     this.meta.sync = m.meta.sync;
@@ -1371,7 +1394,8 @@ class KitCommitPlugin extends Plugin {
     }
     this.dirty = false;
     this.meta.lastSeen = Date.now();
-    const data = { version: DATA_VERSION, settings: this.settings.data, state: this.state.data, usage: this.usage.data, meta: this.meta };
+    if (this.deskSettings) saveLocal(this.app, this.settings.data);
+    const data = { version: DATA_VERSION, settings: this.settingsForDisk(), state: this.state.data, usage: this.usage.data, meta: this.meta };
     // 공유하는 칸이 바뀌었으면 새 판 번호 (plugin/sync.js)
     if (this.sync) this.meta = this.sync.stamp(data).meta;
     try {

@@ -11,6 +11,7 @@ const T = new I18N.Strings();
 
 let scale = 3;
 let soundOn = true;
+let mobile = false; // 휴대폰 · 태블릿 옵시디언 (pet:config 의 mobile)
 let lowPower = false; // 저전력 모드: 그리는 횟수를 줄이고 산책·심심풀이 모션을 덜 한다 (pet:config 의 lowPower)
 let realMood = 'idle'; // brain 이 알려 준 진짜 기분
 let growth = null;
@@ -60,6 +61,7 @@ pet.onConfig((c) => {
   sprite.setTail(c.tail);
   bubblesOn = c.bubbles !== false;
   lowPower = !!c.lowPower;
+  mobile = !!c.mobile;
   clearTimeout(pendingWearTimer);
   pendingWear = null;
   if (c.wearMotion) {
@@ -692,7 +694,7 @@ function startPlay(key) {
   resizeField();
   strollTo = null;
   document.body.classList.add('playing');
-  hintEl.textContent = def.mode === 'custom' ? `${T.t('toyHow.' + key)} · ${T.t('play.stopHint')}` : T.t(HINT[def.mode]);
+  hintEl.textContent = def.mode === 'custom' ? `${T.t('toyHow.' + key)} · ${T.t(mobile ? 'obs.stopHintTouch' : 'play.stopHint')}` : mobile ? [...T.t(HINT[def.mode]).split(' · ').slice(0, -1), T.t('obs.stopHintTouch')].join(' · ') : T.t(HINT[def.mode]);
   hintEl.hidden = false;
   clearTimeout(hintTimer);
   hintTimer = setTimeout(() => (hintEl.hidden = true), HINT_MS);
@@ -2779,7 +2781,7 @@ function loop() {
 function loopDelay(now) {
   const touching = dragging || held || press || toy || (friend && friend.held);
   const moving = touching || treats.length || loot.length || birds.length || ev || friend || hunt || sprite.move || sprite.busy() || catLift > 0;
-  if (lowPower && !touching) return 125;
+  if (lowPower && !touching && !(mobile && catLift > 0)) return 125; // 폰은 저전력이 기본이라, 내려놓은 고양이가 떨어질 때만은 부드럽게
   if (moving) return 33;
   if (sprite.mood === 'sleeping') return 160;
   // 커서가 막 근처에서 움직였거나 말을 하는 중이면 눈·입이 따라가게 조금 더 자주
@@ -3088,6 +3090,18 @@ window.addEventListener('contextmenu', (e) => {
   if (toy) return pet.stopPlay();
   if (isOverPet(e) || isOverBubble(e)) pet.context();
 });
+
+// [모바일] 터치 다리(plugin/touch.js)가 묻는다: 이 자리가 고양이 · 카드 · 말풍선 · 물건인가. 손가락은 굵어서 14px 까지 둘레도 본다.
+// 맞으면 실제로 누를 자리, 아니면 null
+window.__kcHit = (x, y) => {
+  for (const d of [0, 7, 14]) {
+    for (const [ix, iy] of d ? [[0, 1], [0, -1], [1, 0], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] : [[0, 0]]) {
+      const p = { x: x + ix * d, y: y + iy * d };
+      if (hoverTest({ clientX: p.x, clientY: p.y })) return p;
+    }
+  }
+  return null;
+};
 
 applyScale();
 resizeField();

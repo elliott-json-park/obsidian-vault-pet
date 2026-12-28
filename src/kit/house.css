@@ -6079,3 +6079,8 @@ body[data-group='settings'] .top .hero {
   .upd-btn.git { background: #f0e6dc; color: #231c18; }
   .upd-btn.git:hover { background: #fff; }
 }
+
+/* 모바일 옵시디언: 맨 아래 카드가 떠 있는 내비게이션 막대와 고양이에 가리지 않게 */
+html.kc-mobile main {
+  padding-bottom: 170px;
+}

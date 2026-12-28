@@ -167,7 +167,15 @@ Start focus session · Stop focus session · Show today's goal · Open house · 
 
 **Optional font:** for the exact look, also copy the `fonts/` folder (Pretendard, SIL Open Font License) into the same plugin folder. Without it, Vault Pet uses the fonts on your system.
 
-Vault Pet is desktop only, since petting, dragging and right-clicking your cat are a big part of the fun.
+### On your phone (beta)
+
+Since 3.1.0, Vault Pet also runs in the Obsidian mobile app. Install it from Community plugins there too, or let your vault sync bring it over. Your cat walks along the bottom of the screen, sits on top of the editing toolbar while you write and types along.
+
+- **Tap** to pet, **double-tap** to open the house, **touch and hold** for the menu, **drag** to pick it up.
+- If your vault syncs its plugin data, your level, coins and costumes come along. Whether the cat is shown, where it sits and low-power mode are kept separately on the phone, and low-power mode starts on.
+- Toys that follow the cursor (the laser pointer, the feather wand and so on) stay on desktop. Toys you throw or put down work everywhere.
+
+It is a beta and has been tested mostly in Obsidian's phone emulation, so if something feels off on your device, please [open an issue](../../issues/new/choose) and mention your phone model. The touch handling was inspired by [vault-pet-mobile](https://github.com/AglavraOwl/vault-pet-mobile) by AglavraOwl.
 
 ## Also on your desktop: Kit Commit
 
@@ -258,9 +266,13 @@ The first time you open the Vault Pet house after a big update, a two-page windo
 
 安装：设置 → 第三方插件 → 浏览 → 搜索 “Vault Pet”
 
+手机版（测试版，3.1.0 起）：点一下抚摸，双击打开小屋，长按打开菜单，拖动可以移动。跟随鼠标的玩具只能在电脑上玩。
+
 ### 한국어
 
 **Vault Pet(볼트 펫)** 은 옵시디언 쓰는 습관을 같이 들이고, 글을 쓸수록 자라는 도트 고양이예요. 작업 영역 바닥에서 같이 타이핑하고, 쓴 글자·링크·새 노트가 경험치와 코인이 돼요. 하우스의 **홈**은 옵시디언으로 일할 때 필요한 것들로 채웠어요: 오늘의 목표, 쉬는 시간까지 이어지는 집중 타이머, 할 일 목록, 옵시디언을 잘 쓰게 돕는 오늘 퀘스트(링크 · 태그 · 데일리 노트 · 속성 · 노트 정리 · 외톨이 노트 잇기), 지금 노트 둘레의 노트 지도. 할 일은 플러그인 안에만 저장되고, 홈은 노트를 만들거나 고치지 않아요. 코스튬 354개(끝판왕 별 코스튬 56개 포함. 별을 모아 하나씩 열거나, 3달러 이상 한 번 후원하면 모두 열려요), 장난감·미니게임 36개, 업적 174개, 놀러 오는 동네 친구와 주운 보물로 옷을 만드는 보물 공방(설정에서 끌 수 있어요), 모션 60개는 처음부터 모두 공짜라 상황마다 고르거나 끌 수 있어요. Lv80 다음에는 별이 쌓이고, 기간·칸·색을 골라 나만의 자랑 카드를 만들 수 있어요. 붙여 넣은 글이나 지웠다 되살린 노트는 세지 않고, 노트 내용은 읽기만 할 뿐 어디에도 저장하거나 보내지 않아요. 고양이 언어는 옵시디언 언어 설정을 따라 처음에 정해지고, 하우스 설정에서 바꿀 수 있어요.
+
+휴대폰 옵시디언에서도 쓸 수 있어요 (베타, 3.1.0부터). 톡 치면 쓰다듬고, 두 번 치면 집이 열리고, 길게 누르면 메뉴가 나와요. 커서를 따라다니는 장난감은 PC에서만 꺼낼 수 있어요.
 
 Claude Code·Codex 로 일한다면, AI 토큰 사용량을 코인으로 바꿔 주는 데스크톱판 **[킷커밋(Kit Commit)](https://elliott-json-park.github.io/kitcommit-releases/ko/)** 도 무료로 받을 수 있어요 (윈도우·맥).
 

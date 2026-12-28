@@ -4,6 +4,7 @@
 // 2.0.0: 동네 친구 · 보물 공방 · 그날의 기분 · 먹고 싶은 것 · 오늘의 소식을 없앴다. 홈의 할 일 · 노트 지도 · 쉬는 시간을 더했다
 // 2.2.0: 동네 친구 · 보물 공방(깜짝 이벤트 · 보물 · 교환소)이 돌아왔다 (이슈 #9). 설정 friendsOn · workshopOn 으로 끈다 (syncFeatures)
 const { Menu, Notice, setIcon } = require('obsidian');
+const { isMobile, CURSOR_TOYS } = require('./mobile');
 const { computeGrowth, xpOf, levelOf, FURS, EAR_SHAPES, TAIL_SHAPES, STAGES, foldStage, CHARS_PER_XP, XP_PER_LINK, XP_PER_NOTE, XP_PER_SESSION, XP_PER_TASK } = require('../core/growth');
 const { Goals, cleanGoal, GOAL_COINS, GOAL_XP, FOCUS_LENGTHS, BREAK_LENGTHS, CYCLE_ROUNDS } = require('../core/goals');
 const { Brain } = require('../core/brain');
@@ -336,10 +337,8 @@ class KitHost {
 
   showPet() {
     clearTimeout(this.hideTimer);
-    if (!this.settings.get('showPet')) {
-      this.settings.set({ showPet: true });
-      this.plugin.mountStage();
-    }
+    if (!this.settings.get('showPet')) this.settings.set({ showPet: true });
+    this.plugin.mountStage(); // 설정 화면에서 켜면 값은 이미 켜져 있고 무대만 없다. 있으면 아무 일도 안 한다
     if (this.stage) this.stage.setHidden(false);
     this.plugin.updateStatus();
   }
@@ -497,7 +496,7 @@ class KitHost {
       const list = FOODS.filter((x) => x.group === group && pantry[x.key] > 0).map(foodItem);
       return list.length ? { title: T.t(label), icon: ic, submenu: list } : { title: T.t(empty), icon: ic, click: () => this.openHouse('shop') };
     };
-    const myToys = TOYS.filter((x) => this.shop.owned(x.key)).map((x) => ({ title: `${T.t('item.' + x.key)}   —   ${T.t('toyHow.' + x.key)}`, icon: x.key, click: () => this.startPlay(x.key) }));
+    const myToys = TOYS.filter((x) => this.shop.owned(x.key) && this.toyWorks(x.key)).map((x) => ({ title: `${T.t('item.' + x.key)}   —   ${T.t('toyHow.' + x.key)}`, icon: x.key, click: () => this.startPlay(x.key) }));
     // LP 테이블 (2.10.0): 고양이가 헤드폰을 끼고 식빵 자세로 감상한다. 음악은 틀지 않는다 (홈에서 따로)
     if (this.shop.owned(LPCORE.PLAYER_KEY)) {
       myToys.push(
@@ -546,9 +545,15 @@ class KitHost {
 
   // ---------- 장난감 놀이 ----------
 
+  // 커서로 쓰는 장난감은 휴대폰에서 못 꺼낸다 (plugin/mobile.js)
+  toyWorks(key) {
+    return !(isMobile() && CURSOR_TOYS.has(key));
+  }
+
   startPlay(toy) {
     if (this.playing) return this.stopPlay();
     if (!this.shop.owned(toy)) return this.openHouse('shop');
+    if (!this.toyWorks(toy)) return void new Notice(this.T.t('obs.toyDesktop', { item: this.T.t('item.' + toy) }));
     if (!this.pet) this.showPet();
     // 배고파도 논다 (데스크톱판 0.4.0: 배부름은 벌이 아니라 덤. 놀면 배가 조금씩 꺼진다)
     this.gauge.tick();
@@ -1024,6 +1029,7 @@ class KitHost {
       bubbles: s.get('bubblesEnabled'),
       sound: s.get('soundEnabled'),
       lowPower: !!s.get('lowPower'),
+      mobile: isMobile(),
       language: s.get('language'),
       personality: s.get('personality'),
       moodMotions: this.moodMotions(),
