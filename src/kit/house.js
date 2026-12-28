@@ -2781,6 +2781,7 @@ const TABS = {
     const grid = homeGrid();
     return `<div class="home" ${sheet ? 'inert' : ''}>
       ${hook}
+      ${supportAskRow()}
       ${grid ? `<div class="tiles">${grid}</div>` : `<p class="muted center">${t('home.allHidden')}</p>`}
       <div class="home-foot"><button class="btn ghost small" data-act="homeLayout">${icon('gear', 12)}${t('home.customize')}</button></div>
     </div>${sheetHtml()}`;
@@ -3550,6 +3551,7 @@ function paintView(html) {
   labelFields(view);
   mountGraph(view);
   celebrate(view);
+  supportAskSeen(view);
   if (keep) {
     view.scrollTop = keep.y;
     const sb = $('.sheet-b', view);
@@ -4431,6 +4433,12 @@ async function act(name, el) {
     case 'support': // [옵시디언] 3.0
       openSupport();
       break;
+    case 'supportAskGo':
+    case 'supportAskX':
+      askOff = true;
+      renderView();
+      if (name === 'supportAskGo') openSupport();
+      break;
     case 'costumeIdea': // [옵시디언] 2.7.0
       pet.costumeIdea();
       break;
@@ -4653,6 +4661,7 @@ const noticeId = () => (whatsNewGroups().find((g) => g.notice) || {}).notice;
 const noticeDue = () => !!(window.KC_OBSIDIAN && D.whatsNew && noticeId() && window.KC_STORE.get('noticeSeen') !== noticeId());
 function showNotice() {
   const S = D.support && !D.support.at ? D.support : null;
+  if (S) askOff = true; // 안내 창이 후원을 이미 말했다
   const pages = S ? ['star', 'xmas'] : ['xmas'];
   const pic = ([k, f]) => `<canvas class="pixel" data-stage="cat" data-acc="${k}" data-furkey="${f}" data-ears="perk" data-tail="long"></canvas>`;
   const cats = `<div class="upd-cats" aria-hidden="true">${STAR_PICS.map(pic).join('')}</div>`;
@@ -4770,6 +4779,23 @@ function openSupport() {
     );
     $('.center [data-close]', box).focus();
   });
+}
+
+// 기분 좋은 순간(목표 7일 연속 · 10레벨마다)에 홈 맨 위에 딱 한 번 뜨는 한 줄 (host.js supportMoment).
+// 화면에 보인 순간 '띄웠다'고 적는다. 그 뒤로는 이번에 연 집에서만 남아 있고, 닫거나 다시 열면 사라진다
+let ask = null; // 이번에 연 집에서 보여 주는 줄
+let askOff = false;
+function supportAskRow() {
+  const S = window.KC_OBSIDIAN && D.support;
+  if (!S || S.at || askOff || noticeDue()) return '';
+  if (S.ask) ask = S.ask;
+  if (!ask) return '';
+  return `<div class="banner sup-ask">${icon('heart', 18)}<p><b>${t('sup.ask.' + ask.why, { n: ask.n })}</b> ${t('sup.ask.d')}</p><button class="btn small" data-act="supportAskGo">${t('sup.btn')}</button><button class="btn ghost small" data-act="supportAskX" aria-label="${esc(t('modal.close'))}">×</button></div>`;
+}
+function supportAskSeen(view) {
+  if (!ask || !D.support || !D.support.ask || !$('.sup-ask', view) || !window.innerWidth || !window.innerHeight) return;
+  D.support.ask = null;
+  pet.supportAsked().then((d) => d && (D = d));
 }
 
 // ---------- GitHub 별 안내 (2.5.0, 업데이트한 기존 사용자에게 딱 한 번) ----------

@@ -370,6 +370,9 @@
   const SUPPORT = {
     ko: {
       'sup.rowT': '후원하고 별 코스튬 모두 열기',
+      'sup.ask.streak': '{n}일 연속 목표 달성, 축하해요!',
+      'sup.ask.level': 'Lv.{n}, 축하해요!',
+      'sup.ask.d': 'Vault Pet이 도움이 됐다면 커피 한 잔으로 응원할 수 있어요.',
       'sup.rowD': '{usd}달러 이상 한 번 후원하면 별 코스튬 {n}벌과 {c}코인을 드려요. 별을 모아 하나씩 열 수도 있어요.',
       'sup.btn': '자세히 보기',
       'sup.title': '후원하고 모두 열기',
@@ -392,6 +395,9 @@
     },
     en: {
       'sup.rowT': 'Support and unlock every star costume',
+      'sup.ask.streak': '{n} days in a row, well done!',
+      'sup.ask.level': 'Lv.{n}, congratulations!',
+      'sup.ask.d': 'If Vault Pet helps you write, you can support it with a coffee.',
       'sup.rowD': 'A one-time tip of ${usd} or more unlocks all {n} star costumes and gives you {c} coins. You can still open them one by one with stars.',
       'sup.btn': 'See details',
       'sup.title': 'Support and unlock all',
@@ -414,6 +420,9 @@
     },
     zh: {
       'sup.rowT': '赞助并解锁全部星星装扮',
+      'sup.ask.streak': '连续 {n} 天达成目标，太棒了！',
+      'sup.ask.level': '升到 Lv.{n}，恭喜！',
+      'sup.ask.d': '如果 Vault Pet 对你有帮助，可以请作者喝杯咖啡。',
       'sup.rowD': '一次性赞助 {usd} 美元或以上，即可解锁全部 {n} 套星星装扮并获得 {c} 金币。你也可以继续用星星逐件解锁。',
       'sup.btn': '查看详情',
       'sup.title': '赞助并全部解锁',
@@ -436,6 +445,9 @@
     },
     ru: {
       'sup.rowT': 'Поддержать и открыть все звёздные костюмы',
+      'sup.ask.streak': 'Цель выполнена {n} дн. подряд, здорово!',
+      'sup.ask.level': 'Lv.{n}, поздравляем!',
+      'sup.ask.d': 'Если Vault Pet помогает тебе писать, его можно поддержать чашкой кофе.',
       'sup.rowD': 'Разовая поддержка от {usd} $ открывает все звёздные костюмы ({n}) и даёт монеты: {c}. Открывать их по одному за звёзды тоже можно.',
       'sup.btn': 'Подробнее',
       'sup.title': 'Поддержать и открыть всё',

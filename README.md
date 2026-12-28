@@ -228,7 +228,9 @@ Vault Pet has no telemetry, so the only way to know what you like, what's broken
 
 ### One-time message
 
-The first time you open the Vault Pet house after a big update, a two-page window shows what's new. In 3.0.0 the first page explains the supporter reward above, and the second shows the Christmas costumes and asks you to star this repository on GitHub if you enjoy the plugin. It appears **once**, inside Vault Pet's own house (never as a pop-up elsewhere in Obsidian), and only for people who updated rather than new installs. Starring gives no reward, and nothing in the game depends on it. There are no other messages or ads.
+The first time you open the Vault Pet house after a big update, a two-page window shows what's new. In 3.0.0 the first page explains the supporter reward above, and the second shows the Christmas costumes and asks you to star this repository on GitHub if you enjoy the plugin. It appears **once**, inside Vault Pet's own house (never as a pop-up elsewhere in Obsidian), and only for people who updated rather than new installs. Starring gives no reward, and nothing in the game depends on it.
+
+There is also one line about supporting Vault Pet. It appears at the top of the Home in Vault Pet's own house on a day you reach your goal seven or more days in a row, or pass a level that is a multiple of ten. It is shown **once**, never as a pop-up, a speech bubble or a notice elsewhere in Obsidian, and never to people who already entered a supporter code. Close it and it doesn't come back. There are no other messages or ads.
 
 ## FAQ
 

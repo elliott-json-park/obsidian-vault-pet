@@ -2991,9 +2991,57 @@ test('support: 후원자 코드로 별 코스튬 모두 + 코인, 평생 한 번
     assert.strictEqual(m.supporterAt, a.state.supporterAt);
     assert.strictEqual(new Set(m.items).size, m.items.length);
   }
+  assert.strictEqual(host.supportInfo().ask, null, '후원자에게는 권하지 않는다');
   const keys = Object.keys(I18N.UI.ko).filter((k) => k.startsWith('sup.'));
   assert.ok(keys.length > 15);
   for (const lang of I18N.LANGS) for (const k of keys) assert.ok(I18N.UI[lang][k], lang + ' ' + k);
+});
+
+test('support: 권하는 한 줄은 7일 연속 목표 · 10레벨 단위에만, 평생 한 번', async () => {
+  const { mergeData } = require(path.join(src, 'plugin/sync'));
+  const dayOf = require(path.join(src, 'core/usage')).dayOf;
+  const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return dayOf(d); };
+  const run = (days) => {
+    const m = makeHost({ settings: { goal: { on: true, unit: 'chars', target: 100 } }, state: { goalLog: Object.fromEntries(Array.from({ length: days }, (_, i) => [ago(i + 1), 100])) } });
+    m.usage.observe('일기/a.md', measure('가'.repeat(150)), new Date(), { cap: 3000 });
+    m.host.recomputeGrowth();
+    return m;
+  };
+  assert.strictEqual(run(5).host.supportInfo().ask, null, '6일째는 아니다');
+  const m = run(6);
+  assert.deepStrictEqual(m.host.supportInfo().ask, { why: 'streak', n: 7 });
+  assert.ok(!m.sent.some(([ch, x]) => ch === 'pet:bubble' && /커피|coffee/i.test(x.text)), '말풍선으로는 권하지 않는다');
+  // 날이 바뀌면 버린다
+  m.state.set({ supportAsk: { ...m.state.get('supportAsk'), day: ago(1) } });
+  assert.strictEqual(m.host.supportInfo().ask, null);
+  // 레벨: 10 단위를 넘을 때만
+  const level = (from) => {
+    const h = makeHost().host;
+    h.gamify.grant(20000, { k: 'bonus.test', v: {} });
+    h.recomputeGrowth();
+    const lv = h.growth.level;
+    h.state.set({ lastLevel: lv - from, supportAsk: null });
+    h.recomputeGrowth();
+    return [lv, h.supportInfo().ask];
+  };
+  const [lv] = level(0);
+  assert.strictEqual(level(0)[1], null, '레벨이 그대로면 없다');
+  assert.deepStrictEqual(level((lv % 10) + 1)[1], { why: 'level', n: lv });
+  assert.ok(lv >= 10, '시험이 10레벨 위에서 돈다');
+  if (lv % 10) assert.strictEqual(level(1)[1], null, '10 단위를 안 넘으면 없다');
+  // 한 번 띄우면 끝. 다른 기기에서도
+  const h = run(6).host;
+  const other = JSON.parse(JSON.stringify({ version: 1, settings: {}, state: h.state.data, usage: {} }));
+  const p = await h.onInvoke('support:asked');
+  assert.strictEqual(p.support.ask, null);
+  h.supportMoment('level', 20);
+  assert.strictEqual(h.supportInfo().ask, null);
+  const mine = JSON.parse(JSON.stringify({ version: 1, settings: {}, state: h.state.data, usage: {} }));
+  assert.strictEqual(mergeData(other, other, mine).state.supportAsked, true);
+  // 끄면 적지도 않는다
+  const off = makeHost().host;
+  off.supportMoment('level', 20, false);
+  assert.ok(!off.state.get('supportAsk'));
 });
 
 (async () => {

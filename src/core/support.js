@@ -21,6 +21,10 @@ const PLACES = [
   { key: 'bmc', name: 'Buy Me a Coffee', url: 'https://buymeacoffee.com/elliottpark', ready: true },
 ];
 
+// 집의 홈 맨 위에서 딱 한 번 후원을 권하는 순간: 목표를 이어서 채운 날이 이만큼일 때, 레벨이 10 단위를 넘을 때
+const ASK_STREAK = 7;
+const ASK_LEVEL_STEP = 10;
+
 // 소문자 · 빈칸 · 줄표가 섞여도 같은 코드로 본다
 const cleanCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 64);
 
@@ -34,4 +38,4 @@ async function codeOk(input, hashes = HASHES) {
   return !!code && hashes.includes(await hashOf(code));
 }
 
-module.exports = { SUPPORT_LIVE, SUPPORT_USD, SUPPORT_COINS, HASHES, PLACES, cleanCode, hashOf, codeOk };
+module.exports = { ASK_STREAK, ASK_LEVEL_STEP, SUPPORT_LIVE, SUPPORT_USD, SUPPORT_COINS, HASHES, PLACES, cleanCode, hashOf, codeOk };
