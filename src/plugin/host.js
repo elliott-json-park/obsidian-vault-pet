@@ -1089,6 +1089,7 @@ class KitHost {
     this.shop.give({ coins: GOAL_COINS });
     gamify.count('goal');
     gamify.best('goalStreak', r.streak);
+    if (r.streak >= support.ASK_STREAK) this.supportMoment('streak', r.streak);
     this.act('levelup');
     this.sound('levelup');
     const v = { n: r.target.toLocaleString(), coins: GOAL_COINS, d: r.streak };
@@ -1230,6 +1231,8 @@ class KitHost {
 
     const lastLevel = state.get('lastLevel');
     const lastStage = state.get('lastStage');
+    const tens = (lv) => Math.floor(lv / support.ASK_LEVEL_STEP);
+    if (lastLevel != null && !silent && tens(g.level) > tens(lastLevel)) this.supportMoment('level', g.level);
     if (lastLevel != null) {
       const name = settings.get('petName');
       if (g.stageIndex > lastStage) {
@@ -2008,6 +2011,10 @@ class KitHost {
       }
       case 'support:redeem':
         return this.redeemSupport(a[0]);
+      // 홈에 후원 권하는 줄을 띄웠다 (다시는 띄우지 않는다)
+      case 'support:asked':
+        state.set({ supportAsked: true, supportAsk: null });
+        return this.housePayload();
       case 'app:costume-idea':
         this.plugin.openCostumeIdea();
         return true;
@@ -2029,7 +2036,21 @@ class KitHost {
       coins: at ? this.state.get('supportCoins') || 0 : support.SUPPORT_COINS,
       count: ACCESSORIES.filter((x) => x.stars).length,
       places: support.PLACES.filter((p) => p.ready).map(({ key, name }) => ({ key, name })),
+      ask: at ? null : this.supportAskNow(),
     };
+  }
+
+  // 기분 좋은 순간을 적어 둔다. 말풍선이나 알림은 없고, 그날 집을 열면 홈 맨 위에 한 줄로만 보인다.
+  // 못 보고 날이 바뀌면 버리고 다음 순간을 기다린다
+  supportMoment(why, n, live = support.SUPPORT_LIVE) {
+    if (!live || this.state.get('supporterAt') || this.state.get('supportAsked')) return;
+    this.state.set({ supportAsk: { why, n, day: dayOf(new Date()) } });
+  }
+
+  supportAskNow() {
+    const a = this.state.get('supportAsk');
+    if (!a || this.state.get('supportAsked') || a.day !== dayOf(new Date())) return null;
+    return { why: a.why, n: a.n };
   }
 
   // 후원자 코드 확인 → 별 코스튬 모두 + 코인 (한 번만)

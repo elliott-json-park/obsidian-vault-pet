@@ -10,6 +10,7 @@
   if (!I) return;
   I.NEWS = [
     // notice: 업데이트한 뒤 처음에는 목록 대신 안내 두 쪽을 띄운다 (house.js showNotice)
+    { v: '3.1.1', rows: [['ask311', 'heart', null]] },
     { v: '3.1.0', rows: [['mobile31', 'paw', null], ['show31', 'catface', null]] },
     { v: '3.0.0', notice: '3.0.0', rows: [['home30', 'home', 'home'], ['xmas30', 'gift', 'xmas'], ['card30', 'paw', null], ['sup30', 'heart', 'support']] },
     { v: '2.12.0', rows: [['tasknotes212', 'check', null]] },
@@ -238,6 +239,8 @@
       'upd.x.candycane': '지팡이 사탕',
       'upd.x.charitybell': '모금 종',
       'upd.x.moonsleigh': '산타 썰매',
+      'wn.ask311.t': '7일 연속이나 10레벨마다 한 줄',
+      'wn.ask311.d': '목표를 7일 이어서 채우거나 10레벨을 넘은 날, 집 안에 후원 안내가 한 줄 나와요. 딱 한 번만 나오고, 닫으면 다시 나오지 않아요.',
       'wn.mobile31.t': '이제 휴대폰에서도 (베타)',
       'wn.mobile31.d': '옵시디언 모바일 앱에서도 고양이가 같이 살아요. 톡 치면 쓰다듬고, 두 번 치면 집, 길게 누르면 메뉴예요',
       'wn.show31.t': '껐다 켜도 돌아오는 고양이',
@@ -276,6 +279,8 @@
       'upd.x.candycane': 'Candy cane',
       'upd.x.charitybell': 'Charity bell',
       'upd.x.moonsleigh': 'Santa’s sleigh',
+      'wn.ask311.t': 'One line on a good day',
+      'wn.ask311.d': 'On a day you reach a 7-day goal streak or pass a tenth level, one line about supporting Vault Pet appears in the house. It shows once, and never again after you close it.',
       'wn.mobile31.t': 'Now on your phone (beta)',
       'wn.mobile31.d': 'Your cat lives in the Obsidian mobile app too. Tap to pet, double-tap for the house, touch and hold for the menu',
       'wn.show31.t': 'Your cat comes back when you call',
@@ -314,6 +319,8 @@
       'upd.x.candycane': '拐杖糖',
       'upd.x.charitybell': '募捐铃',
       'upd.x.moonsleigh': '圣诞雪橇',
+      'wn.ask311.t': '好日子里的一行字',
+      'wn.ask311.d': '连续 7 天完成目标或每升满 10 级的那天，小屋里会出现一行支持 Vault Pet 的提示。只出现一次，关掉后不会再出现。',
       'wn.mobile31.t': '手机上也能养猫了（测试版）',
       'wn.mobile31.d': '在 Obsidian 手机应用里也能和猫咪在一起。点一下抚摸，双击打开小屋，长按打开菜单',
       'wn.show31.t': '关掉再打开，猫咪就回来',
@@ -352,6 +359,8 @@
       'upd.x.candycane': 'Леденец-трость',
       'upd.x.charitybell': 'Колокольчик',
       'upd.x.moonsleigh': 'Сани Санты',
+      'wn.ask311.t': 'Одна строка в хороший день',
+      'wn.ask311.d': 'В день, когда вы выполняете цель 7 дней подряд или проходите очередной десятый уровень, в домике появится одна строка о поддержке Vault Pet. Она показывается один раз и после закрытия больше не появится.',
       'wn.mobile31.t': 'Теперь и на телефоне (бета)',
       'wn.mobile31.d': 'Кот живёт и в мобильном приложении Obsidian. Коснись, чтобы погладить, дважды для домика, удерживай для меню',
       'wn.show31.t': 'Кот возвращается сразу',
@@ -370,6 +379,9 @@
   const SUPPORT = {
     ko: {
       'sup.rowT': '후원하고 별 코스튬 모두 열기',
+      'sup.ask.streak': '{n}일 연속 목표 달성, 축하해요!',
+      'sup.ask.level': 'Lv.{n}, 축하해요!',
+      'sup.ask.d': 'Vault Pet이 도움이 됐다면 커피 한 잔으로 응원할 수 있어요.',
       'sup.rowD': '{usd}달러 이상 한 번 후원하면 별 코스튬 {n}벌과 {c}코인을 드려요. 별을 모아 하나씩 열 수도 있어요.',
       'sup.btn': '자세히 보기',
       'sup.title': '후원하고 모두 열기',
@@ -392,6 +404,9 @@
     },
     en: {
       'sup.rowT': 'Support and unlock every star costume',
+      'sup.ask.streak': '{n} days in a row, well done!',
+      'sup.ask.level': 'Lv.{n}, congratulations!',
+      'sup.ask.d': 'If Vault Pet helps you write, you can support it with a coffee.',
       'sup.rowD': 'A one-time tip of ${usd} or more unlocks all {n} star costumes and gives you {c} coins. You can still open them one by one with stars.',
       'sup.btn': 'See details',
       'sup.title': 'Support and unlock all',
@@ -414,6 +429,9 @@
     },
     zh: {
       'sup.rowT': '赞助并解锁全部星星装扮',
+      'sup.ask.streak': '连续 {n} 天达成目标，太棒了！',
+      'sup.ask.level': '升到 Lv.{n}，恭喜！',
+      'sup.ask.d': '如果 Vault Pet 对你有帮助，可以请作者喝杯咖啡。',
       'sup.rowD': '一次性赞助 {usd} 美元或以上，即可解锁全部 {n} 套星星装扮并获得 {c} 金币。你也可以继续用星星逐件解锁。',
       'sup.btn': '查看详情',
       'sup.title': '赞助并全部解锁',
@@ -436,6 +454,9 @@
     },
     ru: {
       'sup.rowT': 'Поддержать и открыть все звёздные костюмы',
+      'sup.ask.streak': 'Цель выполнена {n} дн. подряд, здорово!',
+      'sup.ask.level': 'Lv.{n}, поздравляем!',
+      'sup.ask.d': 'Если Vault Pet помогает тебе писать, его можно поддержать чашкой кофе.',
       'sup.rowD': 'Разовая поддержка от {usd} $ открывает все звёздные костюмы ({n}) и даёт монеты: {c}. Открывать их по одному за звёзды тоже можно.',
       'sup.btn': 'Подробнее',
       'sup.title': 'Поддержать и открыть всё',

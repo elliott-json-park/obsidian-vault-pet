@@ -6028,6 +6028,9 @@ body[data-group='settings'] .top .hero {
 .panel.sup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px 14px; }
 .sup-row .sup-tx { flex: 1 1 170px; display: flex; flex-direction: column; gap: 2px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
 .sup-row .btn { flex: 0 0 auto; margin: 0; }
+.banner.sup-ask { flex-wrap: wrap; gap: 8px; padding: 8px 10px; margin: 0 0 8px; font-size: 12.5px; }
+.banner.sup-ask p { flex: 1 1 200px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.banner.sup-ask .btn { flex: 0 0 auto; margin: 0; }
 .sup-modal .modal-box { max-width: 400px; }
 .sup-modal h3 { margin: 16px 0 6px; font-size: 13px; }
 .sup-modal p { margin: 6px 0 0; word-break: keep-all; overflow-wrap: anywhere; }
