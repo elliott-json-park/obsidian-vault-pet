@@ -1,5 +1,5 @@
 /*
- * Vault Pet 3.1.0 — Obsidian plugin (built 2026-12-28)
+ * Vault Pet 3.1.1 — Obsidian plugin (built 2026-12-28)
  * 옵시디언에 글을 쓸수록 자라는 도트 고양이. 소스: src/ (node scripts/build.js 로 이 파일을 만든다)
  * 비공식 팬메이드. Anthropic 과 관련이 없습니다.
  */
@@ -24203,6 +24203,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   if (!I) return;
   I.NEWS = [
     // notice: 업데이트한 뒤 처음에는 목록 대신 안내 두 쪽을 띄운다 (house.js showNotice)
+    { v: '3.1.1', rows: [['ask311', 'heart', null]] },
     { v: '3.1.0', rows: [['mobile31', 'paw', null], ['show31', 'catface', null]] },
     { v: '3.0.0', notice: '3.0.0', rows: [['home30', 'home', 'home'], ['xmas30', 'gift', 'xmas'], ['card30', 'paw', null], ['sup30', 'heart', 'support']] },
     { v: '2.12.0', rows: [['tasknotes212', 'check', null]] },
@@ -24431,6 +24432,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'upd.x.candycane': '지팡이 사탕',
       'upd.x.charitybell': '모금 종',
       'upd.x.moonsleigh': '산타 썰매',
+      'wn.ask311.t': '7일 연속이나 10레벨마다 한 줄',
+      'wn.ask311.d': '목표를 7일 이어서 채우거나 10레벨을 넘은 날, 집 안에 후원 안내가 한 줄 나와요. 딱 한 번만 나오고, 닫으면 다시 나오지 않아요.',
       'wn.mobile31.t': '이제 휴대폰에서도 (베타)',
       'wn.mobile31.d': '옵시디언 모바일 앱에서도 고양이가 같이 살아요. 톡 치면 쓰다듬고, 두 번 치면 집, 길게 누르면 메뉴예요',
       'wn.show31.t': '껐다 켜도 돌아오는 고양이',
@@ -24469,6 +24472,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'upd.x.candycane': 'Candy cane',
       'upd.x.charitybell': 'Charity bell',
       'upd.x.moonsleigh': 'Santa’s sleigh',
+      'wn.ask311.t': 'One line on a good day',
+      'wn.ask311.d': 'On a day you reach a 7-day goal streak or pass a tenth level, one line about supporting Vault Pet appears in the house. It shows once, and never again after you close it.',
       'wn.mobile31.t': 'Now on your phone (beta)',
       'wn.mobile31.d': 'Your cat lives in the Obsidian mobile app too. Tap to pet, double-tap for the house, touch and hold for the menu',
       'wn.show31.t': 'Your cat comes back when you call',
@@ -24507,6 +24512,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'upd.x.candycane': '拐杖糖',
       'upd.x.charitybell': '募捐铃',
       'upd.x.moonsleigh': '圣诞雪橇',
+      'wn.ask311.t': '好日子里的一行字',
+      'wn.ask311.d': '连续 7 天完成目标或每升满 10 级的那天，小屋里会出现一行支持 Vault Pet 的提示。只出现一次，关掉后不会再出现。',
       'wn.mobile31.t': '手机上也能养猫了（测试版）',
       'wn.mobile31.d': '在 Obsidian 手机应用里也能和猫咪在一起。点一下抚摸，双击打开小屋，长按打开菜单',
       'wn.show31.t': '关掉再打开，猫咪就回来',
@@ -24545,6 +24552,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'upd.x.candycane': 'Леденец-трость',
       'upd.x.charitybell': 'Колокольчик',
       'upd.x.moonsleigh': 'Сани Санты',
+      'wn.ask311.t': 'Одна строка в хороший день',
+      'wn.ask311.d': 'В день, когда вы выполняете цель 7 дней подряд или проходите очередной десятый уровень, в домике появится одна строка о поддержке Vault Pet. Она показывается один раз и после закрытия больше не появится.',
       'wn.mobile31.t': 'Теперь и на телефоне (бета)',
       'wn.mobile31.d': 'Кот живёт и в мобильном приложении Obsidian. Коснись, чтобы погладить, дважды для домика, удерживай для меню',
       'wn.show31.t': 'Кот возвращается сразу',
