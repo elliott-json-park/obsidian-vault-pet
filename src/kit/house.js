@@ -4494,7 +4494,7 @@ function renderWelcome() {
       <h2>${t('w.title4')}</h2>
       <ul style="padding-left:18px">
         <li>${t('w.b4a')}</li>
-        <li>${t('w.b4b')}</li>
+        <li>${t(document.documentElement.classList.contains('kc-mobile') ? 'obs.touchHow' : 'w.b4b')}</li>
         <li>${t('w.b4c')}</li>
         ${window.KC_OBSIDIAN ? `<li>${t('w.b4focus')}</li>` : ''}
       </ul>

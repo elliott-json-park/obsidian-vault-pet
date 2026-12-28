@@ -20,15 +20,17 @@ reproduce from "it went wrong".
 Say what you were trying to do, not only what you would like added. Costumes,
 toys and quests that fit the cat's world are especially welcome as ideas.
 
-Three things are deliberately out of scope, so it saves time to say so:
+Two things are deliberately out of scope, so it saves time to say so:
 
 - **Anything that reaches the network.** The plugin makes no network requests
   at all and only reads notes; see the Privacy section of the README.
 - **Ways to earn without writing.** Only real new writing counts — pasting,
   retyping and restoring deleted notes earn nothing. A change that lets them
   count will not be merged.
-- **Mobile.** Petting, dragging and right-clicking the cat are most of the
-  point, so the manifest says `isDesktopOnly`.
+
+Mobile support is in beta since 3.1.0. The desktop code never runs through it:
+touch input lives in `src/plugin/touch.js` and per-device settings in
+`src/plugin/mobile.js`. Reports from real phones are very welcome.
 
 ## Pull requests
 

@@ -669,6 +669,131 @@ test('stage: 떠 있는 작은 상태 표시줄 위가 아니라 작업 영역 �
     globalThis.document = prev;
   }
 });
+// 폰인 척하고 fn 을 부른다
+async function asPhone(fn) {
+  fakeObsidian.Platform = { isMobile: true, isPhone: true };
+  try {
+    return await fn();
+  } finally {
+    delete fakeObsidian.Platform;
+  }
+}
+test('mobile: 바닥은 아래쪽 막대 · 편집 도구 막대 · 키보드 중 가장 위에 있는 것이다', () => asPhone(() => {
+  const { PetStage } = require(path.join(src, 'plugin/stage'));
+  const box = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
+  const prev = [globalThis.document, globalThis.window];
+  const run = (bars, vv, safe = 0) => {
+    globalThis.window = { innerWidth: 412, innerHeight: 900, visualViewport: vv };
+    globalThis.document = {
+      querySelector: (q) => (q === '.workspace' ? { getBoundingClientRect: () => box(0, 0, 412, 900) } : null),
+      querySelectorAll: () => bars.map((b) => ({ getBoundingClientRect: () => b })),
+    };
+    const st = new PetStage({}, {});
+    st.safeBottom = safe;
+    return st.rect().bottom;
+  };
+  const full = { offsetTop: 0, height: 900 };
+  try {
+    assert.strictEqual(run([box(48, 816, 364, 868)], full), 816); // 떠 있는 내비게이션 막대
+    assert.strictEqual(run([box(48, 902, 364, 954)], full, 34), 866); // 스크롤로 숨으면 홈 표시줄 위
+    assert.strictEqual(run([box(0, 540, 412, 584)], full), 540); // 편집 도구 막대
+    assert.strictEqual(run([], { offsetTop: 0, height: 560 }), 560); // 키보드가 화면만 덮을 때
+  } finally {
+    [globalThis.document, globalThis.window] = prev;
+  }
+}));
+test('mobile: 터치 다리가 톡 · 두 번 톡 · 길게 · 끌기를 마우스 사건으로 옮기고, 빗나간 터치는 건드리지 않는다', async () => {
+  const { TouchBridge, LONG_MS, SLOP } = require(path.join(src, 'plugin/touch'));
+  const prev = globalThis.window;
+  globalThis.window = { setTimeout, clearTimeout };
+  const got = [];
+  const el = { tagName: 'CANVAS', id: 'pet', dispatchEvent: (e) => got.push(e.type + (e.button ? e.button : '')) };
+  const doc = { elementFromPoint: () => el, getElementById: () => el, dispatchEvent: el.dispatchEvent };
+  const W = { document: doc, __kcHit: (x, y) => (x < 50 ? { x, y } : null), MouseEvent: class { constructor(type, o) { Object.assign(this, o, { type }); } } };
+  let left = 0;
+  const b = new TouchBridge({ frame: { win: W }, hidden: false, rect: () => ({ left: 0, top: 0, right: 400, bottom: 800 }), leave: () => left++ });
+  let kept = 0;
+  const ev = (x, y, on = true, target = null) => {
+    const t = { identifier: 1, clientX: x, clientY: y };
+    return { touches: on ? [t] : [], changedTouches: [t], target, cancelable: true, preventDefault: () => kept++, stopImmediatePropagation() {} };
+  };
+  const take = () => got.splice(0).join(' ');
+  try {
+    b.start(ev(10, 10));
+    b.end(ev(10, 10, false), false);
+    assert.strictEqual(take(), 'mousemove mousedown mouseup click');
+    b.start(ev(12, 10));
+    b.end(ev(12, 10, false), false);
+    assert.ok(take().endsWith('click dblclick'));
+    b.start(ev(10, 10));
+    b.move(ev(10 + SLOP + 5, 10));
+    b.end(ev(10 + SLOP + 5, 10, false), false);
+    assert.strictEqual(take(), 'mousemove mousedown mousemove mouseup');
+    b.start(ev(10, 10));
+    await new Promise((r) => setTimeout(r, LONG_MS + 60));
+    b.end(ev(10, 10, false), false);
+    assert.strictEqual(take(), 'mousemove mousedown contextmenu2 mouseup2 mousemove'); // 쓰다듬기로 세지 않는다
+    // 떼는 사건을 놓쳤어도 다음 터치는 산다
+    b.start(ev(10, 10));
+    b.start(ev(10, 10));
+    assert.ok(take().endsWith('mousemove mousedown'));
+    b.end(ev(10, 10, false), true);
+    take();
+    kept = 0;
+    b.start(ev(300, 300));
+    b.start(ev(10, 10, true, { closest: () => ({}) })); // 서랍 · 메뉴 위
+    assert.deepStrictEqual([take(), kept, left], ['', 0, 2]);
+  } finally {
+    globalThis.window = prev;
+  }
+});
+test('mobile: 커서 장난감 목록이 실제 장난감과 맞고, 폰에서는 안 꺼내진다', () => {
+  const fs = require('fs');
+  const { CURSOR_TOYS } = require(path.join(src, 'plugin/mobile'));
+  const real = new Set();
+  for (const f of fs.readdirSync(path.join(src, 'kit')).filter((x) => /^toyplay\d*\.js$/.test(x))) {
+    let key = null;
+    for (const line of fs.readFileSync(path.join(src, 'kit', f), 'utf8').split('\n')) {
+      const m = line.match(/^\s*C\.(\w+) = \{/);
+      if (m) key = m[1];
+      if (/^\s+cursor: true/.test(line)) real.add(key);
+    }
+  }
+  const pet = fs.readFileSync(path.join(src, 'kit/pet.js'), 'utf8');
+  const modes = [...pet.match(/CURSOR_MODES = new Set\(\[(.+?)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  for (const t of require(path.join(src, 'core/shop')).TOYS) {
+    const d = pet.match(new RegExp('^  ' + t.key + ": \\{.*mode: '(\\w+)'", 'm'));
+    if (d && modes.includes(d[1])) real.add(t.key);
+  }
+  assert.deepStrictEqual([...CURSOR_TOYS].sort(), [...real].sort());
+  const { host } = makeHost();
+  assert.ok(host.toyWorks('laser'));
+  return asPhone(() => assert.ok(!host.toyWorks('laser') && host.toyWorks('ball')));
+});
+test('mobile: 폰의 자리 · 보이기 · 저전력은 data.json 의 PC 값을 안 덮는다', () => {
+  const P = Object.create(require(path.join(src, 'plugin/main')).prototype);
+  const kept = {};
+  P.app = { loadLocalStorage: (k) => kept[k] || null, saveLocalStorage: (k, v) => (kept[k] = v) };
+  const disk = { showPet: true, lowPower: false, position: { x: 900, v: 3 }, petName: '모찌' };
+  P.settings = { data: { ...disk } };
+  P.useLocalSettings(disk);
+  assert.strictEqual(P.settings.data.lowPower, true, '폰은 저전력이 기본');
+  assert.strictEqual(P.settings.data.position, null);
+  P.settings.data.showPet = false;
+  P.settings.data.petName = '나비';
+  const out = P.settingsForDisk();
+  assert.deepStrictEqual([out.showPet, out.lowPower, out.position.x, out.petName], [true, false, 900, '나비']);
+});
+test('host: 설정 화면에서 고양이를 껐다 켜면 무대가 다시 생긴다 (3.1.0)', () => {
+  const { host, plugin } = makeHost();
+  let n = 0;
+  const p = plugin || host.plugin;
+  p.mountStage = () => n++;
+  p.updateStatus = p.updateStatus || (() => {});
+  host.setSettings({ showPet: false });
+  host.setSettings({ showPet: true });
+  assert.strictEqual(n, 1);
+});
 test('stage: 고양이는 가운데 편집 영역만 걷고, 사이드바와 오른쪽 아래 알약은 비켜 선다 (2.8.0, 이슈 #22)', () => {
   const { PetStage } = require(path.join(src, 'plugin/stage'));
   const box = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });

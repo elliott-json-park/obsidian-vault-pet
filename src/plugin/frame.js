@@ -5,6 +5,7 @@
 //  - window.innerWidth·document.body 처럼 '창 하나를 통째로 쓴다'는 가정이 그대로 맞는다
 // preload.js 가 contextBridge 로 넣어 주던 window.pet 을 여기서 똑같은 이름으로 넣어 준다.
 const ASSETS = require('./kit-assets');
+const { isMobile } = require('./mobile');
 // 문구(네 언어 90만 자)와 도트 아이콘은 호스트가 이미 읽어 둔 것을 같이 쓴다. 전에는 고양이 · 하우스 화면이 저마다 다시 읽었다
 const SHARED = { I18N: require('../kit/i18n'), PixelArt: require('../kit/pixelart') };
 
@@ -150,7 +151,7 @@ class KitFrame {
     const parsed = new win.DOMParser().parseFromString(`<!doctype html><html><head><meta charset="utf-8"><title>Vault Pet</title></head><body>${body}</body></html>`, 'text/html');
     d.replaceChild(d.importNode(parsed.documentElement, true), d.documentElement);
     d.documentElement.lang = (this.host.T && this.host.T.locale) || 'ko'; // 중국어면 'zh-CN' → :lang(zh) 글꼴 (pet.css · house.css)
-    d.documentElement.className = `${opts.dark ? 'theme-dark' : 'theme-light'} kc-${this.kind}`;
+    d.documentElement.className = `${opts.dark ? 'theme-dark' : 'theme-light'} kc-${this.kind}${isMobile() ? ' kc-mobile' : ''}`;
     const style = d.createElement('style');
     style.textContent = css;
     d.head.appendChild(style);

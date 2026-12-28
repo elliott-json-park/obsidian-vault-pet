@@ -5,6 +5,8 @@
 // 여기서는 iframe 을 pointer-events: none 으로 두고, 옵시디언 쪽에서 받은 mousemove 를 iframe 안으로 흘려 넣는다.
 // 고양이·말풍선·장난감 위에 올라가면 펫 창이 hover(true) 를 보내고, 그때만 iframe 이 마우스를 받는다.
 const { KitFrame } = require('./frame');
+const { TouchBridge, listenTouch } = require('./touch');
+const { isMobile, isPhone } = require('./mobile');
 
 // 고양이가 걸을 가로 폭이 이보다 좁아지면 (사이드바를 아주 넓힌 때) 예전처럼 작업 영역 전체를 쓴다
 const MIN_LANE = 240;
@@ -18,8 +20,11 @@ class PetStage {
     this.hidden = false;
     this.interactive = false;
     this.mouse = null; // 마지막 마우스 자리 (옵시디언 창 좌표)
+    this.safeBottom = 0; // 모바일: 홈 표시줄 높이
     this.dragInset = 0; // 무대 윗변을 내릴 만큼 (맨 위 탭 바 높이, measureDragInset)
     this.cleanup = [];
+    this.mobile = isMobile();
+    this.touch = this.mobile ? new TouchBridge(this) : null; // 손가락 → 마우스 (plugin/touch.js)
   }
 
   mount() {
@@ -38,6 +43,7 @@ class PetStage {
       target.addEventListener(type, fn, opts);
       this.cleanup.push(() => target.removeEventListener(type, fn, opts));
     };
+    if (this.mobile) this.mountMobile(on);
     // 옵시디언 위에서 움직인 마우스를 펫 창으로 흘려 넣는다 (펫 창이 마우스를 안 받는 동안만)
     on(doc, 'mousemove', (e) => this.forward(e), { capture: true, passive: true });
     on(doc.documentElement, 'mouseleave', () => this.leave(), { passive: true });
@@ -53,6 +59,7 @@ class PetStage {
     fw.addEventListener('contextmenu', own, { capture: true });
     // 데스크톱판 펫 창은 포커스를 안 가져갔다(focusable: false). 고양이를 눌러도 쓰던 노트에서 커서가 빠지지 않게 되돌려 준다
     fw.addEventListener('mousedown', () => {
+      if (this.mobile) return; // 터치는 옮겨 넣은 사건이라 포커스를 안 가져간다. 되돌려 주면 닫은 키보드가 다시 올라온다
       const a = doc.activeElement;
       this.prevFocus = a && a !== doc.body && a !== frame.iframe ? a : null;
     }, { capture: true });
@@ -86,6 +93,33 @@ class PetStage {
     }
   }
 
+  // 모바일: 터치를 받고, 키보드 · 아래쪽 막대가 여닫힐 때 바닥을 다시 맞춘다
+  mountMobile(on) {
+    this.cleanup.push(listenTouch(window, () => this.touch));
+    const timers = new Set();
+    // 키보드는 사건 뒤에 한참 움직인다. 바로 한 번, 자리 잡은 뒤에 두 번 더 맞춘다
+    const soon = () => {
+      this.fit();
+      for (const ms of [150, 500]) {
+        const id = window.setTimeout(() => {
+          timers.delete(id);
+          this.fit();
+        }, ms);
+        timers.add(id);
+      }
+    };
+    if (window.visualViewport) on(window.visualViewport, 'resize', soon);
+    on(document, 'focusin', soon);
+    on(document, 'focusout', soon);
+    // 막대가 스크롤로 숨는 것처럼 아무 사건도 없는 변화는 1초마다 본다
+    const watch = window.setInterval(() => !this.hidden && !document.hidden && this.fit(), 1000);
+    this.cleanup.push(() => {
+      window.clearInterval(watch);
+      for (const id of timers) window.clearTimeout(id);
+      this.touch.reset();
+    });
+  }
+
   unmount() {
     for (const f of this.cleanup) f();
     this.cleanup = [];
@@ -100,6 +134,7 @@ class PetStage {
   // 윗변은 맨 위 탭 바 아래. 제목 표시줄을 숨긴 창에서는 탭 바 빈 곳이 창을 끄는 자리(app-region: drag)인데,
   // 무대가 그 위를 덮으면 pointer-events: none 이어도 창 옮기기·더블클릭 최대화가 막힌다 (이슈 #2)
   rect() {
+    if (this.mobile) return this.mobileRect();
     const ws = document.querySelector('.workspace');
     if (ws) {
       const r = ws.getBoundingClientRect();
@@ -130,6 +165,48 @@ class PetStage {
     return { left: 0, top: 0, width: window.innerWidth, height: h, right: window.innerWidth, bottom: h };
   }
 
+  // 모바일: 바닥은 키보드 · 편집 도구 막대 · 아래쪽 내비게이션 막대 중 가장 위에 있는 것의 바로 위다
+  mobileRect() {
+    const ws = document.querySelector('.workspace');
+    const r = ws ? ws.getBoundingClientRect() : null;
+    const box = r && r.width > 50 && r.height > 50 ? r : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+    const vv = window.visualViewport;
+    let bottom = Math.min(box.bottom, vv ? vv.offsetTop + vv.height : Infinity);
+    let bar = false;
+    for (const el of document.querySelectorAll('.mobile-toolbar, .mobile-navbar')) {
+      const b = el.getBoundingClientRect();
+      if (!b.width || !b.height || b.top < box.top + 80 || b.top > window.innerHeight - 8) continue;
+      bar = true;
+      bottom = Math.min(bottom, b.top);
+    }
+    if (!bar) bottom = Math.min(bottom, window.innerHeight - this.safeBottom);
+    let { left, right } = box;
+    // 태블릿은 고정한 사이드바 위를 걷지 않는다. 폰의 사이드바는 화면을 덮는 서랍이라 상관없다
+    const root = isPhone() ? null : document.querySelector('.workspace-split.mod-root');
+    const rr = root ? root.getBoundingClientRect() : null;
+    if (rr && rr.width >= MIN_LANE) {
+      left = Math.max(left, rr.left);
+      right = Math.min(right, rr.right);
+    }
+    const top = Math.max(box.top, Math.min(box.top + this.dragInset, bottom - 120));
+    return { left, top, width: right - left, height: Math.max(0, bottom - top), right, bottom };
+  }
+
+  // 모바일: 맨 위 탭 줄 · 노트 머리줄의 높이 (카드 · 말풍선이 버튼을 덮지 않게)와 홈 표시줄 자리
+  measureMobile() {
+    const n = parseFloat(getComputedStyle(document.body).getPropertyValue('--safe-area-inset-bottom'));
+    this.safeBottom = Number.isFinite(n) ? n : 0;
+    const ws = document.querySelector('.workspace');
+    if (!ws) return 0;
+    const top = ws.getBoundingClientRect().top;
+    let inset = 0;
+    for (const el of ws.querySelectorAll('.mod-root .workspace-tab-header-container, .mod-root .view-header')) {
+      const b = el.getBoundingClientRect();
+      if (b.width && b.height && b.top <= top + 120) inset = Math.max(inset, b.bottom - top);
+    }
+    return inset;
+  }
+
   // 작업 영역 윗변에 붙은 창 끄는 자리(탭 바)의 높이. 스타일을 읽어야 해서 마우스가 움직일 때마다가 아니라 fit() 때만 잰다
   measureDragInset() {
     const ws = document.querySelector('.workspace');
@@ -147,12 +224,14 @@ class PetStage {
 
   fit() {
     if (!this.el) return;
-    this.dragInset = this.measureDragInset();
+    this.dragInset = this.mobile ? this.measureMobile() : this.measureDragInset();
     const r = this.rect();
     Object.assign(this.el.style, { left: `${Math.round(r.left)}px`, top: `${Math.round(r.top)}px`, width: `${Math.round(r.width)}px`, height: `${Math.round(r.height)}px` });
   }
 
   forward(e) {
+    // 모바일의 mousemove 는 톡 누른 뒤 브라우저가 흉내 내는 것이다. 고양이는 터치 다리로만 움직인다
+    if (this.mobile) return;
     if (!this.frame || !this.frame.win || this.hidden) return;
     const r = this.rect();
     this.mouse = { x: e.clientX, y: e.clientY };
@@ -192,8 +271,9 @@ class PetStage {
   }
 
   setInteractive(v) {
-    this.interactive = !!v;
-    if (this.frame && this.frame.iframe) this.frame.iframe.style.pointerEvents = v ? 'auto' : 'none';
+    // 모바일은 늘 통과: 펫 창이 직접 받으면 고양이를 누른 뒤 다음 탭이 사라진다
+    this.interactive = !!v && !this.mobile;
+    if (this.frame && this.frame.iframe) this.frame.iframe.style.pointerEvents = this.interactive ? 'auto' : 'none';
   }
 
   setHidden(v) {
