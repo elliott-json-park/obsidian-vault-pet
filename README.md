@@ -19,7 +19,7 @@ Vault Pet turns writing into a cozy little game with a goal you can see. A hand-
 - **It keeps you company.** While you type, your cat types too. Start a new note and leave it blank, and it raises a little `!` and waits for your first line. Write for a while and stop, and it hops with joy.
 - **It looks after you.** Lunch and dinner reminders, a stretch break after two hours of writing, and a gentle "go to bed" when it gets too late.
 - **It knows when to talk.** Small talk waits for your breaks instead of interrupting a sentence, and it remembers what happened: the late night you wrote until 1 AM, the snack it always gets.
-- **There's a lot to collect.** 354 costumes (56 of them endgame star costumes), 36 toys and mini-games, 17 premium dishes, 20 fur colors, 13 ear shapes, 2 tail shapes and 174 badges. All 60 motions are free from the start: pick them per situation or switch them off.
+- **There's a lot to collect.** 364 costumes (56 of them endgame star costumes), 36 toys and mini-games, 17 premium dishes, 20 fur colors, 13 ear shapes, 2 tail shapes and 174 badges. All 60 motions are free from the start: pick them per situation or switch them off.
 - **Neighbors and a treasure workshop.** Neighbor friends drop by now and then, your cat finds tiny treasures, and you craft costumes out of them. Not your thing? Turn either one off in Settings, and nothing you've collected is lost.
 - **It never runs out.** Levels stop at Lv.80, and from then on your writing earns stars for a shop of its own.
 - **It's fair.** Only real new writing counts. Deleting and retyping, undo, pasting or dragging text in, and restoring a deleted note earn nothing.
@@ -101,7 +101,7 @@ Everything you write fills your wallet. The first 5,000 characters each day earn
 | Category | What you get |
 |---|---|
 | Meals and snacks | Fill your cat's fullness. It walks over and eats them off the floor. Fullness is a bonus, not a penalty: a hungry cat just asks for food now and then, and still plays. Premium dishes do something extra: keep it full for hours, hide a treasure, tell a fortune or set off a surprise event (with the treasure workshop off: coins and the zoomies instead) |
-| Costumes | 298 pieces across head, face, body, back, hand, effect and full sets. Layer one per slot, save up to three outfits. The **Christmas** filter shows the nine holiday costumes: a snowman, a snow globe, tree glasses, an ugly sweater, a gift sack, a fireplace, a candy cane, a charity bell and Santa's sleigh |
+| Costumes | 308 pieces across head, face, body, back, hand, effect and full sets. Layer one per slot, save up to three outfits. The **Christmas** filter shows the nine holiday costumes: a snowman, a snow globe, tree glasses, an ugly sweater, a gift sack, a fireplace, a candy cane, a charity bell and Santa's sleigh |
 | Toys | 36 toys and mini-games plus the LP Table: balls, yarn, a laser pointer, bubbles, a sunbeam, a fishbowl, a cat wheel, a slot machine, whack-a-cat, find-the-cat, beach ball volley, a paw piano, tug of war, a trampoline… After a long stretch of writing, your cat sometimes brings one over during your break. Click the bubble to play |
 | LP | 10 record colors and 22 record patterns (dots, waves, paw prints, marble, galaxy, rainbow rings and more) to style each record. The LP Table itself is in the Toys corner |
 | Star shop | 56 endgame costumes (celestial crowns, six-winged angel wings, a cat that becomes the sun…) and 3 animated fur colors (aurora, neon, hologram), bought with stars. The 56 costumes can also be opened all at once by [supporting Vault Pet](#supporting-vault-pet) |
@@ -260,7 +260,7 @@ There is also one line about supporting Vault Pet. It appears at the top of the 
 
 ### 中文
 
-**Vault Pet** 是一只陪你养成 Obsidian 好习惯、随着写作而成长的像素小猫。它待在工作区底部陪你一起打字，你写下的字数、链接和新笔记都会变成经验值和金币。小屋的「主页」专为写作准备：今日目标、带休息的专注计时、待办清单、教你用好 Obsidian 的每日任务（链接、标签、日记、属性、整理笔记、连起孤立笔记）、以及当前笔记周围的笔记地图。待办只保存在插件里，主页不会新建或修改任何笔记。354 套装扮、36 种玩具和小游戏、174 枚成就徽章，还有来串门的街坊好友和用宝物做装扮的宝物工坊（都可以在设置里关掉），60 个动作一开始全部免费，可以按情境挑选或关闭。粘贴进来的文字和从回收站恢复的笔记不计数；笔记内容只会被读取统计，不会被保存或发送到任何地方。
+**Vault Pet** 是一只陪你养成 Obsidian 好习惯、随着写作而成长的像素小猫。它待在工作区底部陪你一起打字，你写下的字数、链接和新笔记都会变成经验值和金币。小屋的「主页」专为写作准备：今日目标、带休息的专注计时、待办清单、教你用好 Obsidian 的每日任务（链接、标签、日记、属性、整理笔记、连起孤立笔记）、以及当前笔记周围的笔记地图。待办只保存在插件里，主页不会新建或修改任何笔记。364 套装扮、36 种玩具和小游戏、174 枚成就徽章，还有来串门的街坊好友和用宝物做装扮的宝物工坊（都可以在设置里关掉），60 个动作一开始全部免费，可以按情境挑选或关闭。粘贴进来的文字和从回收站恢复的笔记不计数；笔记内容只会被读取统计，不会被保存或发送到任何地方。
 
 - **自带中文界面**：猫咪的对话、小屋、商店、成就、设置和命令全部支持简体中文。
 - 首次安装时会跟随 Obsidian 的界面语言（中文则自动选中文）。
@@ -272,7 +272,7 @@ There is also one line about supporting Vault Pet. It appears at the top of the 
 
 ### 한국어
 
-**Vault Pet(볼트 펫)** 은 옵시디언 쓰는 습관을 같이 들이고, 글을 쓸수록 자라는 도트 고양이예요. 작업 영역 바닥에서 같이 타이핑하고, 쓴 글자·링크·새 노트가 경험치와 코인이 돼요. 하우스의 **홈**은 옵시디언으로 일할 때 필요한 것들로 채웠어요: 오늘의 목표, 쉬는 시간까지 이어지는 집중 타이머, 할 일 목록, 옵시디언을 잘 쓰게 돕는 오늘 퀘스트(링크 · 태그 · 데일리 노트 · 속성 · 노트 정리 · 외톨이 노트 잇기), 지금 노트 둘레의 노트 지도. 할 일은 플러그인 안에만 저장되고, 홈은 노트를 만들거나 고치지 않아요. 코스튬 354개(끝판왕 별 코스튬 56개 포함. 별을 모아 하나씩 열거나, 3달러 이상 한 번 후원하면 모두 열려요), 장난감·미니게임 36개, 업적 174개, 놀러 오는 동네 친구와 주운 보물로 옷을 만드는 보물 공방(설정에서 끌 수 있어요), 모션 60개는 처음부터 모두 공짜라 상황마다 고르거나 끌 수 있어요. Lv80 다음에는 별이 쌓이고, 기간·칸·색을 골라 나만의 자랑 카드를 만들 수 있어요. 붙여 넣은 글이나 지웠다 되살린 노트는 세지 않고, 노트 내용은 읽기만 할 뿐 어디에도 저장하거나 보내지 않아요. 고양이 언어는 옵시디언 언어 설정을 따라 처음에 정해지고, 하우스 설정에서 바꿀 수 있어요.
+**Vault Pet(볼트 펫)** 은 옵시디언 쓰는 습관을 같이 들이고, 글을 쓸수록 자라는 도트 고양이예요. 작업 영역 바닥에서 같이 타이핑하고, 쓴 글자·링크·새 노트가 경험치와 코인이 돼요. 하우스의 **홈**은 옵시디언으로 일할 때 필요한 것들로 채웠어요: 오늘의 목표, 쉬는 시간까지 이어지는 집중 타이머, 할 일 목록, 옵시디언을 잘 쓰게 돕는 오늘 퀘스트(링크 · 태그 · 데일리 노트 · 속성 · 노트 정리 · 외톨이 노트 잇기), 지금 노트 둘레의 노트 지도. 할 일은 플러그인 안에만 저장되고, 홈은 노트를 만들거나 고치지 않아요. 코스튬 364개(끝판왕 별 코스튬 56개 포함. 별을 모아 하나씩 열거나, 3달러 이상 한 번 후원하면 모두 열려요), 장난감·미니게임 36개, 업적 174개, 놀러 오는 동네 친구와 주운 보물로 옷을 만드는 보물 공방(설정에서 끌 수 있어요), 모션 60개는 처음부터 모두 공짜라 상황마다 고르거나 끌 수 있어요. Lv80 다음에는 별이 쌓이고, 기간·칸·색을 골라 나만의 자랑 카드를 만들 수 있어요. 붙여 넣은 글이나 지웠다 되살린 노트는 세지 않고, 노트 내용은 읽기만 할 뿐 어디에도 저장하거나 보내지 않아요. 고양이 언어는 옵시디언 언어 설정을 따라 처음에 정해지고, 하우스 설정에서 바꿀 수 있어요.
 
 휴대폰 옵시디언에서도 쓸 수 있어요 (베타, 3.1.0부터). 톡 치면 쓰다듬고, 두 번 치면 집이 열리고, 길게 누르면 메뉴가 나와요. 커서를 따라다니는 장난감은 PC에서만 꺼낼 수 있어요.
 

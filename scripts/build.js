@@ -29,6 +29,7 @@ const COMMON = [
   'kit/accessories-7.js',
   'kit/accessories-star.js',
   'kit/accessories-xmas.js', // 크리스마스 9벌
+  'kit/accessories-10.js', // 2차 시안 10벌
   'kit/motions.js',
   'kit/reactions.js',
   'kit/toys.js',

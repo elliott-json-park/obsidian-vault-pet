@@ -925,6 +925,23 @@ test('크리스마스 코스튬 9벌: 상점 값, 칸, 네 언어 이름, 그림
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'scripts/build.js'), 'utf8').includes("'kit/accessories-xmas.js'"));
 });
 
+test('2차 시안 코스튬 10벌: 상점 값, 칸, 네 언어 이름, 그림이 있고 빌드 목록에 들어간다', () => {
+  const fs = require('fs');
+  const shop = require('../src/core/shop.js');
+  const kit = fs.readFileSync(path.join(__dirname, '..', 'src/kit/accessories-10.js'), 'utf8');
+  const want = { cupnoodle: ['set', 1300], vendingcat: ['set', 1700], astrocat: ['set', 2400], birthdaycake: ['head', 800], hamsterwheel: ['head', 900], dimsum: ['head', 700], blanketroll: ['neck', 700], ducklings: ['back', 1100], goldfishbag: ['hand', 600], happypainter: ['hand', 1500] };
+  for (const [k, [slot, price]] of Object.entries(want)) {
+    const it = shop.ACCESSORIES.filter((x) => x.key === k);
+    assert.strictEqual(it.length, 1, k);
+    assert.ok(it[0].slot === slot && it[0].price === price && it[0].level > 0 && !it[0].stars, k);
+    for (const lang of I18N.LANGS) assert.ok(I18N.UI[lang]['item.' + k], lang + ' item.' + k);
+    assert.ok(new RegExp('^    ' + k + ': \\{', 'm').test(kit), k + ' 그림');
+  }
+  assert.deepStrictEqual(shop.ACCESSORIES.find((x) => x.key === 'cupnoodle').covers, ['head', 'neck']);
+  for (const k of ['vendingcat', 'astrocat']) assert.deepStrictEqual(shop.ACCESSORIES.find((x) => x.key === k).covers, ['head', 'face', 'neck'], k);
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'scripts/build.js'), 'utf8').includes("'kit/accessories-10.js'"));
+});
+
 test('홈 타일 (3.0): 아는 타일마다 타일과 시트가 있고, 할 일 입력칸은 폼에 이어진다', () => {
   const house = require('fs').readFileSync(path.join(__dirname, '..', 'src/kit/house.js'), 'utf8');
   const tiles = house.match(/const TILES = \{([^}]*)\}/)[1];

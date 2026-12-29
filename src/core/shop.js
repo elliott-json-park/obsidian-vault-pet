@@ -358,6 +358,17 @@ const ACCESSORIES = [
   { key: 'candycane', price: 500, level: 25, slot: 'hand' },
   { key: 'charitybell', price: 600, level: 30, slot: 'hand' },
   { key: 'moonsleigh', price: 900, level: 45, slot: 'effect' },
+  // ---- 2차 시안에서 고른 10벌 (2026-12-29). 그림은 kit/accessories-10.js ----
+  { key: 'cupnoodle', price: 1300, level: 23, slot: 'set', covers: ['head', 'neck'] },
+  { key: 'vendingcat', price: 1700, level: 28, slot: 'set', covers: ['head', 'face', 'neck'] },
+  { key: 'astrocat', price: 2400, level: 38, slot: 'set', covers: ['head', 'face', 'neck'] },
+  { key: 'birthdaycake', price: 800, level: 39, slot: 'head' },
+  { key: 'hamsterwheel', price: 900, level: 45, slot: 'head' },
+  { key: 'dimsum', price: 700, level: 33, slot: 'head' },
+  { key: 'blanketroll', price: 700, level: 33, slot: 'neck' },
+  { key: 'ducklings', price: 1100, level: 48, slot: 'back' },
+  { key: 'goldfishbag', price: 600, level: 30, slot: 'hand' },
+  { key: 'happypainter', price: 1500, level: 58, slot: 'hand' },
   // ---- 별 상점 끝판왕 코스튬 (8차, 2026-10-09). 코인 값 없이 별(stars)로만 산다. 레벨 잠금 대신 Lv80 뒤 별이 있어야 한다 ----
   // 별 값: 얼굴 1~2 · 몸 2 · 머리 2~3 · 손 3 · 등 3~4 · 효과 4 · 세트 5~6 (사용자 결정). 세트는 효과 칸만 남기고 다 덮는다. 그림은 renderer/accessories-star.js
   { key: 'xcelestialemperor', price: 0, stars: 6, slot: 'set', covers: ['head', 'face', 'neck', 'hand', 'back'] },

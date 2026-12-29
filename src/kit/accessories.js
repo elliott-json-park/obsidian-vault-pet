@@ -582,6 +582,7 @@
 
   // 세트 디벨롭 (2026-09-25) 에서 쓰는 도우미
   const every = (t, n, len, ph = 0) => (t + ph) % n < len; // n 초마다 len 초 동안 참
+  const fade = (r, al, fn) => { const p = r.ctx.globalAlpha; r.ctx.globalAlpha = p * Math.max(0, Math.min(1, al)); fn(); r.ctx.globalAlpha = p; }; // fn 이 찍는 것을 al 만큼 흐리게
   // 오른손에 든 소품 자리. 앞발 쓰는 모션 동안은 null (소품을 숨긴다)
   const setHand = (r, a) => (r.pawsBusy ? null : a.curled ? { x: a.right + 2, y: GROUND - 2, curled: true } : { x: a.right + 1, y: a.cy + 1 });
   // 두 점 사이를 한 칸 굵기로 잇는다. n 을 주면 앞에서 n 칸까지만 (쭉 뻗어 나가는 줄)
@@ -1234,23 +1235,19 @@
       },
     },
     jetpack: {
+      // 야근 탈출 제트팩 (2026-12-29 다시 그림): 몸 양옆의 큰 로켓 두 개, 세 겹 불꽃과 바닥에 퍼지는 연기
       back(g, a, c, t) {
-        const m = { K: c.K, M: '#c3ccd6', m: '#7a8694', H: '#ffffff', R: '#e8534a' };
-        const tank = ['.KKK.', 'KMHMK', 'KMMMK', 'KRRRK', 'KMMMK', 'KmmmK', '.KgK.'];
-        m.g = '#454b57';
-        const y0 = a.top + 1;
-        const xs = [a.left - 4, a.right];
-        for (const x of xs) this.pattern(tank, x, y0, m);
-        for (const x of xs) {
-          const n = 2 + Math.floor(hash(Math.floor(t * 14) + x) * 3);
-          for (let j = 0; j < n; j++) {
-            const col = j === 0 ? '#ffffff' : j === 1 ? '#ffd65a' : j === 2 ? '#ff9a3c' : '#ff5a3a';
-            this.px(x + 2, y0 + 7 + j, col, false);
-            if (j < 2) { this.px(x + 1, y0 + 7 + j, 'rgba(255,190,80,0.6)', false); this.px(x + 3, y0 + 7 + j, 'rgba(255,190,80,0.6)', false); }
-          }
-          const p = (t * 1.2 + (x & 1) * 0.5) % 1;
-          this.px(x + 2 + Math.round((x < a.hx ? -1 : 1) * p * 4), GROUND + 1 - Math.round(p * 2), `rgba(210,210,215,${(0.7 * (1 - p)).toFixed(2)})`, false);
+        const y0 = a.top - 3 - (a.curled ? -2 : 0), T = ['..RR..', '.RRRr.', 'RRHRrr', 'MMMMMm', 'MHMMMm', 'MHMMmm', 'YKYKYK', 'MHMMMm', 'MHMMmm', 'MMMMmm', '.dddd.', 'dddddd'], m = { R: '#f0453f', r: '#b32a2c', H: '#ffffff', M: '#d6deea', m: '#8b97a8', d: '#4a5060', Y: '#ffc53a', K: '#2b2430' };
+        for (const s of [-1, 1]) {
+          const x = s < 0 ? a.left - 8 : a.right + 3, f = Math.floor(t * 14);
+          // 불꽃 세 겹
+          const y1 = y0 + 12, L = Math.max(2, GROUND - y1 + 1); for (let k = 0; k < L; k++) { const w = k < 2 ? 2.5 : 2.5 - (k - 2) * 0.3 + hash(f + k + s) * 0.8; for (let d = -3; d <= 3; d++) { const e = Math.abs(d - 0.5) / w; if (e <= 1.1) this.px(x + 2 + d, y1 + k, e < 0.35 ? '#ffffff' : e < 0.7 ? '#ffd23f' : '#ff6a2a', false); } }
+          outlined(this, s < 0 ? T : mirror(T), x, y0, m, c.K);
+          // 바닥에 퍼지는 연기
+          for (let i = 0; i < 6; i++) { const p = (t * 1.1 + i / 6) % 1, R = 1 + p * 1.8; fade(this, 0.9 * (1 - p), () => { for (let u = -2; u <= 2; u++) for (let v = -2; v <= 0; v++) if (Math.hypot(u, v) <= R) this.px(x + 2 + s * p * 11 + u + (i % 2) * 2, GROUND + 1 + v - (i % 3), v < -1 ? '#eef1f6' : '#b8c0cc', false); }); }
         }
+        // 어깨끈 연결대
+        for (let x = a.left - 2; x <= a.right + 2; x++) this.px(x, y0 + 6, '#4a5060');
       },
     },
     herocape: {
@@ -1809,9 +1806,13 @@
   const ACC4 = {
     // ======================= 세트 =======================
     piratecap: {
-      // 해골 해적 선장 모자 (2026-09-25 해적 선장 세트에서 떼어 냈다): 금테 두른 까만 삼각모
+      // 해골 해적 선장 모자 (2026-12-29 다시 그림): 챙이 넓은 금테 모자에 큼직한 해골, 뒤로 휘날리는 빨간 깃털
       front(g, a, c, t) {
-        this.pattern(['.KK.........KK.', 'KkkKK.....KKkkK', 'KkkkkKKKKKkkkkK', 'KkkkkkkWkkkkkkK', 'KyyyyyyyyyyyyyK', '.KKKKKKKKKKKKK.'], a.hx - 7, a.earTop - 3, { K: c.K, k: '#2a2320', y: '#ffd65a', W: '#ffffff' });
+        const m = { k: '#2c2a3a', W: '#ffffff', X: '#14121c', y: '#ffc53a' }, s = sway(t, 2.4, 1);
+        // 뒤로 휘날리는 빨간 깃털
+        outlined(this, ['....RRR.', '..RRRRRR', '.RRrrRR.', 'RRrRR...', 'RrR.....', 'Rr......'], a.hx + 6 + Math.max(0, s), a.top - 14 - s, { R: '#f0364e', r: '#ffb0b8' }, c.K);
+        outlined(this, ['......kkkkkkk......', '....kkkkkkkkkkk....', '...kkkkWWWWWkkkk...', 'k.kkkkWWWWWWWkkkk.k', 'kkkkkkWXWWWXWkkkkkk', 'kkkkkkWWWXWWWkkkkkk', 'ykkkWkkWWWWWkkWkkky', '.yykkWWkkkkkWWkkyy.', '..yyykkWWWWWkkyyy..', '....yyyyyyyyyyy....'], a.hx - 9, a.top - 9, m, c.K);
+        if (t % 3 < 0.35) star(this, a.hx - 9, a.top - 3, '#fff0a0');
       },
     },
     piratecoat: {
