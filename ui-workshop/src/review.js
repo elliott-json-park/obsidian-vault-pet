@@ -110,8 +110,8 @@
       <p class="rv-note">화면 속 이름, 숫자, 노트, 할 일은 모두 예시예요. 실제 기록이 아니에요.${store.blocked ? ' 이 브라우저는 저장이 막혀 있어서, 새로 고치면 고른 것이 사라져요. 결과 복사로 먼저 옮겨 두세요.' : ''}</p>
       ${RECO.ids.length ? `<section class="rv-reco"><div class="rv-reco-in"><h2>추천 2개</h2><ul>${RECO.ids.map((id) => { const d = VPW.get(id); return `<li><b>시안 ${d.no} ${esc(d.name)}</b>: ${esc(RECO.why[id] || '')}</li>`; }).join('')}</ul></div></section>` : ''}
       <main class="rv-grid" aria-label="시안 목록">
-        <button class="rv-card" data-open="now"><div class="rv-thumb"><img src="${W.VPW_HOME_PNG}" alt="지금 하우스 홈 화면 (docs/home.png)"></div>
-          <div class="rv-card-b"><span class="rv-no">비교용</span><b>지금 화면</b><span>docs/home.png. 3.2.0 의 홈 타일</span></div></button>
+        <button class="rv-card" data-open="now"><div class="rv-thumb"><div class="rv-crop" role="img" aria-label="지금 하우스 홈 화면 (docs/home.png 의 오른쪽)" style="background-image:url(${W.VPW_HOME_PNG})"></div></div>
+          <div class="rv-card-b"><span class="rv-no">비교용</span><b>지금 화면</b><span>docs/home.png 의 하우스 부분. 3.2.0 의 홈 타일</span></div></button>
         ${ds.map((d) => `<button class="rv-card" data-open="${d.id}" aria-label="시안 ${d.no} ${esc(d.name)} 크게 보기">
           <div class="rv-thumb"><div class="rv-frame" data-thumb="${d.id}"></div></div>
           <div class="rv-card-b"><span class="rv-no">시안 ${d.no}</span><b>${esc(d.name)}</b><span>${esc(d.line)}</span><div class="rv-tags">${tagsOf(d.id)}</div></div></button>`).join('')}
@@ -182,7 +182,7 @@
     bindCopy();
   }
   function colHtml(id, k) {
-    if (id === 'now') return `<div class="rv-col"><span class="rv-col-h">지금 화면</span><div class="rv-cur" style="width:${Math.min(560, VPW.SIZES[R.w][0])}px"><img src="${W.VPW_HOME_PNG}" alt="지금 하우스 홈 화면"></div></div>`;
+    if (id === 'now') return `<div class="rv-col"><span class="rv-col-h">지금 화면</span><div class="rv-crop" role="img" aria-label="지금 하우스 홈 화면 (docs/home.png 의 오른쪽)" style="width:${Math.min(600, VPW.SIZES[R.w][0])}px;background-image:url(${W.VPW_HOME_PNG})"></div></div>`;
     const d = VPW.get(id);
     return `<div class="rv-col"><span class="rv-col-h">시안 ${d.no} ${esc(d.name)}</span><div class="rv-scaler" data-scaler="${k}"><div class="rv-frame" data-mount="${k}" data-id="${id}"></div></div></div>`;
   }

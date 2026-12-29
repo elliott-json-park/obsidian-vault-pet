@@ -39,7 +39,9 @@ h1, h2, h3, p { margin: 0; }
 .rv-card { position: relative; display: flex; flex-direction: column; text-align: left; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
 .rv-card:hover { border-color: #a9a399; }
 .rv-thumb { height: 330px; overflow: hidden; background: var(--soft); display: flex; justify-content: center; position: relative; }
-.rv-thumb .rv-frame { transform: scale(0.56); transform-origin: top center; pointer-events: none; }
+.rv-thumb .rv-frame { flex: none; align-self: flex-start; height: max-content; transform: scale(0.56); transform-origin: top center; pointer-events: none; }
+.rv-crop { background-repeat: no-repeat; background-size: 300% auto; background-position: right 0 top 0; aspect-ratio: 600 / 1170; border-radius: 10px; border: 1px solid var(--line); }
+.rv-thumb .rv-crop { width: 100%; height: auto; border: 0; border-radius: 0; }
 .rv-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: right top; }
 .rv-card-b { padding: 12px 14px 14px; display: grid; gap: 4px; }
 .rv-card-b b { font-size: 15px; }

@@ -248,6 +248,7 @@
       const el = e.target;
       if (el.matches('[data-setting]')) doAct('setting', { key: el.dataset.setting, value: el.type === 'checkbox' ? el.checked : el.value });
       else if (el.matches('input[data-act],select[data-act]')) doAct(el.dataset.act, { ...el.dataset, value: el.type === 'checkbox' ? el.checked : el.value });
+      else if (el.matches('input[data-ui],select[data-ui]')) { applyUi(el.dataset.ui); render(); }
       else if (el.matches('[data-ui-input]')) { inst.ui[el.dataset.uiInput] = el.value; render(); }
     });
     rootEl.addEventListener('input', (e) => {

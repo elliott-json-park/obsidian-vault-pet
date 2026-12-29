@@ -80,7 +80,7 @@ const DATA = { costumes, foods, furs, slots: shop.COSTUME_SLOTS, lpIcons };
 // ---------- 3) 시안 원본 ----------
 const src = (p) => fs.readFileSync(path.join(here, 'src', p), 'utf8');
 const draftDir = path.join(here, 'src', 'drafts');
-const draftFiles = fs.readdirSync(draftDir).filter((f) => /^d\d\d-.*\.js$/.test(f)).sort();
+const draftFiles = fs.readdirSync(draftDir).filter((f) => /^d\d\d-.*\.js$/.test(f)).filter((f) => !process.env.ONLY || process.env.ONLY.split(',').some((k) => f.startsWith(k))).sort();
 const drafts = draftFiles.map((f) => {
   const css = path.join(draftDir, f.replace(/\.js$/, '.css'));
   return { js: fs.readFileSync(path.join(draftDir, f), 'utf8'), css: fs.existsSync(css) ? fs.readFileSync(css, 'utf8') : '' };

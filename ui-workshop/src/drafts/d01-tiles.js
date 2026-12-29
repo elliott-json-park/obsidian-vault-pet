@@ -172,7 +172,7 @@ function catPage(a) {
     const foods = D.DATA.foods;
     return `<div class="page">${head}<div class="pg-h"><h2>밥과 간식</h2>${wallet}</div>
       <div class="feedbox"><button class="cat-btn" data-act="poke" aria-label="쓰다듬기">${a.cat({ id: 'hero', px: 72 })}</button><div><p class="meta-row"><span>배부름</span><b class="tnum">${s.pet.food}% ${D.foodWord(s.pet.food)}</b></p><div class="bar food"><i style="width:${s.pet.food}%"></i></div><p class="sub">배부름은 벌이 아니라 덤이에요. 배고파도 잘 놀아요.</p></div></div>
-      <ul class="foods">${foods.map((f) => { const n = s.pantry[f.key] || 0; return `<li><span class="f-ic">${icon(f.key, 28)}</span><span class="f-t"><b>${esc(f.name)}</b><span class="sub">${f.group === 'meal' ? '밥' : '간식'} · ${n}개 있음</span></span>
+      <ul class="foods">${foods.map((f) => { const n = s.pantry[f.key] || 0; return `<li><span class="f-ic">${icon(f.key, 28)}</span><span class="f-t"><b>${esc(f.name)}</b><span class="sub">${f.group === 'meal' ? '밥' : '간식'}, ${n}개 있음</span></span>
         ${n ? `<button class="btn sm" data-act="feed" data-food="${f.key}">주기</button>` : ''}<button class="btn ghost sm" data-act="buyFood" data-key="${f.key}">${icon('coin', 14)}${f.price} 사기</button></li>`; }).join('')}</ul></div>`;
   }
   if (ui.seg === 'more') {
@@ -223,7 +223,7 @@ function records(a) {
     <section class="panel"><h3>최근 14일 쓴 글자</h3>${st.days.length ? `<div class="days">${st.days.map((v) => `<i style="height:${Math.max(3, (v / max) * 100)}%" title=""></i>`).join('')}</div><p class="sub">가장 많이 쓴 날 ${fmt(max)}자</p>` : '<p class="empty">아직 기록이 없어요. 노트에 글을 쓰면 여기에 쌓여요.</p>'}</section>
     <section class="panel"><div class="pg-h"><h3>배지 <span class="tnum">${s.badgeDone}/${s.badgeTotal}</span></h3>
       <div class="chips">${[['all', '전부'], ['todo', '하는 중'], ['done', '받은 것']].map(([k, l]) => `<button class="chip" data-ui="bf=${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div></div>
-      <ul class="badges">${list.map((b) => { const done = b.value >= b.target; return `<li class="${done ? 'done' : ''}">${icon(done ? 'medal' : 'lock', 20)}<span class="b-t"><b>${esc(b.name)}</b><span class="sub">${esc(b.desc)} · ${esc(b.reward)}</span></span><span class="b-n tnum">${done ? esc(b.date) : `${fmt(Math.min(b.value, b.target))}/${fmt(b.target)}`}</span></li>`; }).join('') || '<li class="empty">여기에 맞는 배지가 없어요.</li>'}</ul></section>
+      <ul class="badges">${list.map((b) => { const done = b.value >= b.target; return `<li class="${done ? 'done' : ''}">${icon(done ? 'medal' : 'lock', 20)}<span class="b-t"><b>${esc(b.name)}</b><span class="sub">${esc(b.desc)}, 보상 ${esc(b.reward)}</span></span><span class="b-n tnum">${done ? esc(b.date) : `${fmt(Math.min(b.value, b.target))}/${fmt(b.target)}`}</span></li>`; }).join('') || '<li class="empty">여기에 맞는 배지가 없어요.</li>'}</ul></section>
   </div>`;
 }
 
