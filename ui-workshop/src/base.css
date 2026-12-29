@@ -68,3 +68,6 @@
 @media (prefers-reduced-motion: reduce) {
   .vp-root *, .vp-root *::before, .vp-root *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* 어두운 테마: 도트 아이콘의 짙은 외곽선이 바탕에 묻히지 않게 옅은 테두리를 두른다 */
+.vp-view[data-theme="dark"] svg.pxi { filter: drop-shadow(1px 0 0 rgba(255,250,240,.55)) drop-shadow(-1px 0 0 rgba(255,250,240,.55)) drop-shadow(0 1px 0 rgba(255,250,240,.55)) drop-shadow(0 -1px 0 rgba(255,250,240,.55)); }

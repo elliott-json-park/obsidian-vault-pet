@@ -66,7 +66,7 @@
 /* 아래 */
 .d06 .nowg { display: grid; }
 .d06 .right, .d06 .full { display: grid; }
-.d06 .sec { padding: 14px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; min-width: 0; }
+.d06 .sec { padding: 14px 16px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .d06 .sec h2 { font-size: 15px; }
 .d06 .sh { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
 .d06 .sh h1 { font-size: 20px; }

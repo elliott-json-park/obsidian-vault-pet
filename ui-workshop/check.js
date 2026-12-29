@@ -48,7 +48,7 @@ function inspect() {
     let p = el.parentElement;
     while (p && p !== view) {
       const cs = getComputedStyle(p);
-      if (/(auto|scroll)/.test(cs.overflowX)) return true;
+      if (/(auto|scroll)/.test(cs.overflowX) && !/(auto|scroll)/.test(cs.overflowY)) return true;
       p = p.parentElement;
     }
     return false;
