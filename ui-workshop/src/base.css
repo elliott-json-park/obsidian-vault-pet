@@ -1,0 +1,70 @@
+/* 시안 모두가 같이 쓰는 바탕. 시안 CSS 가 이 위에 덮는다 */
+:host { all: initial; display: block; }
+.vp-root {
+  container-type: inline-size;
+  container-name: vp;
+  position: relative;
+  overflow: hidden;
+  font-family: "Pretendard VP", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  --hit: 32px;
+  --focus: #1f6feb;
+}
+.vp-root *, .vp-root *::before, .vp-root *::after { box-sizing: border-box; }
+.vp-view { position: absolute; inset: 0; overflow: hidden; }
+.vp-view[data-dev="phone"] { --hit: 44px; }
+.vp-view > * { height: 100%; }
+.vp-root button, .vp-root input, .vp-root select, .vp-root textarea { font: inherit; color: inherit; }
+.vp-root button { cursor: pointer; }
+.vp-root button:disabled { cursor: default; }
+.vp-root h1, .vp-root h2, .vp-root h3, .vp-root h4, .vp-root p, .vp-root ul, .vp-root ol, .vp-root figure { margin: 0; }
+.vp-root ul, .vp-root ol { padding: 0; list-style: none; }
+.vp-root :focus { outline: none; }
+.vp-root :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.vp-cat { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.vp-graph { display: block; width: 100%; touch-action: none; cursor: pointer; }
+.vp-root svg { image-rendering: pixelated; shape-rendering: crispEdges; flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* 알림 한 줄 */
+.vp-toast {
+  position: absolute; left: 50%; bottom: 18px; z-index: 50; transform: translate(-50%, 12px);
+  max-width: calc(100% - 32px); width: max-content;
+  padding: 10px 14px; border-radius: 10px;
+  background: var(--toast-bg, #24201c); color: var(--toast-fg, #fffaf3);
+  font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center;
+  opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18);
+}
+.vp-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* 작은 카드 보기: 옵시디언 노트 화면 흉내 */
+.vp-scene { position: absolute; inset: 0; display: flex; flex-direction: column; background: #ffffff; color: #222; }
+.vp-view[data-theme="dark"] .vp-scene { background: #1e1e1e; color: #dadada; }
+.vp-note { flex: 1; overflow: hidden; padding: 14px 22px; }
+.vp-note-bar { display: flex; gap: 6px; font-size: 13px; color: #6b6b6b; margin-bottom: 18px; }
+.vp-view[data-theme="dark"] .vp-note-bar { color: #a3a3a3; }
+.vp-note h1 { font-size: 24px; margin-bottom: 10px; }
+.vp-note p { font-size: 15px; margin: 4px 0; }
+.vp-note p.h { font-weight: 700; font-size: 17px; margin-top: 8px; }
+.vp-floor { position: relative; height: 96px; flex: none; }
+.vp-scene.phone .vp-floor { height: 110px; }
+.vp-floorcat { position: absolute; right: 22%; bottom: 0; padding: 0; border: 0; background: none; border-radius: 12px; min-height: 0; }
+.vp-hint { position: absolute; left: 22px; bottom: 26px; font-size: 13px; color: #6b6b6b; }
+.vp-view[data-theme="dark"] .vp-hint { color: #a3a3a3; }
+.vp-cardwrap { position: absolute; right: 12px; bottom: calc(100% - 22px); width: min(300px, calc(100% - 24px)); z-index: 5; }
+.vp-status { flex: none; height: 30px; display: flex; justify-content: flex-end; gap: 16px; padding: 0 14px; align-items: center; font-size: 13px; color: #6b6b6b; border-top: 1px solid #e6e6e6; }
+.vp-view[data-theme="dark"] .vp-status { color: #a3a3a3; border-color: #333; }
+.vp-mtool { flex: none; height: 52px; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid #e6e6e6; }
+.vp-mtool i { width: 22px; height: 22px; border-radius: 6px; background: #d9d9d9; }
+.vp-view[data-theme="dark"] .vp-mtool { border-color: #333; }
+.vp-view[data-theme="dark"] .vp-mtool i { background: #444; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vp-root *, .vp-root *::before, .vp-root *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
