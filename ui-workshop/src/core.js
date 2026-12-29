@@ -183,6 +183,7 @@
     mealCount: (s) => DATA.foods.reduce((n, f) => n + (f.group === 'meal' ? s.pantry[f.key] || 0 : 0), 0),
     wornList: (s) => DATA.slots.map((k) => s.worn[k]).filter(Boolean),
     accString: (s) => DATA.slots.map((k) => s.worn[k]).filter(Boolean).join(',') || 'none',
+    SLOT_ORDER: ['head', 'face', 'neck', 'back', 'hand', 'effect', 'set'],
     slotName: (k) => ({ set: '세트', head: '머리', face: '얼굴', neck: '몸', back: '등', hand: '손', effect: '효과' })[k] || k,
     canBuy: (s, c) => s.coins >= c.price && s.pet.lv >= c.level,
     locked: (s, c) => s.pet.lv < c.level,

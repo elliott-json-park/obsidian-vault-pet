@@ -42,7 +42,7 @@ VPW.draft({
     const nav = [['over', '개요', 'home'], ['focus', '집중', 'hourglass'], ['todo', '할 일', 'check'], ['map', '지도', 'map'], ['cat', '고양이', 'catface'], ['rec', '기록', 'chart'], ['set', '설정', 'gear']];
     const P = { over, focus, todo, map, cat, rec, set }[ui.pg] || over;
     return `<div class="app d05">
-      <nav class="rail" aria-label="하우스">${nav.map(([k, l, ic]) => `<button class="${ui.pg === k ? 'on' : ''}" data-ui="pg=${k}" data-k="pg-${k}" aria-current="${ui.pg === k ? 'page' : 'false'}">${icon(ic, 20)}<span>${l}</span></button>`).join('')}</nav>
+      <nav class="rail" role="tablist" aria-orientation="vertical" aria-label="하우스">${nav.map(([k, l, ic]) => `<button class="${ui.pg === k ? 'on' : ''}" data-ui="pg=${k}" data-k="pg-${k}" role="tab" aria-selected="${ui.pg === k}">${icon(ic, 20)}<span>${l}</span></button>`).join('')}</nav>
       <main class="pg" data-scroll="pg-${ui.pg}">${P(a)}</main>
     </div>`;
   },
@@ -116,10 +116,10 @@ function over(a) {
       <button class="btn sm" data-act="feed">${icon('ricebowl', 14)}밥 주기</button></div></section>`;
   const todo = `<section class="blk"><div class="row"><h2>할 일 <span class="mut tnum">${open.length}</span></h2><button class="btn ghost sm" data-ui="pg=todo">모두 보기</button></div>
     ${addForm('d05-add')}${open.length ? `<ul class="todos">${open.slice(0, 3).map((t) => todoLi(a, t, false)).join('')}</ul>` : `<p class="empty">${s.todos.length ? '할 일을 다 끝냈어요.' : '아직 할 일이 없어요.'}</p>`}</section>`;
-  const right = a.wide ? `<section class="blk"><div class="row"><h2>퀘스트 <span class="mut tnum">${D.questsDone(s)}/3</span></h2></div>${questList(a)}</section>
-    <section class="blk"><div class="row"><h2>노트 지도</h2><button class="btn ghost sm" data-ui="pg=map">크게 보기</button></div>${s.note == null ? '<p class="empty">노트를 열면 주변 노트가 보여요.</p>' : a.graph({ h: 200 })}</section>` : '';
+  const right = a.wide ? `<section class="blk"><div class="row"><h2>퀘스트 <span class="mut tnum">${D.questsDone(s)}/3</span></h2></div>${questList(a)}</section>` : '';
+  const map = `<section class="blk"><div class="row"><h2>노트 지도</h2><button class="btn ghost sm" data-ui="pg=map">크게 보기</button></div>${s.note == null ? '<p class="empty">노트를 열면 주변 노트가 보여요.</p>' : a.graph({ h: a.wide ? 220 : 170 })}</section>`;
   return `${head('개요', D.goalDone(s) ? '오늘 목표를 다 채웠어요' : s.focus.on ? '집중하는 중이에요' : '오늘도 조금씩 써 봐요', focusBtn(a))}
-    <div class="cols"><div class="col">${goalLine(a)}${s.focus.on || s.focus.brk ? focusBlock(a) : D.breakOffer(s) ? `<section class="blk"><p class="mut">한 판 끝! 잠깐 쉴까요?</p><div class="two">${s.focus.breaks.map((m) => `<button class="btn" data-act="breakStart" data-min="${m}">${m}분 쉬기</button>`).join('')}</div></section>` : ''}${todo}${cat}</div>${right ? `<div class="col">${right}</div>` : ''}</div>${lpBar(a)}`;
+    <div class="cols"><div class="col">${goalLine(a)}${s.focus.on || s.focus.brk ? focusBlock(a) : D.breakOffer(s) ? `<section class="blk"><p class="mut">한 판 끝! 잠깐 쉴까요?</p><div class="two">${s.focus.breaks.map((m) => `<button class="btn" data-act="breakStart" data-min="${m}">${m}분 쉬기</button>`).join('')}</div></section>` : ''}${a.wide ? '' : cat}${todo}</div>${right ? `<div class="col">${cat}${right}</div>` : ''}</div>${map}${lpBar(a)}`;
 }
 
 // ---------- 집중 ----------

@@ -176,14 +176,14 @@
 
 /* 꾸미기 */
 .d01 .dress { display: grid; gap: 12px; }
-.d01 .preview { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.d01 .preview { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
 .d01 .pv-cat { flex: none; background: var(--bar); border-radius: 10px; padding: 4px; }
 .d01 .pv-side { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .d01 .pv-side h2 { font-size: 15px; }
 .d01 .worn { display: grid; gap: 2px; }
 .d01 .worn li { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 6px; font-size: 14px; }
 .d01 .worn b { line-height: 1.3; }
-.d01 .furs { display: flex; flex-wrap: wrap; gap: 4px; }
+.d01 .furs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
 .d01 .fur { padding: 0; border: 2px solid transparent; border-radius: 8px; background: var(--bar); min-height: 0; width: 38px; height: 38px; display: grid; place-items: center; }
 .d01 .fur.on { border-color: var(--accent); }
 .d01 .fur:disabled { opacity: .35; }
@@ -196,6 +196,8 @@
 .d01 .it.locked .vp-cat { opacity: .45; }
 .d01 .it-slot { position: absolute; left: 6px; top: 6px; font-size: 13px; color: var(--muted); }
 .d01 .it .btn { width: 100%; }
+.d01 .it .btn.buy { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); }
+.d01[data-theme="dark"] .it .btn.buy, [data-theme="dark"] .d01 .it .btn.buy { color: var(--accent); }
 .d01 .lock { display: inline-flex; gap: 4px; align-items: center; min-height: 32px; color: var(--muted); font-weight: 700; }
 
 .d01 .feedbox { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
@@ -212,7 +214,7 @@
 /* 기록 */
 .d01 .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .d01 .nums div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
-.d01 .nums b { font-size: 20px; letter-spacing: -0.01em; }
+.d01 .nums b { font-size: 18px; letter-spacing: -0.01em; white-space: nowrap; }
 .d01 .days { display: flex; align-items: flex-end; gap: 4px; height: 90px; }
 .d01 .days i { flex: 1; background: var(--fill); border-radius: 3px 3px 1px 1px; opacity: .85; }
 .d01 .badges { display: grid; }
@@ -273,7 +275,7 @@
   .d01 .tabs { padding: 0 calc(50% - 300px); }
   .d01 .page { max-width: 880px; margin: 0 auto; }
   .d01 .dress { grid-template-columns: 300px 1fr; align-items: start; }
-  .d01 .preview { flex-direction: column; align-items: center; position: sticky; top: 0; grid-row: span 2; }
+  .d01 .preview { grid-template-columns: 1fr; justify-items: center; position: sticky; top: 0; grid-row: span 2; }
   .d01 .pv-side { width: 100%; }
   .d01 .nums { grid-template-columns: repeat(6, 1fr); }
   .d01 .acc { grid-template-columns: 1fr 1fr; align-items: start; }

@@ -95,13 +95,26 @@
       g.stroke();
     }
     const font = cs.fontFamily || 'sans-serif';
+    const placed = [];
+    const order = P.map((p, i) => i).sort((a, b) => P[a].hop - P[b].hop || P[b].deg - P[a].deg);
+    const show = new Set();
+    for (const i of order) {
+      const p = P[i];
+      if (!(p.hop <= 1 || w > 520)) continue;
+      g.font = `${p.hop === 0 ? 700 : 400} 12px ${font}`;
+      const tw = g.measureText(D.NOTES[p.id]).width;
+      const box = [pos[i][0] - tw / 2 - 3, pos[i][1] + 6, pos[i][0] + tw / 2 + 3, pos[i][1] + 22];
+      if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
+      placed.push(box);
+      show.add(i);
+    }
     P.forEach((p, i) => {
       const r = p.hop === 0 ? 6 : Math.min(5, 2.5 + p.deg * 0.4);
       g.beginPath();
       g.arc(pos[i][0], pos[i][1], r, 0, Math.PI * 2);
       g.fillStyle = p.hop === 0 ? col('--map-cur', '#d0603a') : col('--map-node', '#8a7a6a');
       g.fill();
-      if (p.hop <= 1 || w > 520) {
+      if (show.has(i)) {
         g.font = `${p.hop === 0 ? 700 : 400} 12px ${font}`;
         g.fillStyle = col('--map-text', '#4a3c30');
         g.textAlign = 'center';

@@ -142,6 +142,7 @@ async function pressAll(p, screen) {
         if (inp) inp.value = '시험 할 일';
       }
       if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-selected') === 'true' || el.classList.contains('vp-floorcat') && i > 0) continue;
+      for (const c of inst.cats.values()) c.r.action = null;
       inst.toastEl.textContent = '';
       inst.toastEl.className = 'vp-toast';
       const before = snap();

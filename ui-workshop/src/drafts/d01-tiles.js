@@ -183,14 +183,14 @@ function catPage(a) {
       </div><p class="sub">친구와 공방은 설정에서 끌 수 있어요. 끄면 이 칸도 사라져요.</p></div>`;
   }
   // 꾸미기: 옷장 + 상점
-  const slots = ['all', ...D.DATA.slots.filter((k) => k !== 'set'), 'set'];
+  const slots = ['all', ...D.SLOT_ORDER];
   const list = D.DATA.costumes.filter((c) => (ui.slot === 'all' || c.slot === ui.slot) && (!ui.mine || s.owned.has(c.key)));
-  const worn = D.DATA.slots.filter((k) => s.worn[k]);
+  const worn = D.SLOT_ORDER.filter((k) => s.worn[k]);
   return `<div class="page">${head}
     <div class="dress">
       <div class="preview"><div class="pv-cat">${a.cat({ id: 'hero', px: a.wide ? 144 : 112 })}</div>
-        <div class="pv-side"><h2>입은 것</h2>${worn.length ? `<ul class="worn">${worn.map((k) => `<li><span class="sub">${D.slotName(k)}</span><b>${esc(D.costume(s.worn[k]) ? D.costume(s.worn[k]).name : s.worn[k])}</b><button class="btn ghost sm icon-only" data-act="unwear" data-slot="${k}" aria-label="${D.slotName(k)} 벗기">벗기</button></li>`).join('')}</ul><button class="btn ghost sm" data-act="undressAll">모두 벗기</button>` : '<p class="sub">아무것도 안 입었어요.</p>'}
-        <div class="furs" role="group" aria-label="털색">${D.DATA.furs.map((f) => `<button class="fur ${s.pet.fur === f.key ? 'on' : ''}" data-act="fur" data-key="${f.key}" aria-pressed="${s.pet.fur === f.key}" ${s.furs.has(f.key) ? '' : 'disabled'} aria-label="털색 ${f.name}${s.furs.has(f.key) ? '' : ` Lv.${f.level}에 열림`}">${a.cat({ id: 'fur-' + f.key, px: 32, fur: f.key, acc: 'none', still: true })}</button>`).join('')}</div></div></div>
+        <div class="pv-side"><h2>입은 것</h2>${worn.length ? `<ul class="worn">${worn.map((k) => `<li><span class="sub">${D.slotName(k)}</span><b>${esc(D.costume(s.worn[k]) ? D.costume(s.worn[k]).name : s.worn[k])}</b><button class="btn ghost sm icon-only" data-act="unwear" data-slot="${k}" aria-label="${D.slotName(k)} 벗기">벗기</button></li>`).join('')}</ul><button class="btn ghost sm" data-act="undressAll">모두 벗기</button>` : '<p class="sub">아무것도 안 입었어요.</p>'}</div>
+        <div class="furs" role="group" aria-label="털색">${D.DATA.furs.map((f) => `<button class="fur ${s.pet.fur === f.key ? 'on' : ''}" data-act="fur" data-key="${f.key}" aria-pressed="${s.pet.fur === f.key}" ${s.furs.has(f.key) ? '' : 'disabled'} aria-label="털색 ${f.name}${s.furs.has(f.key) ? '' : ` Lv.${f.level}에 열림`}">${a.cat({ id: 'fur-' + f.key, px: 32, fur: f.key, acc: 'none', still: true })}</button>`).join('')}</div></div>
       <div class="filters"><div class="chips" role="group" aria-label="부위">${slots.map((k) => `<button class="chip" data-ui="slot=${k}" aria-pressed="${ui.slot === k}">${k === 'all' ? '전부' : D.slotName(k)}</button>`).join('')}</div>
         <label class="mine"><input type="checkbox" data-ui="mine=!" ${ui.mine ? 'checked' : ''}><span class="box" aria-hidden="true"></span>가진 것만</label>${wallet}</div>
       <ul class="items">${list.map((c) => item(a, c)).join('') || '<li class="empty">이 부위에 가진 코스튬이 없어요.</li>'}</ul>
@@ -205,7 +205,7 @@ function item(a, c) {
     ? `<button class="btn sm ${on ? 'on' : ''}" data-act="wear" data-key="${c.key}" aria-pressed="${on}">${on ? '벗기' : '입기'}</button>`
     : lock
       ? `<span class="lock">${icon('lock', 14)}Lv.${c.level}</span>`
-      : `<button class="btn sm primary" data-act="buy" data-key="${c.key}" data-wear="1" ${s.coins < c.price ? 'aria-disabled="true"' : ''}>${icon('coin', 14)}${fmt(c.price)} 사서 입기</button>`;
+      : `<button class="btn sm buy" data-act="buy" data-key="${c.key}" data-wear="1" ${s.coins < c.price ? 'aria-disabled="true"' : ''}>${icon('coin', 14)}${fmt(c.price)} 사서 입기</button>`;
   return `<li class="it ${on ? 'worn' : ''} ${lock ? 'locked' : ''}"><span class="it-slot">${D.slotName(c.slot)}</span>${a.cat({ id: 'it-' + c.key, px: 64, acc: c.key, still: true })}<b>${esc(c.name)}</b>${btn}</li>`;
 }
 

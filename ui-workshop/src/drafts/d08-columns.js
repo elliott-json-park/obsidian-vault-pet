@@ -100,7 +100,7 @@ function home(a) {
   const anchors = [['now', '지금', 'hourglass'], ['today', '오늘', 'check'], ['cat', '고양이', 'catface'], ['map', '지도', 'map']];
   const head = `<header class="top">
       <nav class="anchors" aria-label="기둥으로 건너뛰기">${anchors.map(([k, l, ic]) => `<button class="anc" data-anchor="${k}" data-ui="jump=${k}" aria-current="${ui.anchor === k}">${icon(ic, 16)}<span>${l}</span></button>`).join('')}</nav>
-      <div class="top-r"><button class="btn ghost ic" data-ui="page=rec" aria-label="기록 보기" title="">${icon('chart', 18)}<span class="w-only">기록</span></button><button class="btn ghost ic" data-ui="page=set" aria-label="설정 열기">${icon('gear', 18)}<span class="w-only">설정</span></button></div>
+      <b class="w-only home-t">${esc(s.pet.name)}의 하우스</b><div class="top-r"><button class="btn ghost ic" data-ui="page=rec" aria-label="기록 보기">${icon('chart', 18)}<span class="w-only">기록</span></button><button class="btn ghost ic" data-ui="page=set" aria-label="설정 열기">${icon('gear', 18)}<span class="w-only">설정</span></button></div>
     </header>`;
 
   // 지금
