@@ -95,7 +95,7 @@ const LOOT_KEEP = 20;
 // 잠깐 하는 상황(다 썼을 때 · 레벨 업 · 쓰다듬기 …)은 끄면 아무 모션도 안 한다
 const MOOD_SLOTS = new Set(['work', 'workLong', 'workHour', 'waiting', 'sleep']);
 // 홈 칸 (kit/house.js 의 HOME_SECTIONS 와 같다. 설정 homeLayout 을 거를 때 쓴다)
-const HOME_SECTIONS = ['goal', 'focus', 'cat', 'todo', 'quests', 'lp', 'map'];
+const HOME_SECTIONS = ['goal', 'focus', 'cat', 'todo', 'quests', 'map', 'lp'];
 const LP_LISTEN_MS = 40_000; // LP 테이블 놀이 길이 (kit/lpmotion.js 의 LISTEN_LEN 과 같게)
 const RECORD_KEYS = new Set(['whackcat', 'rps', 'rpsStreak', 'trampoline', 'jumprope', 'quilt', 'shellgame', 'volley', 'simon']); // 줄넘기 · 4차 장난감 넷
 // 처음 설치한 날 이만큼은 밥 · 배고픔 알림을 쉰다 (만나자마자 '밥 줘' 부터 하지 않게)
@@ -1731,12 +1731,16 @@ class KitHost {
     if (counted) this.growthSoon();
   }
 
-  // 작은 카드에 보일 것: 오늘 목표 · 집중 · 배부름
-  petCard() {
+  // 작은 카드에 보일 것: 오늘 목표 · 배부름 · 집중 · 할 일 두 개 · 조용히
+  // ids: 카드를 열 때 보여 준 할 일. 체크해도 카드를 닫을 때까지 그 자리에 있게
+  petCard(ids) {
     if (this.loading || !this.growth) return null;
     const p = this.goals.progress();
     const f = this.goals.focusInfo();
     const pantry = this.state.get('pantry') || {};
+    const list = this.todos.list();
+    const open = list.filter((x) => !x.done);
+    const rows = Array.isArray(ids) ? ids.map((id) => list.find((x) => x.id === id)).filter(Boolean) : open.slice(0, 2);
     return {
       name: this.settings.get('petName'),
       lv: this.growth.level,
@@ -1744,6 +1748,8 @@ class KitHost {
       focus: { on: f.on, end: f.end, min: this.goals.focusLength() },
       food: this.gauge.get().food,
       meals: FOODS.reduce((n, x) => n + (x.group === 'meal' ? pantry[x.key] || 0 : 0), 0),
+      todos: { open: open.length, rows: rows.map((x) => ({ id: x.id, text: x.text, done: !!x.done })) },
+      quiet: this.isQuiet(),
     };
   }
 
@@ -1755,14 +1761,16 @@ class KitHost {
     const off = (extra) => ({ ok: false, reason: 'off', ...extra });
     switch (ch) {
       case 'pet:card':
-        return this.petCard();
+        return this.petCard(a[0]);
       case 'pet:card-do': {
         if (a[0] === 'focusStart') this.focusStart(this.goals.focusLength());
         else if (a[0] === 'focusStop') this.focusStop();
         else if (a[0] === 'house') this.openHouse('home');
         else if (a[0] === 'feed' && !this.feed().ok) this.openHouse('shop');
+        else if (a[0] === 'todo') this.todoOp('toggle', [a[1]]);
+        else if (a[0] === 'quiet') this.setQuiet(this.isQuiet() ? 0 : 60);
         this.pushHouse();
-        return this.petCard();
+        return this.petCard(a[2]);
       }
       case 'house:get':
         return this.housePayload();

@@ -1,5 +1,5 @@
 /*
- * Vault Pet 3.2.0 — Obsidian plugin (built 2026-12-29)
+ * Vault Pet 3.3.0 — Obsidian plugin (built 2026-12-30)
  * 옵시디언에 글을 쓸수록 자라는 도트 고양이. 소스: src/ (node scripts/build.js 로 이 파일을 만든다)
  * 비공식 팬메이드. Anthropic 과 관련이 없습니다.
  */
@@ -1824,7 +1824,9 @@ class Goals {
       const d = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i));
       week.push({ day: d, done: !!this.log()[d] });
     }
-    return { ...cfg, value, pct: Math.min(1, value / cfg.target), done, left: Math.max(0, cfg.target - value), ...this.streaks(now), week, coins: GOAL_COINS, xp: GOAL_XP, presets: GOAL_PRESETS[cfg.unit] };
+    // 기록 화면의 14일 그래프도 같은 기록으로 센다 (목표를 바꿔도 그날 채운 건 그대로)
+    const hits = Object.keys(this.log()).sort().slice(-14);
+    return { ...cfg, hits, value, pct: Math.min(1, value / cfg.target), done, left: Math.max(0, cfg.target - value), ...this.streaks(now), week, coins: GOAL_COINS, xp: GOAL_XP, presets: GOAL_PRESETS[cfg.unit] };
   }
 
   // 오늘 목표를 막 채웠으면 기록하고 { streak, target, unit } 을 돌려준다. 이미 채웠거나 아직이면 null
@@ -5617,7 +5619,7 @@ const LOOT_KEEP = 20;
 // 잠깐 하는 상황(다 썼을 때 · 레벨 업 · 쓰다듬기 …)은 끄면 아무 모션도 안 한다
 const MOOD_SLOTS = new Set(['work', 'workLong', 'workHour', 'waiting', 'sleep']);
 // 홈 칸 (kit/house.js 의 HOME_SECTIONS 와 같다. 설정 homeLayout 을 거를 때 쓴다)
-const HOME_SECTIONS = ['goal', 'focus', 'cat', 'todo', 'quests', 'lp', 'map'];
+const HOME_SECTIONS = ['goal', 'focus', 'cat', 'todo', 'quests', 'map', 'lp'];
 const LP_LISTEN_MS = 40_000; // LP 테이블 놀이 길이 (kit/lpmotion.js 의 LISTEN_LEN 과 같게)
 const RECORD_KEYS = new Set(['whackcat', 'rps', 'rpsStreak', 'trampoline', 'jumprope', 'quilt', 'shellgame', 'volley', 'simon']); // 줄넘기 · 4차 장난감 넷
 // 처음 설치한 날 이만큼은 밥 · 배고픔 알림을 쉰다 (만나자마자 '밥 줘' 부터 하지 않게)
@@ -7253,12 +7255,16 @@ class KitHost {
     if (counted) this.growthSoon();
   }
 
-  // 작은 카드에 보일 것: 오늘 목표 · 집중 · 배부름
-  petCard() {
+  // 작은 카드에 보일 것: 오늘 목표 · 배부름 · 집중 · 할 일 두 개 · 조용히
+  // ids: 카드를 열 때 보여 준 할 일. 체크해도 카드를 닫을 때까지 그 자리에 있게
+  petCard(ids) {
     if (this.loading || !this.growth) return null;
     const p = this.goals.progress();
     const f = this.goals.focusInfo();
     const pantry = this.state.get('pantry') || {};
+    const list = this.todos.list();
+    const open = list.filter((x) => !x.done);
+    const rows = Array.isArray(ids) ? ids.map((id) => list.find((x) => x.id === id)).filter(Boolean) : open.slice(0, 2);
     return {
       name: this.settings.get('petName'),
       lv: this.growth.level,
@@ -7266,6 +7272,8 @@ class KitHost {
       focus: { on: f.on, end: f.end, min: this.goals.focusLength() },
       food: this.gauge.get().food,
       meals: FOODS.reduce((n, x) => n + (x.group === 'meal' ? pantry[x.key] || 0 : 0), 0),
+      todos: { open: open.length, rows: rows.map((x) => ({ id: x.id, text: x.text, done: !!x.done })) },
+      quiet: this.isQuiet(),
     };
   }
 
@@ -7277,14 +7285,16 @@ class KitHost {
     const off = (extra) => ({ ok: false, reason: 'off', ...extra });
     switch (ch) {
       case 'pet:card':
-        return this.petCard();
+        return this.petCard(a[0]);
       case 'pet:card-do': {
         if (a[0] === 'focusStart') this.focusStart(this.goals.focusLength());
         else if (a[0] === 'focusStop') this.focusStop();
         else if (a[0] === 'house') this.openHouse('home');
         else if (a[0] === 'feed' && !this.feed().ok) this.openHouse('shop');
+        else if (a[0] === 'todo') this.todoOp('toggle', [a[1]]);
+        else if (a[0] === 'quiet') this.setQuiet(this.isQuiet() ? 0 : 60);
         this.pushHouse();
-        return this.petCard();
+        return this.petCard(a[2]);
       }
       case 'house:get':
         return this.housePayload();
@@ -8821,8 +8831,10 @@ class KitCommitPlugin extends Plugin {
       else if (DEFAULT_PET_NAME[this.settings.data.language]) this.settings.data.petName = DEFAULT_PET_NAME[this.settings.data.language];
     }
     if (firstInstall) Object.assign(this.settings.data, { friendsOn: false, workshopOn: false }, raw.settings);
-    else if (!this.meta.home3 && !this.settings.get('homeLayout')) this.settings.data.homeLayout = ['goal', 'map', 'todo', 'cat', 'lp', 'quests'].map((id) => ({ id, on: true }));
-    this.meta.home3 = true;
+    // 3.0 이 업그레이드한 사람에게 적어 둔 순서를 한 번도 손대지 않았으면 3.3 의 기본 순서로 (집중과 고양이가 짝으로 놓인다). 직접 고친 순서는 그대로 둔다
+    const H = this.settings.get('homeLayout');
+    if (!this.meta.home33 && Array.isArray(H) && H.length === 6 && H.every((x, i) => x && x.on !== false && x.id === ['goal', 'map', 'todo', 'cat', 'lp', 'quests'][i])) this.settings.data.homeLayout = null;
+    this.meta.home33 = true;
     this.pending = new Set();
     this.typed = new Map(); // 노트 경로 → 이 기기 편집기에서 마지막으로 손댄 때
     this.foreign = new Map(); // 노트 경로 → 이 기기에서 쓰지 않은 변화를 처음 본 때 (FOREIGN_WAIT)
@@ -23170,7 +23182,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'skill.embed.how': '![[노트]] 로 다른 노트를 끼워 넣거나, > [!note] 로 콜아웃 상자를 만들어요',
       'skill.organize.how': '파일 탐색기에서 노트를 폴더로 끌어 옮기거나, 노트 제목을 눌러 이름을 다듬어요',
       'skill.orphan.how': '아래 노트 하나를 열어 어울리는 노트로 [[링크]]를 하나 걸어 주세요',
-      'skill.focus.how': '홈 맨 위의 집중 버튼을 누르면 타이머가 시작돼요',
+      'skill.focus.how': '홈에서 「집중 시작」을 누르면 타이머가 시작돼요',
       'skill.todo.how': '홈의 할 일에 적어 두고, 끝나면 체크해요',
       'skill.graph.how': '홈 노트 지도의 「그래프 뷰」를 누르거나 왼쪽 리본의 그래프 아이콘을 눌러요',
       // 홈 (2.0.0)
@@ -23344,7 +23356,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'skill.embed.how': 'Use ![[note]] to embed another note, or > [!note] for a callout box',
       'skill.organize.how': 'Drag a note into a folder in the file explorer, or click its title to rename it',
       'skill.orphan.how': 'Open one of the notes below and add a [[link]] to a related note',
-      'skill.focus.how': 'Press the focus button at the top of Home to start the timer',
+      'skill.focus.how': 'Press Start focus on Home to start the timer',
       'skill.todo.how': 'Write it in the to-do list on Home and check it off when done',
       'skill.graph.how': 'Click “Graph view” on the Home note map, or the graph icon in the left ribbon',
       'home.focusMin': '{m} min',
@@ -23509,7 +23521,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'skill.embed.how': '用 ![[笔记]] 嵌入另一篇笔记，或用 > [!note] 做一个标注框',
       'skill.organize.how': '在文件列表里把笔记拖进文件夹，或点击笔记标题来改名',
       'skill.orphan.how': '打开下面的一篇笔记，给它加一个指向相关笔记的 [[链接]]',
-      'skill.focus.how': '点主页最上方的专注按钮就会开始计时',
+      'skill.focus.how': '在主页点“开始专注”就会开始计时',
       'skill.todo.how': '写进主页的待办里，完成后打勾',
       'skill.graph.how': '点主页笔记地图里的「关系图谱」，或左侧功能区的图谱图标',
       'home.focusMin': '{m} 分钟',
@@ -23676,7 +23688,7 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'skill.embed.how': 'Используй ![[note]], чтобы встроить другую заметку, или > [!note], чтобы добавить блок-выноску',
       'skill.organize.how': 'Перетащи заметку в папку в проводнике файлов или нажми на её заголовок, чтобы переименовать',
       'skill.orphan.how': 'Открой одну из заметок ниже и добавь [[ссылку]] на связанную с ней заметку',
-      'skill.focus.how': 'Нажми кнопку концентрации в верхней части главной страницы, чтобы запустить таймер',
+      'skill.focus.how': 'Нажми «Начать» на главной, чтобы запустить таймер',
       'skill.todo.how': 'Запиши задачу в список дел на главной странице и отметь её выполненной, когда закончишь',
       'skill.graph.how': 'Нажми «Режим графа» на карте заметок главной страницы или на значок графа на левой панели',
       'home.focusMin': '{m} мин',
@@ -24254,7 +24266,8 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
   if (!I) return;
   I.NEWS = [
     // notice: 업데이트한 뒤 처음에는 목록 대신 안내 두 쪽을 띄운다 (house.js showNotice)
-    { v: '3.2.0', rows: [['cos32', 'gift', 'shop'], ['redraw32', 'sparkle', 'shop']] },
+    { v: '3.3.0', rows: [['tidy33', 'home', 'home'], ['dress33', 'sparkle', 'dress'], ['card33', 'paw', null]] },
+    { v: '3.2.0', rows: [['cos32', 'gift', 'dress'], ['redraw32', 'sparkle', 'dress']] },
     { v: '3.1.1', rows: [['ask311', 'heart', null]] },
     { v: '3.1.0', rows: [['mobile31', 'paw', null], ['show31', 'catface', null]] },
     { v: '3.0.0', notice: '3.0.0', rows: [['home30', 'home', 'home'], ['xmas30', 'gift', 'xmas'], ['card30', 'paw', null], ['sup30', 'heart', 'support']] },
@@ -24739,10 +24752,838 @@ for (const lang of Object.keys(UI)) Object.assign(I.UI[lang], UI[lang]);
       'sup.err.already': 'Награда за поддержку уже получена.',
     },
   };
+  // 3.3.0 정돈 타일: 홈 · 꾸미기 · 밥과 장난감 · 기록 · 설정 · 작은 카드의 글
+  const TIDY = {
+    ko: {
+      'nav.back': '{name} 화면으로',
+      'seg.wardrobe': '꾸미기',
+      'seg.shop': '밥과 장난감',
+      'seg.more': '친구와 공방',
+      'calm.on': '{name}의 말풍선을 잠깐 껐어요',
+      'calm.off': '다시 켜기',
+      'tile.focus': '집중',
+      'tile.focusGo': '집중 시작',
+      'tile.focusOn': '집중하는 중',
+      'tile.breakOn': '쉬는 중',
+      'tile.focusToday': '오늘 {m}분',
+      'tile.focusReward': '끝까지 하면 {coins}코인',
+      'tile.leftOf': '{m}분 중 남은 시간',
+      'tile.round': '{n}/{of}판',
+      'tile.min': '{m}분',
+      'tile.streak': '{n}일 연속 출석',
+      'tile.goalFull': '다 채웠어요',
+      'tile.goalFresh': '노트에 글을 쓰면 막대가 차요. 다 채우면 {coins}코인을 받아요.',
+      'tile.petName': '{name} 쓰다듬기',
+      'tile.meals': '밥 {n}개 있어요',
+      'tile.noMeals': '밥이 다 떨어졌어요',
+      'todo.new': '할 일 적기',
+      'todo.left': '{n}개 남음',
+      'todo.all': '모두 보기',
+      'todo.tidy': '정리하기',
+      'todo.first': '떠오르는 일을 적어 두면 여기에 보여요.',
+      'todo.allDone': '할 일 {n}개를 다 끝냈어요.',
+      'todo.none': '남은 일이 없어요.',
+      'todo.openN': '남은 일 {n}개',
+      'todo.doneN': '끝낸 일 {n}개',
+      'todo.clearAll': '끝낸 일 지우기',
+      'todo.where': '할 일은 Vault Pet 안에만 저장돼요. 노트는 바뀌지 않아요.',
+      'quest.allDone': '다 끝냈어요',
+      'quest.count': '{of}개 중 {n}개 끝냄',
+      'quest.hints': '힌트 보기',
+      'quest.reward': '보상 보기',
+      'quest.get': '새 퀘스트 받기',
+      'quest.wait': '새 퀘스트는 {t} 뒤에 받을 수 있어요.',
+      'quest.m': '{m}분',
+      'quest.hm': '{h}시간 {m}분',
+      'quest.xp': '끝내면 {xp} XP',
+      'quest.got': '끝냈어요. {xp} XP를 받았어요.',
+      'quest.newT': '새 퀘스트가 왔어요',
+      'quest.newD': '받으면 지금 퀘스트 셋이 모두 새것으로 바뀌어요.',
+      'quest.swapT': '다른 퀘스트로 바꾸기',
+      'quest.swapD': '안 끝낸 퀘스트만 바뀌어요. 하루에 한 번이에요.',
+      'quest.swap': '안 끝낸 {n}개 바꾸기',
+      'week.title': '최근 7일 기록',
+      'week.hits': '{n}일 채움',
+      'week.open': '최근 7일 기록 보기. 목표를 채운 날 {n}일',
+      'week.lead': '7일 가운데 <b>{n}일</b>, 하루 목표를 채웠어요.',
+      'week.key': '세로줄이 하루 목표예요 ({n})',
+      'week.change': '하루 목표 바꾸기',
+      'week.custom': '숫자를 직접 적기',
+      'map.around': '{name} 주변이에요. 점을 누르면 열려요.',
+      'map.local': '이 노트 주변만 크게',
+      'map.all': '노트 {n}개 전부',
+      'more.now': '지금 {name#이/가} 와 있어요.',
+      'more.met': '{of}마리 가운데 {n}마리를 만났어요.',
+      'more.friends': '친구 보기',
+      'more.workshop': '보물 {kt}종 가운데 {k}종을 주웠고, 코스튬 {mt}벌 가운데 {m}벌을 만들었어요.',
+      'more.toWorkshop': '공방 가기',
+      'more.switch': '친구와 공방 켜고 끄기',
+      'dress.what': '고를 것',
+      'dress.shape': '귀와 꼬리',
+      'dress.saves': '저장한 코디',
+      'dress.now': '입고 있는 옷',
+      'dress.nothing': '아직 아무것도 안 입었어요. 아래에서 골라 보세요.',
+      'dress.offName': '{name} 벗기',
+      'dress.on': '입는 중',
+      'dress.trying': '입어 보는 중',
+      'dress.stop': '그만 입어 보기',
+      'dress.tryName': '{name} 입어 보기',
+      'dress.buy': '{n}코인에 사기',
+      'dress.buyStar': '별 {n}개로 열기',
+      'dress.free': '공짜로 받기',
+      'dress.short': '{n}코인이 모자라요.',
+      'dress.starShort': '별 {n}개가 모자라요.',
+      'dress.starLater': 'Lv.80 뒤에 모으는 별 {n}개로 열어요.',
+      'dress.lock': 'Lv.{n}에 살 수 있어요. 지금은 Lv.{lv}이에요.',
+      'dress.coinN': '{n}코인',
+      'dress.starN': '별 {n}개',
+      'dress.own': '가진 옷',
+      'dress.ownSub': '누르면 바로 입어요. 다시 누르면 벗어요.',
+      'dress.ownNone': '여기에 입을 옷이 아직 없어요.',
+      'dress.new': '새 옷',
+      'dress.newSub': '누르면 사기 전에 먼저 입어 볼 수 있어요.',
+      'dress.newNone': '여기 옷은 다 샀어요.',
+      'dress.more': '더 보기 ({n}벌)',
+      'dress.furSub': '누르면 바로 바뀌어요. 잠긴 색은 레벨이 오르면 열려요.',
+      'dress.furNow': '지금 털색',
+      'dress.empty': '비어 있어요',
+      'dress.saveNow': '지금 옷 저장',
+      'dress.savesSub': '지금 입은 옷을 통째로 저장해 두고 한 번에 갈아입어요.',
+      'dress.starHave': '가진 별. 다음 별까지 {next} XP',
+      'dress.starRoad': '지금 Lv.{lv}. Lv.80이 되면 별이 모이기 시작해요.',
+      'feed.lp': 'LP 꾸미기',
+      'feed.have': '가지고 있는 것',
+      'feed.kinds': '{n}가지',
+      'feed.none': '아직 없어요. 사 오면 여기에 쌓여요.',
+      'feed.buy': '사 오기',
+      'feed.allBought': '여기 있는 건 다 샀어요.',
+      'feed.stock': '{n}개, 배부름 +{f}%',
+      'feed.gain': '배부름 +{f}%',
+      'feed.giveName': '{name} 주기',
+      'feed.buyName': '{name} 사기, {n}코인',
+      'feed.toLp': 'LP 듣기',
+      'feed.w1': '배가 고파요.',
+      'feed.w2': '조금 출출해요.',
+      'feed.w3': '배가 든든해요.',
+      'feed.w4': '배가 꽉 찼어요.',
+      'feed.note': '배가 고프면 가끔 밥 달라고 조르기만 해요.',
+      'rec.recent': '최근 14일',
+      'rec.sum': '모두 {n}',
+      'rec.chart': '최근 14일 막대그래프. 가장 많이 쓴 날은 {d}, {n}',
+      'rec.line': '하루 목표 {n}',
+      'rec.hit': '목표를 채운 날',
+      'rec.avg': '하루 평균',
+      'rec.best': '가장 많이 쓴 날',
+      'rec.none': '노트에 글을 쓰면 날마다 막대가 하나씩 생겨요.',
+      'rec.days': '{n}일',
+      'rec.count': '{n}개',
+      'rec.chars': '{n}자',
+      'rec.times': '{n}번',
+      'rec.links': '단 링크',
+      'rec.notes': '새 노트',
+      'rec.focus': '마친 집중',
+      'rec.tasks': '체크한 할 일',
+      'rec.achN': '{of}개 중 {n}개',
+      'rec.achAll': '모두 보기',
+      'rec.soon': '곧 받을 것',
+      'rec.got': '받은 것',
+      'rec.gotNone': '아직 받은 업적이 없어요. 첫 글자를 쓰면 하나 받아요.',
+      'rec.soonNone': '받을 수 있는 업적을 모두 받았어요.',
+      'rec.dash': '쓴 글자와 번 코인',
+      'rec.dashSum': '이번 달 {n}자, {c}코인',
+      'rec.vault': '볼트 전체',
+      'rec.vaultSum': '노트 {n}개, 링크 {l}개',
+      'rec.heat': '자주 쓰는 요일과 시간',
+      'rec.heatSum': '{h}에 가장 많이 써요',
+      'rec.ledger': '코인 쓴 곳',
+      'rec.ledgerSum': '모두 {n}코인 썼어요',
+      'rec.ledgerAll': '산 것 전부 보기',
+      'rec.xp': '경험치 받은 곳',
+      'rec.xpSum': 'Lv.{lv}, 다음 레벨까지 {xp} XP',
+      'set3.g.cat': '고양이',
+      'set3.g.goal': '목표와 집중',
+      'set3.g.talk': '말과 소리',
+      'set3.g.life': '생활 알림',
+      'set3.g.extra': '기능과 화면',
+      'set3.g.help': '안내와 초기화',
+      'set3.pick': '고르기',
+      'set3.fold': '접기',
+      'set3.show': '바닥에 고양이 보이기',
+      'set3.showSub': '끄면 하우스에서만 만나요',
+      'set3.autoFeed': '자동으로 밥 주기',
+      'set3.autoFeedSub': '배가 고프면 사 둔 밥을 알아서 먹어요',
+      'set3.motionsSub': '일할 때, 쉴 때 하는 움직임',
+      'set3.place': '바닥에서 있는 자리',
+      'set3.placeBtn': '처음으로',
+      'set3.goalOn': '하루 목표 쓰기',
+      'set3.goalOnSub': '채운 날마다 {coins}코인을 받아요',
+      'set3.unitSub': '단위를 바꾸면 목표 양도 새로 정해져요',
+      'set3.folders': '글자를 셀 폴더',
+      'set3.foldersSub': '빼고 싶은 폴더를 골라요',
+      'set3.foldersHow': '체크를 끈 폴더의 글은 글자 수와 경험치에 들어가지 않아요.',
+      'set3.chatterSub': '쉬는 틈에만 말을 걸어요',
+      'set3.tips': '옵시디언 팁',
+      'set3.tipsSub': '가끔 쓸 만한 기능을 알려 줘요',
+      'set3.sound': '고양이 소리',
+      'set3.soundSub': '야옹, 레벨 업, 사기 같은 소리',
+      'set3.bedSub': '이 시간이 지나면 고양이도 졸려 해요',
+      'set3.friendsSub': '가끔 친구가 놀러 와요',
+      'set3.workshopSub': '주운 보물로 코스튬을 만들어요',
+      'set3.homeSub': '홈에 놓을 칸과 순서를 정해요',
+      'set3.theme': '하우스 테마',
+      'set3.themeSub': '자동은 옵시디언 밝기를 따라가요',
+      'set3.welcome': '처음 안내',
+      'set3.again': '다시 보기',
+      'set3.news': '새 소식',
+      'set3.see': '보기',
+      'sum.cat': '{name}, 크기 {n}단계',
+      'sum.catOff': '{name}, 바닥에서는 안 보여요',
+      'sum.goal': '하루 {n}, 집중 {m}분',
+      'sum.goalOff': '목표 끔, 집중 {m}분',
+      'sum.bubOn': '말풍선 켬',
+      'sum.bubOff': '말풍선 끔',
+      'sum.sndOn': '소리 켬',
+      'sum.sndOff': '소리 끔',
+      'sum.life': '점심 {l}, 저녁 {d}, 취침 {b}',
+      'sum.off': '끔',
+      'sum.extra': '테마 {t}, {l}',
+      'sum.help': '처음 안내, 새 소식, 의견 보내기',
+      'card.house': '하우스 열기',
+      'card.goal': '오늘의 목표',
+      'card.focus': '{m}분 집중 시작',
+      'card.quiet': '1시간 조용히',
+      'card.talk': '다시 말하게 하기',
+      'wn.tidy33.t': '훨씬 정돈된 화면',
+      'wn.tidy33.d': '제목, 숫자, 단추를 짝에 맞게 다시 놓았어요. 집중과 고양이가 나란히 있고, 할 일은 그 자리에서 적고 체크해요',
+      'wn.dress33.t': '사기 전에 입어 보기',
+      'wn.dress33.d': '가진 옷과 새 옷이 꾸미기 한 화면에 모였어요. 새 옷은 누르면 먼저 입어 봐요',
+      'wn.card33.t': '작은 카드에서 할 일까지',
+      'wn.card33.d': '고양이를 누르면 뜨는 카드에서 할 일 두 개를 체크하고, 1시간 조용히 시킬 수 있어요',
+    },
+    en: {
+      'nav.back': 'Back to {name}',
+      'seg.wardrobe': 'Dress up',
+      'seg.shop': 'Food and toys',
+      'seg.more': 'Friends and workshop',
+      'calm.on': '{name} is staying quiet for a while',
+      'calm.off': 'Turn back on',
+      'tile.focus': 'Focus',
+      'tile.focusGo': 'Start focus',
+      'tile.focusOn': 'Focusing',
+      'tile.breakOn': 'On a break',
+      'tile.focusToday': '{m}m today',
+      'tile.focusReward': 'Finish for {coins} coins',
+      'tile.leftOf': 'left of {m} min',
+      'tile.round': '{n} of {of}',
+      'tile.min': '{m}m',
+      'tile.streak': '{n}-day check-in streak',
+      'tile.goalFull': 'All done',
+      'tile.goalFresh': 'Write in your notes and the bar fills up. Fill it to get {coins} coins.',
+      'tile.petName': 'Pet {name}',
+      'tile.meals': 'Meals left: {n}',
+      'tile.noMeals': 'No meals left',
+      'todo.new': 'Write a to-do',
+      'todo.left': '{n} left',
+      'todo.all': 'See all',
+      'todo.tidy': 'Tidy up',
+      'todo.first': 'Jot down what comes to mind and it shows up here.',
+      'todo.allDone': 'All {n} to-dos are done.',
+      'todo.none': 'Nothing left to do.',
+      'todo.openN': '{n} to do',
+      'todo.doneN': '{n} done',
+      'todo.clearAll': 'Clear done',
+      'todo.where': 'To-dos are kept inside Vault Pet only. Your notes are not changed.',
+      'quest.allDone': 'All done',
+      'quest.count': '{n} of {of} done',
+      'quest.hints': 'See hints',
+      'quest.reward': 'See rewards',
+      'quest.get': 'Get new quests',
+      'quest.wait': 'New quests in {t}.',
+      'quest.m': '{m} min',
+      'quest.hm': '{h} h {m} min',
+      'quest.xp': '{xp} XP when done',
+      'quest.got': 'Done. You got {xp} XP.',
+      'quest.newT': 'New quests are here',
+      'quest.newD': 'Taking them replaces all three quests.',
+      'quest.swapT': 'Swap for other quests',
+      'quest.swapD': 'Only unfinished quests change. Once a day.',
+      'quest.swap': 'Swap {n} unfinished',
+      'week.title': 'Last 7 days',
+      'week.hits': '{n} of 7 days',
+      'week.open': 'See the last 7 days. Goal reached on {n} days',
+      'week.lead': 'You reached your goal on <b>{n}</b> of 7 days.',
+      'week.key': 'The line marks your daily goal ({n})',
+      'week.change': 'Change the daily goal',
+      'week.custom': 'Type your own number',
+      'map.around': 'Notes around {name}. Click a dot to open it.',
+      'map.local': 'Just around this note',
+      'map.all': 'All {n} notes',
+      'more.now': '{name} is visiting now.',
+      'more.met': 'You have met {n} of {of}.',
+      'more.friends': 'See friends',
+      'more.workshop': 'Found {k} of {kt} treasures and made {m} of {mt} costumes.',
+      'more.toWorkshop': 'Go to the workshop',
+      'more.switch': 'Turn friends or workshop on and off',
+      'dress.what': 'What to pick',
+      'dress.shape': 'Ears and tail',
+      'dress.saves': 'Saved outfits',
+      'dress.now': 'Wearing now',
+      'dress.nothing': 'Nothing on yet. Pick something below.',
+      'dress.offName': 'Take off {name}',
+      'dress.on': 'Wearing',
+      'dress.trying': 'Trying on',
+      'dress.stop': 'Stop trying on',
+      'dress.tryName': 'Try on {name}',
+      'dress.buy': 'Buy for {n} coins',
+      'dress.buyStar': 'Open with {n} stars',
+      'dress.free': 'Take it for free',
+      'dress.short': 'You need {n} more coins.',
+      'dress.starShort': 'You need {n} more stars.',
+      'dress.starLater': 'Opens with {n} stars, which you collect after Lv.80.',
+      'dress.lock': 'You can buy it at Lv.{n}. You are Lv.{lv} now.',
+      'dress.coinN': '{n} coins',
+      'dress.starN': '{n} stars',
+      'dress.own': 'Your clothes',
+      'dress.ownSub': 'Click to wear it. Click again to take it off.',
+      'dress.ownNone': 'Nothing to wear here yet.',
+      'dress.new': 'New clothes',
+      'dress.newSub': 'Click to try it on before you buy.',
+      'dress.newNone': 'You have everything here.',
+      'dress.more': 'Show more ({n})',
+      'dress.furSub': 'Click to change it right away. Locked colors open as you level up.',
+      'dress.furNow': 'Now',
+      'dress.empty': 'Empty',
+      'dress.saveNow': 'Save this look',
+      'dress.savesSub': 'Save the whole look and change into it in one click.',
+      'dress.starHave': 'Your stars. Next one in {next} XP',
+      'dress.starRoad': 'You are Lv.{lv}. Stars start at Lv.80.',
+      'feed.lp': 'LP designs',
+      'feed.have': 'What you have',
+      'feed.kinds': '{n} kinds',
+      'feed.none': 'Nothing yet. What you buy shows up here.',
+      'feed.buy': 'Buy',
+      'feed.allBought': 'You have bought everything here.',
+      'feed.stock': '{n} left, fullness +{f}%',
+      'feed.gain': 'Fullness +{f}%',
+      'feed.giveName': 'Serve {name}',
+      'feed.buyName': 'Buy {name}, {n} coins',
+      'feed.toLp': 'Play records',
+      'feed.w1': 'Hungry.',
+      'feed.w2': 'A bit peckish.',
+      'feed.w3': 'Comfortably full.',
+      'feed.w4': 'Completely full.',
+      'feed.note': 'When hungry, your cat only asks for food now and then.',
+      'rec.recent': 'Last 14 days',
+      'rec.sum': '{n} in total',
+      'rec.chart': 'Bar chart of the last 14 days. Best day: {d}, {n}',
+      'rec.line': 'Daily goal, {n}',
+      'rec.hit': 'Days goal reached',
+      'rec.avg': 'Daily average',
+      'rec.best': 'Best day',
+      'rec.none': 'Write in your notes and a bar appears for each day.',
+      'rec.days': '{n} days',
+      'rec.count': '{n}',
+      'rec.chars': '{n}',
+      'rec.times': '{n}',
+      'rec.links': 'Links added',
+      'rec.notes': 'New notes',
+      'rec.focus': 'Focus sessions',
+      'rec.tasks': 'Tasks checked',
+      'rec.achN': '{n} of {of}',
+      'rec.achAll': 'See all',
+      'rec.soon': 'Almost there',
+      'rec.got': 'Earned',
+      'rec.gotNone': 'No awards yet. Write your first characters to get one.',
+      'rec.soonNone': 'You have earned every award.',
+      'rec.dash': 'Characters and coins',
+      'rec.dashSum': 'This month: {n} characters, {c} coins',
+      'rec.vault': 'Whole vault',
+      'rec.vaultSum': '{n} notes, {l} links',
+      'rec.heat': 'When you write',
+      'rec.heatSum': 'Mostly around {h}',
+      'rec.ledger': 'Where coins went',
+      'rec.ledgerSum': '{n} coins spent',
+      'rec.ledgerAll': 'See every purchase',
+      'rec.xp': 'Where XP came from',
+      'rec.xpSum': 'Lv.{lv}, {xp} XP to the next level',
+      'set3.g.cat': 'Cat',
+      'set3.g.goal': 'Goal and focus',
+      'set3.g.talk': 'Talk and sound',
+      'set3.g.life': 'Daily reminders',
+      'set3.g.extra': 'Features and display',
+      'set3.g.help': 'Help and reset',
+      'set3.pick': 'Choose',
+      'set3.fold': 'Close',
+      'set3.show': 'Show the cat on screen',
+      'set3.showSub': 'When off, you only meet in the house',
+      'set3.autoFeed': 'Feed automatically',
+      'set3.autoFeedSub': 'Eats a meal you have when hungry',
+      'set3.motionsSub': 'What the cat does while you work or rest',
+      'set3.place': 'Spot on screen',
+      'set3.placeBtn': 'Reset',
+      'set3.goalOn': 'Use a daily goal',
+      'set3.goalOnSub': 'Get {coins} coins on each day you reach it',
+      'set3.unitSub': 'Changing it also resets the amount',
+      'set3.folders': 'Folders to count',
+      'set3.foldersSub': 'Leave out folders you do not want counted',
+      'set3.foldersHow': 'Writing in unchecked folders does not count toward characters or XP.',
+      'set3.chatterSub': 'Only talks while you pause',
+      'set3.tips': 'Obsidian tips',
+      'set3.tipsSub': 'Shares a handy feature now and then',
+      'set3.sound': 'Cat sounds',
+      'set3.soundSub': 'Meows, level ups, purchases',
+      'set3.bedSub': 'After this, your cat gets sleepy too',
+      'set3.friendsSub': 'A friend drops by now and then',
+      'set3.workshopSub': 'Make costumes from treasures you find',
+      'set3.homeSub': 'Pick what Home shows and in what order',
+      'set3.theme': 'House theme',
+      'set3.themeSub': 'Auto follows Obsidian',
+      'set3.welcome': 'Welcome guide',
+      'set3.again': 'See again',
+      'set3.news': "What's new",
+      'set3.see': 'Open',
+      'sum.cat': '{name}, size {n}',
+      'sum.catOff': '{name}, hidden from the screen',
+      'sum.goal': '{n} a day, {m} min focus',
+      'sum.goalOff': 'No goal, {m} min focus',
+      'sum.bubOn': 'Bubbles on',
+      'sum.bubOff': 'Bubbles off',
+      'sum.sndOn': 'sound on',
+      'sum.sndOff': 'sound off',
+      'sum.life': 'Lunch {l}, dinner {d}, bed {b}',
+      'sum.off': 'off',
+      'sum.extra': 'Theme: {t}, {l}',
+      'sum.help': 'Guide, news, feedback',
+      'card.house': 'Open house',
+      'card.goal': "Today's goal",
+      'card.focus': 'Focus for {m} min',
+      'card.quiet': 'Quiet for 1 hour',
+      'card.talk': 'Let it talk again',
+      'wn.tidy33.t': 'A much tidier house',
+      'wn.tidy33.d': 'Titles, numbers and buttons now sit where they belong. Focus and your cat are side by side, and you add and check to-dos right on Home',
+      'wn.dress33.t': 'Try it on before you buy',
+      'wn.dress33.d': 'Your clothes and new ones are on one Dress up screen. Click a new one to try it on first',
+      'wn.card33.t': 'To-dos on the small card',
+      'wn.card33.d': 'Click the cat to check off two to-dos or keep it quiet for an hour',
+    },
+    zh: {
+      'nav.back': '返回{name}',
+      'seg.wardrobe': '装扮',
+      'seg.shop': '食物和玩具',
+      'seg.more': '好友和工坊',
+      'calm.on': '{name}暂时不冒气泡',
+      'calm.off': '重新打开',
+      'tile.focus': '专注',
+      'tile.focusGo': '开始专注',
+      'tile.focusOn': '专注中',
+      'tile.breakOn': '休息中',
+      'tile.focusToday': '今天 {m} 分钟',
+      'tile.focusReward': '坚持到底得 {coins} 金币',
+      'tile.leftOf': '共 {m} 分钟，剩余',
+      'tile.round': '第 {n}/{of} 轮',
+      'tile.min': '{m}分',
+      'tile.streak': '连续签到 {n} 天',
+      'tile.goalFull': '已达成',
+      'tile.goalFresh': '在笔记里写字，进度条就会变满。填满可得 {coins} 金币。',
+      'tile.petName': '摸摸{name}',
+      'tile.meals': '还有 {n} 份正餐',
+      'tile.noMeals': '正餐吃完了',
+      'todo.new': '写一件待办',
+      'todo.left': '剩 {n} 项',
+      'todo.all': '查看全部',
+      'todo.tidy': '整理',
+      'todo.first': '想到什么就写下来，会显示在这里。',
+      'todo.allDone': '{n} 项待办全部完成。',
+      'todo.none': '没有剩下的待办。',
+      'todo.openN': '未完成 {n} 项',
+      'todo.doneN': '已完成 {n} 项',
+      'todo.clearAll': '清除已完成',
+      'todo.where': '待办只保存在 Vault Pet 里，不会改动你的笔记。',
+      'quest.allDone': '全部完成',
+      'quest.count': '完成 {n}/{of}',
+      'quest.hints': '查看提示',
+      'quest.reward': '查看奖励',
+      'quest.get': '领取新任务',
+      'quest.wait': '{t}后可以领取新任务。',
+      'quest.m': '{m} 分钟',
+      'quest.hm': '{h} 小时 {m} 分钟',
+      'quest.xp': '完成得 {xp} XP',
+      'quest.got': '已完成，获得 {xp} XP。',
+      'quest.newT': '新任务来了',
+      'quest.newD': '领取后，现在的三个任务会全部换新。',
+      'quest.swapT': '换成别的任务',
+      'quest.swapD': '只换没完成的任务，每天一次。',
+      'quest.swap': '更换未完成的 {n} 个',
+      'week.title': '最近 7 天',
+      'week.hits': '达成 {n} 天',
+      'week.open': '查看最近 7 天。达成目标 {n} 天',
+      'week.lead': '7 天里有 <b>{n} 天</b>达成了每日目标。',
+      'week.key': '竖线是每日目标（{n}）',
+      'week.change': '更改每日目标',
+      'week.custom': '自己填数字',
+      'map.around': '{name}周围的笔记。点击圆点即可打开。',
+      'map.local': '只看这篇笔记周围',
+      'map.all': '全部 {n} 篇笔记',
+      'more.now': '{name}正在做客。',
+      'more.met': '{of} 位好友里见过 {n} 位。',
+      'more.friends': '看看好友',
+      'more.workshop': '捡到 {k}/{kt} 种宝物，做好 {m}/{mt} 件服装。',
+      'more.toWorkshop': '去工坊',
+      'more.switch': '开关好友和工坊',
+      'dress.what': '选择类别',
+      'dress.shape': '耳朵和尾巴',
+      'dress.saves': '已存搭配',
+      'dress.now': '正在穿',
+      'dress.nothing': '还什么都没穿。在下面挑一件吧。',
+      'dress.offName': '脱下{name}',
+      'dress.on': '穿着',
+      'dress.trying': '试穿中',
+      'dress.stop': '结束试穿',
+      'dress.tryName': '试穿{name}',
+      'dress.buy': '{n} 金币购买',
+      'dress.buyStar': '用 {n} 颗星解锁',
+      'dress.free': '免费领取',
+      'dress.short': '还差 {n} 金币。',
+      'dress.starShort': '还差 {n} 颗星。',
+      'dress.starLater': 'Lv.80 之后收集 {n} 颗星即可解锁。',
+      'dress.lock': 'Lv.{n} 可以购买，现在是 Lv.{lv}。',
+      'dress.coinN': '{n} 金币',
+      'dress.starN': '{n} 颗星',
+      'dress.own': '已有的衣服',
+      'dress.ownSub': '点一下就穿上，再点一下脱下。',
+      'dress.ownNone': '这里还没有能穿的衣服。',
+      'dress.new': '新衣服',
+      'dress.newSub': '点一下，购买前可以先试穿。',
+      'dress.newNone': '这里的衣服都买齐了。',
+      'dress.more': '查看更多（{n} 件）',
+      'dress.furSub': '点一下立即更换。锁住的毛色升级后解锁。',
+      'dress.furNow': '当前毛色',
+      'dress.empty': '空的',
+      'dress.saveNow': '保存现在的搭配',
+      'dress.savesSub': '把现在这身保存下来，一键换上。',
+      'dress.starHave': '拥有的星星。距离下一颗还差 {next} XP',
+      'dress.starRoad': '现在 Lv.{lv}。到 Lv.80 开始收集星星。',
+      'feed.lp': '唱片装饰',
+      'feed.have': '已有',
+      'feed.kinds': '{n} 种',
+      'feed.none': '还没有。买来的会放在这里。',
+      'feed.buy': '去买',
+      'feed.allBought': '这里的都买齐了。',
+      'feed.stock': '{n} 份，饱腹度 +{f}%',
+      'feed.gain': '饱腹度 +{f}%',
+      'feed.giveName': '喂{name}',
+      'feed.buyName': '购买{name}，{n} 金币',
+      'feed.toLp': '听唱片',
+      'feed.w1': '肚子饿了。',
+      'feed.w2': '有点饿了。',
+      'feed.w3': '吃得饱饱的。',
+      'feed.w4': '肚子圆滚滚。',
+      'feed.note': '饿了也只是偶尔来讨饭吃。',
+      'rec.recent': '最近 14 天',
+      'rec.sum': '共 {n}',
+      'rec.chart': '最近 14 天的柱状图。写得最多的是 {d}，{n}',
+      'rec.line': '每日目标 {n}',
+      'rec.hit': '达成目标的日子',
+      'rec.avg': '每日平均',
+      'rec.best': '写得最多的一天',
+      'rec.none': '在笔记里写字，每天会长出一根柱子。',
+      'rec.days': '{n} 天',
+      'rec.count': '{n} 个',
+      'rec.chars': '{n} 字',
+      'rec.times': '{n} 次',
+      'rec.links': '添加的链接',
+      'rec.notes': '新笔记',
+      'rec.focus': '完成的专注',
+      'rec.tasks': '勾选的任务',
+      'rec.achN': '{n}/{of}',
+      'rec.achAll': '查看全部',
+      'rec.soon': '快要达成',
+      'rec.got': '已获得',
+      'rec.gotNone': '还没有成就。写下第一个字就能得到一个。',
+      'rec.soonNone': '能拿的成就都拿到了。',
+      'rec.dash': '字数和金币',
+      'rec.dashSum': '本月 {n} 字，{c} 金币',
+      'rec.vault': '整个仓库',
+      'rec.vaultSum': '{n} 篇笔记，{l} 个链接',
+      'rec.heat': '常写作的时间',
+      'rec.heatSum': '最常在{h}写',
+      'rec.ledger': '金币去向',
+      'rec.ledgerSum': '共花了 {n} 金币',
+      'rec.ledgerAll': '查看全部购买',
+      'rec.xp': '经验来源',
+      'rec.xpSum': 'Lv.{lv}，距离下一级还差 {xp} XP',
+      'set3.g.cat': '猫咪',
+      'set3.g.goal': '目标和专注',
+      'set3.g.talk': '说话和声音',
+      'set3.g.life': '生活提醒',
+      'set3.g.extra': '功能和界面',
+      'set3.g.help': '帮助和重置',
+      'set3.pick': '选择',
+      'set3.fold': '收起',
+      'set3.show': '在屏幕上显示猫咪',
+      'set3.showSub': '关闭后只在小屋里见面',
+      'set3.autoFeed': '自动喂食',
+      'set3.autoFeedSub': '饿了会自己吃买好的正餐',
+      'set3.motionsSub': '工作和休息时的动作',
+      'set3.place': '屏幕上的位置',
+      'set3.placeBtn': '还原',
+      'set3.goalOn': '使用每日目标',
+      'set3.goalOnSub': '每天达成可得 {coins} 金币',
+      'set3.unitSub': '更换单位后目标数量也会重设',
+      'set3.folders': '计算字数的文件夹',
+      'set3.foldersSub': '选择不想计算的文件夹',
+      'set3.foldersHow': '取消勾选的文件夹不计入字数和经验。',
+      'set3.chatterSub': '只在你休息时搭话',
+      'set3.tips': 'Obsidian 小技巧',
+      'set3.tipsSub': '偶尔介绍好用的功能',
+      'set3.sound': '猫咪声音',
+      'set3.soundSub': '喵叫、升级、购买等声音',
+      'set3.bedSub': '过了这个时间猫咪也会犯困',
+      'set3.friendsSub': '偶尔有好友来做客',
+      'set3.workshopSub': '用捡到的宝物做服装',
+      'set3.homeSub': '选择主页显示的内容和顺序',
+      'set3.theme': '小屋主题',
+      'set3.themeSub': '自动会跟随 Obsidian',
+      'set3.welcome': '新手引导',
+      'set3.again': '再看一遍',
+      'set3.news': '新消息',
+      'set3.see': '查看',
+      'sum.cat': '{name}，大小 {n} 档',
+      'sum.catOff': '{name}，屏幕上不显示',
+      'sum.goal': '每天 {n}，专注 {m} 分钟',
+      'sum.goalOff': '目标关闭，专注 {m} 分钟',
+      'sum.bubOn': '气泡开',
+      'sum.bubOff': '气泡关',
+      'sum.sndOn': '声音开',
+      'sum.sndOff': '声音关',
+      'sum.life': '午餐 {l}，晚餐 {d}，就寝 {b}',
+      'sum.off': '关',
+      'sum.extra': '主题 {t}，{l}',
+      'sum.help': '引导、新消息、反馈',
+      'card.house': '打开小屋',
+      'card.goal': '今日目标',
+      'card.focus': '专注 {m} 分钟',
+      'card.quiet': '安静 1 小时',
+      'card.talk': '让它说话',
+      'wn.tidy33.t': '更整洁的界面',
+      'wn.tidy33.d': '重新整理了标题、数字和按钮的位置。专注和猫咪并排显示，待办可以直接在主页添加和勾选',
+      'wn.dress33.t': '购买前先试穿',
+      'wn.dress33.d': '已有的和新的衣服都在“装扮”一个页面里。点一下新衣服就能先试穿',
+      'wn.card33.t': '小卡片上也有待办',
+      'wn.card33.d': '点一下猫咪，就能勾选两件待办，或让它安静一小时',
+    },
+    ru: {
+      'nav.back': 'Назад: {name}',
+      'seg.wardrobe': 'Образ',
+      'seg.shop': 'Еда и игрушки',
+      'seg.more': 'Друзья и мастерская',
+      'calm.on': '{name} пока молчит',
+      'calm.off': 'Включить',
+      'tile.focus': 'Фокус',
+      'tile.focusGo': 'Начать',
+      'tile.focusOn': 'Идёт фокус',
+      'tile.breakOn': 'Перерыв',
+      'tile.focusToday': '{m} м сегодня',
+      'tile.focusReward': 'В конце монет: {coins}',
+      'tile.leftOf': 'осталось из {m} мин',
+      'tile.round': '{n} из {of}',
+      'tile.min': '{m} м',
+      'tile.streak': 'Дней подряд: {n}',
+      'tile.goalFull': 'Готово',
+      'tile.goalFresh': 'Пиши в заметках, и полоска заполнится. За полную полоску монет: {coins}.',
+      'tile.petName': 'Погладить: {name}',
+      'tile.meals': 'Порций еды: {n}',
+      'tile.noMeals': 'Еда закончилась',
+      'todo.new': 'Новая задача',
+      'todo.left': 'осталось: {n}',
+      'todo.all': 'Все',
+      'todo.tidy': 'Разобрать',
+      'todo.first': 'Запиши, что пришло в голову, и оно появится здесь.',
+      'todo.allDone': 'Все задачи выполнены: {n}.',
+      'todo.none': 'Дел не осталось.',
+      'todo.openN': 'Осталось: {n}',
+      'todo.doneN': 'Готово: {n}',
+      'todo.clearAll': 'Убрать готовые',
+      'todo.where': 'Задачи хранятся только в Vault Pet. Заметки не меняются.',
+      'quest.allDone': 'Все готовы',
+      'quest.count': '{n} из {of}',
+      'quest.hints': 'Подсказки',
+      'quest.reward': 'Награды',
+      'quest.get': 'Новые задания',
+      'quest.wait': 'Новые задания через {t}.',
+      'quest.m': '{m} мин',
+      'quest.hm': '{h} ч {m} мин',
+      'quest.xp': 'За выполнение {xp} XP',
+      'quest.got': 'Готово. Получено {xp} XP.',
+      'quest.newT': 'Есть новые задания',
+      'quest.newD': 'Все три задания заменятся новыми.',
+      'quest.swapT': 'Поменять задания',
+      'quest.swapD': 'Меняются только незавершённые задания. Раз в день.',
+      'quest.swap': 'Поменять незавершённые: {n}',
+      'week.title': 'Последние 7 дней',
+      'week.hits': '{n} из 7 дней',
+      'week.open': 'Последние 7 дней. Дней с выполненной целью: {n}',
+      'week.lead': 'Цель выполнена в <b>{n}</b> из 7 дней.',
+      'week.key': 'Линия показывает дневную цель ({n})',
+      'week.change': 'Изменить цель на день',
+      'week.custom': 'Ввести своё число',
+      'map.around': 'Заметки вокруг {name}. Нажми на точку, чтобы открыть.',
+      'map.local': 'Только вокруг этой заметки',
+      'map.all': 'Все заметки: {n}',
+      'more.now': 'Сейчас в гостях: {name}.',
+      'more.met': 'Знакомых соседей: {n} из {of}.',
+      'more.friends': 'К друзьям',
+      'more.workshop': 'Сокровищ: {k} из {kt}. Костюмов сделано: {m} из {mt}.',
+      'more.toWorkshop': 'В мастерскую',
+      'more.switch': 'Включить или выключить',
+      'dress.what': 'Что выбрать',
+      'dress.shape': 'Уши и хвост',
+      'dress.saves': 'Наряды',
+      'dress.now': 'Сейчас надето',
+      'dress.nothing': 'Пока ничего не надето. Выбери ниже.',
+      'dress.offName': 'Снять: {name}',
+      'dress.on': 'Надето',
+      'dress.trying': 'Примерка',
+      'dress.stop': 'Закончить примерку',
+      'dress.tryName': 'Примерить: {name}',
+      'dress.buy': 'Купить, монет: {n}',
+      'dress.buyStar': 'Открыть, звёзд: {n}',
+      'dress.free': 'Взять бесплатно',
+      'dress.short': 'Не хватает монет: {n}.',
+      'dress.starShort': 'Не хватает звёзд: {n}.',
+      'dress.starLater': 'Открывается за звёзды ({n}). Они копятся после Lv.80.',
+      'dress.lock': 'Можно купить на Lv.{n}. Сейчас Lv.{lv}.',
+      'dress.coinN': 'Монет: {n}',
+      'dress.starN': 'Звёзд: {n}',
+      'dress.own': 'Твоя одежда',
+      'dress.ownSub': 'Нажми, чтобы надеть. Нажми ещё раз, чтобы снять.',
+      'dress.ownNone': 'Здесь пока нечего надеть.',
+      'dress.new': 'Новая одежда',
+      'dress.newSub': 'Нажми, чтобы примерить до покупки.',
+      'dress.newNone': 'Здесь куплено всё.',
+      'dress.more': 'Показать ещё ({n})',
+      'dress.furSub': 'Нажми, чтобы сменить. Закрытые цвета откроются с уровнем.',
+      'dress.furNow': 'Сейчас',
+      'dress.empty': 'Пусто',
+      'dress.saveNow': 'Сохранить',
+      'dress.savesSub': 'Сохрани весь наряд и надевай его одним нажатием.',
+      'dress.starHave': 'Твои звёзды. До следующей {next} XP',
+      'dress.starRoad': 'Сейчас Lv.{lv}. Звёзды копятся с Lv.80.',
+      'feed.lp': 'Вид пластинок',
+      'feed.have': 'Есть',
+      'feed.kinds': 'видов: {n}',
+      'feed.none': 'Пока пусто. Купленное появится здесь.',
+      'feed.buy': 'Купить',
+      'feed.allBought': 'Здесь куплено всё.',
+      'feed.stock': 'Есть {n}, сытость +{f}%',
+      'feed.gain': 'Сытость +{f}%',
+      'feed.giveName': 'Дать: {name}',
+      'feed.buyName': 'Купить: {name}, монет: {n}',
+      'feed.toLp': 'К пластинкам',
+      'feed.w1': 'Хочется есть.',
+      'feed.w2': 'Можно и перекусить.',
+      'feed.w3': 'Вполне сытно.',
+      'feed.w4': 'Живот полон.',
+      'feed.note': 'Когда котик голоден, он просто иногда просит еду.',
+      'rec.recent': 'Последние 14 дней',
+      'rec.sum': 'всего {n}',
+      'rec.chart': 'Столбики за 14 дней. Лучший день: {d}, {n}',
+      'rec.line': 'Цель: {n}',
+      'rec.hit': 'Дней с целью',
+      'rec.avg': 'В среднем за день',
+      'rec.best': 'Лучший день',
+      'rec.none': 'Пиши в заметках, и за каждый день появится столбик.',
+      'rec.days': '{n} дн.',
+      'rec.count': '{n}',
+      'rec.chars': '{n}',
+      'rec.times': '{n}',
+      'rec.links': 'Ссылок',
+      'rec.notes': 'Новых заметок',
+      'rec.focus': 'Сессий фокуса',
+      'rec.tasks': 'Отмечено задач',
+      'rec.achN': '{n} из {of}',
+      'rec.achAll': 'Все',
+      'rec.soon': 'Уже скоро',
+      'rec.got': 'Получены',
+      'rec.gotNone': 'Пока нет наград. Напиши первые слова, и будет одна.',
+      'rec.soonNone': 'Получены все награды.',
+      'rec.dash': 'Символы и монеты',
+      'rec.dashSum': 'В этом месяце: {n} символов, монет {c}',
+      'rec.vault': 'Всё хранилище',
+      'rec.vaultSum': 'Заметок {n}, ссылок {l}',
+      'rec.heat': 'Когда ты пишешь',
+      'rec.heatSum': 'Чаще всего около {h}',
+      'rec.ledger': 'Куда ушли монеты',
+      'rec.ledgerSum': 'Потрачено монет: {n}',
+      'rec.ledgerAll': 'Все покупки',
+      'rec.xp': 'Откуда опыт',
+      'rec.xpSum': 'Lv.{lv}, до следующего {xp} XP',
+      'set3.g.cat': 'Котик',
+      'set3.g.goal': 'Цель и фокус',
+      'set3.g.talk': 'Речь и звук',
+      'set3.g.life': 'Напоминания',
+      'set3.g.extra': 'Функции и вид',
+      'set3.g.help': 'Справка и сброс',
+      'set3.pick': 'Выбрать',
+      'set3.fold': 'Свернуть',
+      'set3.show': 'Показывать котика на экране',
+      'set3.showSub': 'Если выключить, он будет только в доме',
+      'set3.autoFeed': 'Кормить автоматически',
+      'set3.autoFeedSub': 'Когда голоден, сам ест купленную еду',
+      'set3.motionsSub': 'Что котик делает, пока ты работаешь или отдыхаешь',
+      'set3.place': 'Место на экране',
+      'set3.placeBtn': 'Вернуть',
+      'set3.goalOn': 'Дневная цель',
+      'set3.goalOnSub': 'За каждый выполненный день монет: {coins}',
+      'set3.unitSub': 'При смене меняется и число',
+      'set3.folders': 'Какие папки считать',
+      'set3.foldersSub': 'Можно исключить лишние',
+      'set3.foldersHow': 'Текст в папках без галочки не считается.',
+      'set3.chatterSub': 'Говорит только в паузах',
+      'set3.tips': 'Советы по Obsidian',
+      'set3.tipsSub': 'Иногда подсказывает полезные функции',
+      'set3.sound': 'Звуки котика',
+      'set3.soundSub': 'Мяуканье, новый уровень, покупки',
+      'set3.bedSub': 'После этого котика тоже клонит в сон',
+      'set3.friendsSub': 'Иногда заходят друзья',
+      'set3.workshopSub': 'Костюмы из найденных сокровищ',
+      'set3.homeSub': 'Что и в каком порядке показывать на главной',
+      'set3.theme': 'Тема дома',
+      'set3.themeSub': '«Авто» следует за Obsidian',
+      'set3.welcome': 'Знакомство',
+      'set3.again': 'Показать снова',
+      'set3.news': 'Что нового',
+      'set3.see': 'Открыть',
+      'sum.cat': '{name}, размер {n}',
+      'sum.catOff': '{name}, на экране не видно',
+      'sum.goal': '{n} в день, фокус {m} мин',
+      'sum.goalOff': 'Без цели, фокус {m} мин',
+      'sum.bubOn': 'Реплики вкл.',
+      'sum.bubOff': 'Реплики выкл.',
+      'sum.sndOn': 'звук вкл.',
+      'sum.sndOff': 'звук выкл.',
+      'sum.life': 'Обед {l}, ужин {d}, сон {b}',
+      'sum.off': 'выкл.',
+      'sum.extra': 'Тема: {t}, {l}',
+      'sum.help': 'Знакомство, новости, отзыв',
+      'card.house': 'В дом',
+      'card.goal': 'Цель дня',
+      'card.focus': 'Фокус на {m} мин',
+      'card.quiet': 'Помолчать час',
+      'card.talk': 'Пусть говорит',
+      'wn.tidy33.t': 'Дом стал аккуратнее',
+      'wn.tidy33.d': 'Заголовки, числа и кнопки теперь на своих местах. Фокус и котик рядом, а задачи добавляются и отмечаются прямо на главной',
+      'wn.dress33.t': 'Примерка до покупки',
+      'wn.dress33.d': 'Твоя и новая одежда теперь на одном экране «Образ». Нажми на новую, чтобы сначала примерить',
+      'wn.card33.t': 'Задачи в маленькой карточке',
+      'wn.card33.d': 'Нажми на котика, чтобы отметить две задачи или попросить его помолчать час',
+    },
+  };
   for (const lang of Object.keys(NOTICE)) Object.assign(I.UI[lang], NOTICE[lang]);
   for (const lang of Object.keys(SUPPORT)) Object.assign(I.UI[lang], SUPPORT[lang]);
   for (const lang of Object.keys(TILE)) Object.assign(I.UI[lang], TILE[lang]);
   for (const lang of Object.keys(V3)) Object.assign(I.UI[lang], V3[lang]);
+  for (const lang of Object.keys(TIDY)) Object.assign(I.UI[lang], TIDY[lang]);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 };
@@ -28348,7 +29189,7 @@ __defs["kit/pixelart"] = function (module, exports, require) {
 };
 
 __defs["plugin/kit-assets"] = function (module, exports, require) {
-module.exports = {"petBody":"\n    <div id=\"bubble\" class=\"bubble\" hidden>\n      <span class=\"ico\"></span>\n      <span class=\"text\"></span>\n      <span class=\"hint\"></span>\n    </div>\n    <div id=\"loading\" class=\"loading\" hidden></div>\n    <div id=\"focus\" class=\"focus-pill\" hidden></div>\n    <div id=\"playhint\" class=\"playhint\" hidden></div>\n    <canvas id=\"pet\"></canvas>\n    <canvas id=\"field\"></canvas>","houseBody":"\n    <header class=\"top\">\n      <button id=\"dev\" class=\"dev-toggle\" type=\"button\"></button>\n      <div class=\"hero\">\n        <canvas id=\"hero\" class=\"pixel\"></canvas>\n        <div class=\"hero-info\">\n          <div class=\"hero-name\"><b id=\"h-name\"></b> <span id=\"h-lv\" class=\"lv\"></span></div>\n          <div id=\"h-mood\" class=\"mood\"></div>\n          <div class=\"xp\">\n            <div class=\"xp-bar\"><i id=\"h-xpbar\"></i></div>\n            <span id=\"h-xptext\"></span>\n          </div>\n        </div>\n        <div class=\"hero-streak\" id=\"h-streak\"></div>\n      </div>\n      <nav class=\"tabs\" id=\"tabs\" role=\"tablist\">\n        <button role=\"tab\" aria-selected=\"false\" aria-controls=\"view\" data-tab=\"home\" data-icon=\"home\"><span class=\"tx\"></span></button>\n        <button role=\"tab\" aria-selected=\"false\" aria-controls=\"view\" data-tab=\"cat\" data-icon=\"catface\"><span class=\"tx\"></span><span class=\"dot\" id=\"dot-cat\" hidden></span></button>\n        <button role=\"tab\" aria-selected=\"false\" aria-controls=\"view\" data-tab=\"record\" data-icon=\"chart\"><span class=\"tx\"></span></button>\n        <button role=\"tab\" aria-selected=\"false\" aria-controls=\"view\" data-tab=\"settings\" data-icon=\"gear\"><span class=\"tx\"></span></button>\n      </nav>\n    </header>\n    <main id=\"view\" role=\"tabpanel\"></main>\n    <div id=\"welcome\" class=\"welcome\" hidden></div>\n    <div id=\"modal\" class=\"modal\" hidden></div>\n    <div id=\"toast\" class=\"toast\" role=\"status\" aria-live=\"polite\" hidden></div>","petCss":":root {\n  --ink: #3a2118;\n  --paper: #fffaf3;\n  --accent: #d97757;\n  --muted: #8b6f60;\n}\n\nhtml,\nbody {\n  margin: 0;\n  width: 100%;\n  height: 100%;\n  overflow: hidden;\n  background: transparent;\n  user-select: none;\n  font-family: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;\n  cursor: default;\n}\n\n/* 중국어: 프리텐다드에 없는 한자는 중국어 글꼴로 (맑은 고딕의 한자가 섞이거나 두부 글자가 나오지 않게) */\nhtml:lang(zh),\nhtml:lang(zh) body {\n  font-family: 'Pretendard', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', 'Malgun Gothic', system-ui, sans-serif;\n}\n\n/* 창은 화면 전체다. 고양이 자리(left·bottom)는 pet.js 가 정한다 */\n#pet {\n  position: absolute;\n  z-index: 2;\n  bottom: 0;\n  left: 0;\n  image-rendering: pixelated;\n  cursor: grab;\n}\n\nbody.dragging #pet {\n  cursor: grabbing;\n}\n\n/* 떠 있는 고양이의 바닥 그림자 (pet.js 의 updateFloorShadow) */\n#floor-shadow {\n  position: absolute;\n  z-index: 1;\n  image-rendering: pixelated;\n  pointer-events: none;\n}\n\n/* ---------- 말풍선 ---------- */\n\n.bubble {\n  position: absolute;\n  left: 50%;\n  max-width: 260px;\n  width: max-content;\n  box-sizing: border-box;\n  padding: 7px 10px 8px;\n  background: var(--paper);\n  color: var(--ink);\n  font-size: 12px;\n  line-height: 1.45;\n  word-break: keep-all;\n  overflow-wrap: anywhere;\n  border: 2px solid var(--ink);\n  border-radius: 4px;\n  box-shadow: 3px 3px 0 rgba(58, 33, 24, 0.25);\n  transform: translateX(-50%) scale(0.6);\n  transform-origin: 50% 100%;\n  opacity: 0;\n  transition: transform 0.18s steps(3), opacity 0.12s;\n  cursor: pointer;\n}\n\n/* 홍보 모드 연출 패널에서 띄운 말풍선은 줄바꿈을 그대로 */\n.bubble.promo .text {\n  white-space: pre-line;\n}\n\n.bubble.show {\n  transform: translateX(-50%) scale(1);\n  opacity: 1;\n}\n\n/* 꼬리: 도트 계단 모양 */\n/* --tail-x: 말풍선이 화면 끝에 붙었을 때 꼬리를 고양이 쪽으로 옮기는 값 (pet.js placeOverlays) */\n.bubble::before,\n.bubble::after {\n  content: '';\n  position: absolute;\n  left: calc(50% + var(--tail-x, 0px));\n  width: 0;\n  height: 0;\n  border: solid transparent;\n}\n.bubble::before {\n  bottom: -10px;\n  margin-left: -7px;\n  border-width: 8px 7px 0;\n  border-top-color: var(--ink);\n}\n.bubble::after {\n  bottom: -6px;\n  margin-left: -4px;\n  border-width: 5px 4px 0;\n  border-top-color: var(--paper);\n}\n\n/* 머리 위에 자리가 없어 발 밑에 뜬 말풍선: 꼬리가 위로 */\n.bubble.below {\n  transform-origin: 50% 0;\n}\n.bubble.below::before {\n  bottom: auto;\n  top: -10px;\n  border-width: 0 7px 8px;\n  border-top-color: transparent;\n  border-bottom-color: var(--ink);\n}\n.bubble.below::after {\n  bottom: auto;\n  top: -6px;\n  border-width: 0 4px 5px;\n  border-top-color: transparent;\n  border-bottom-color: var(--paper);\n}\n\n.bubble.reward {\n  background: #fff4c7;\n  --paper: #fff4c7;\n}\n.bubble.notify {\n  background: #ffe1d6;\n  --paper: #ffe1d6;\n}\n\n/* 말풍선 왼쪽에 붙는 도트 아이콘 */\n.bubble .ico {\n  float: left;\n  margin: 1px 5px 0 0;\n}\n.bubble .ico:empty {\n  display: none;\n}\n\n.bubble .hint {\n  display: block;\n  margin-top: 2px;\n  color: var(--muted);\n  font-size: 10px;\n}\n.bubble .hint:empty {\n  display: none;\n}\n\n.loading {\n  position: absolute;\n  left: 50%;\n  bottom: 4px;\n  transform: translateX(-50%);\n  padding: 2px 6px;\n  background: rgba(58, 33, 24, 0.8);\n  color: #fff;\n  font-size: 10px;\n  border-radius: 3px;\n  white-space: nowrap;\n  pointer-events: none;\n}\n\n/* [옵시디언] 강제 우선순위 없이 선택자를 세게 해서 hidden 이 늘 이긴다 (id 두 개 몫) */\n[hidden]:not(#kc-a):not(#kc-b) {\n  display: none;\n}\n\n/* ---------- 장난감 놀이 ---------- */\n\nbody.playing #pet {\n  cursor: default;\n}\n\n/* 바닥에 놓인 것 — 던지는 장난감과 간식이 같은 모양새를 쓴다.\n   고양이보다 위에 있어야 끌어서 집을 수 있다 */\n.toy {\n  position: absolute;\n  z-index: 3;\n  transform: translate(-50%, -50%);\n  image-rendering: pixelated;\n  cursor: grab;\n  filter: drop-shadow(1px 2px 0 rgba(58, 33, 24, 0.3));\n}\n.toy.held {\n  cursor: grabbing;\n  filter: drop-shadow(2px 4px 0 rgba(58, 33, 24, 0.28));\n}\n\n/* 놀이판: 낚싯줄·깃털·비눗방울·레이저·털실 가닥을 그리는 화면 전체 캔버스. 마우스는 통과시킨다 */\n#field {\n  position: absolute;\n  z-index: 3;\n  left: 0;\n  top: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n\n/* 상자·봉투·스크래처는 그림자 대신 바닥에 딱 붙는다 */\n.toy.placed {\n  filter: none;\n}\n\n/* 놀이 안내는 고양이 머리 위에 붙어 다닌다 (자리는 pet.js) */\n/* [옵시디언 1.5.0] 집중 시간: 머리 위의 남은 시간 알약 */\n.focus-pill {\n  position: absolute;\n  z-index: 4;\n  left: 50%;\n  transform: translateX(-50%);\n  padding: 2px 7px 2px 20px;\n  background: rgba(58, 33, 24, 0.82) no-repeat 6px 50% / 9px 11px;\n  background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd88a' d='M0 0h9v1H0zM0 10h9v1H0zM1 1h7v2H1zM2 3h5v1H2zM3 4h3v1H3zM4 5h1v1H4zM3 6h3v1H3zM2 7h5v1H2zM1 8h7v2H1z'/%3E%3C/svg%3E\");\n  color: #fff;\n  font-size: 11px;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n  letter-spacing: 0.02em;\n  border-radius: 999px;\n  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);\n  white-space: nowrap;\n  pointer-events: none;\n}\n\n.playhint {\n  position: absolute;\n  z-index: 4;\n  left: 50%;\n  transform: translateX(-50%);\n  padding: 3px 8px;\n  background: rgba(58, 33, 24, 0.75);\n  color: #fff;\n  font-size: 10px;\n  border-radius: 3px;\n  white-space: nowrap;\n  pointer-events: none;\n}\n\n/* 상자·봉투·스크래처를 톡 두드렸을 때 */\n.toy.knock {\n  animation: knock 0.32s steps(4);\n}\n@keyframes knock {\n  25% {\n    translate: -3px 0;\n  }\n  50% {\n    translate: 3px -2px;\n  }\n  75% {\n    translate: -2px 0;\n  }\n}\n\n/* ---------- 깜짝 이벤트 (2.0.0 에 뺐다가 2.2.0 에 돌아왔다) ---------- */\n\n/* 바닥에 떨어진 보물: 눌러서 줍는다. 살짝 반짝인다 */\n.toy.loot {\n  cursor: pointer;\n  animation: lootGlow 1.4s ease-in-out infinite;\n}\n@keyframes lootGlow {\n  50% {\n    filter: drop-shadow(0 0 3px rgba(255, 236, 160, 0.95)) drop-shadow(1px 2px 0 rgba(58, 33, 24, 0.3));\n  }\n}\n/* 주우면 위로 톡 튀며 사라진다 */\n.toy.collect {\n  animation: lootUp 0.5s ease-out forwards;\n  pointer-events: none;\n}\n@keyframes lootUp {\n  to {\n    translate: 0 -34px;\n    scale: 1.5;\n    opacity: 0;\n  }\n}\n/* 보물을 떨어뜨리고 가는 새 */\n.bird {\n  position: absolute;\n  z-index: 3;\n  image-rendering: pixelated;\n  pointer-events: none;\n  transform: translate(-50%, -50%);\n}\n.bird.left {\n  transform: translate(-50%, -50%) scaleX(-1);\n}\n/* 놀러 온 손님 고양이 (자리는 pet.js) */\n.guest {\n  position: absolute;\n  z-index: 1;\n  bottom: 0;\n  image-rendering: pixelated;\n  pointer-events: none;\n}\n\n/* ---------- 동네 친구 (7차) ---------- */\n.friend { position: absolute; z-index: 1; bottom: 0; image-rendering: pixelated; cursor: grab; }\nbody.dragging .friend { cursor: grabbing; }\n.friend-food { position: absolute; z-index: 1; image-rendering: pixelated; pointer-events: none; }\n.fbubble { z-index: 7; pointer-events: none; }\n.fbubble.cat { background: #fff4e0; }\n/* 친구 카드: 윗줄(이름 칸)이 손잡이. 글자를 키우고 칸마다 옅은 상자로 나눠 한눈에 읽히게 */\n.fcard { position: absolute; z-index: 6; width: 272px; box-sizing: border-box; overflow: hidden; background: var(--paper); color: var(--ink);\n  border: 2px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 rgba(58, 33, 24, 0.25); font-size: 13px; line-height: 1.45; }\n.fcard.moving { box-shadow: 6px 7px 0 rgba(58, 33, 24, 0.22); }\n.fcard svg { image-rendering: pixelated; vertical-align: middle; flex: none; }\n.fc-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 8px; background: #f6e3d3; border-bottom: 2px solid var(--ink); cursor: grab; user-select: none; }\n.fcard.moving .fc-head { cursor: grabbing; }\n/* 손잡이 표시: 점 여섯 개 */\n.fc-grip { flex: none; width: 8px; height: 14px; opacity: 0.45;\n  background: radial-gradient(circle, var(--ink) 1.2px, transparent 1.6px) 0 0 / 4px 5px; }\n.fc-id { flex: 1; min-width: 0; }\n.fc-name { font-size: 16px; font-weight: 800; line-height: 1.25; }\n.fc-sp { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.fc-x { flex: none; align-self: flex-start; width: 24px; height: 24px; border: 0; border-radius: 4px; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--muted); }\n.fc-x:hover { background: rgba(58, 33, 24, 0.08); color: var(--ink); }\n.fc-body { padding: 8px 12px 12px; }\n.fc-time { display: inline-flex; gap: 4px; align-items: center; padding: 2px 8px; border-radius: 10px; background: #fbe5dc; color: #a33f25; font-size: 12px; font-weight: 700; }\n.fc-bond { margin-top: 8px; }\n.fc-bond-top { display: flex; align-items: center; gap: 6px; }\n.fc-bond-top b { font-size: 13px; }\n.fc-bond-top .fc-note { margin-left: auto; }\n.fc-hearts { display: inline-flex; gap: 1px; }\n.fc-hearts span { opacity: 0.25; }\n.fc-hearts span.on { opacity: 1; }\n.fc-bar { height: 8px; margin: 5px 0 0; background: #efe3d4; border: 1px solid #e0cdb8; border-radius: 4px; overflow: hidden; }\n.fc-bar i { display: block; height: 100%; background: var(--accent); }\n.fc-sec { margin-top: 10px; padding: 8px 9px 9px; background: #f7eee4; border-radius: 6px; }\n.fc-title { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }\n.fc-title b { font-size: 13.5px; }\n.fc-title small { color: var(--muted); font-size: 11.5px; text-align: right; }\n.fc-title small.lack { color: #a33f25; font-weight: 700; }\n.fc-trade { display: flex; align-items: center; gap: 6px; margin-top: 6px; }\n.fc-box { flex: 1; display: flex; align-items: center; gap: 6px; padding: 5px 7px; background: #fff; border: 1px solid #e6d6c4; border-radius: 6px; min-width: 0; }\n.fc-box.gift { flex: 0 0 auto; }\n.fc-box > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }\n.fc-box b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.fc-box small { color: var(--muted); font-size: 11.5px; }\n.fc-box small.ok { color: #3f7a3a; font-weight: 700; }\n.fc-box small.lack { color: #a33f25; font-weight: 700; }\n.fc-arrow { color: var(--muted); font-weight: 700; }\n.fc-row { margin-top: 7px; display: flex; gap: 8px; align-items: center; }\n.fc-btn { border: 2px solid var(--ink); background: var(--accent); color: #fff; font: inherit; font-weight: 700; padding: 4px 16px; border-radius: 4px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }\n.fc-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }\n.fc-btn:disabled { background: #d8cfc4; color: #fff; cursor: default; box-shadow: none; transform: none; }\n.fc-note { color: var(--muted); font-size: 11.5px; }\n.fc-foods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 7px; padding: 0 5px 5px 0; max-height: 118px; overflow-y: auto; }\n.fc-food { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid #e6d6c4; background: #fff; border-radius: 6px; padding: 0; cursor: pointer; font: inherit; }\n.fc-food:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }\n.fc-food:disabled { opacity: 0.4; cursor: default; }\n/* 가진 개수: 오른쪽 아래 작은 딱지 */\n.fc-food small { position: absolute; right: -4px; bottom: -4px; min-width: 16px; padding: 0 3px; border: 1px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 10px; font-weight: 700; line-height: 14px; }\n\n/* ---------- 함께 하는 놀이 (toyplay4.js): 버튼·말풍선 ---------- */\n\n/* 뿅망치를 든 동안은 진짜 커서를 숨긴다 (놀이판에 망치를 그린다) */\nbody.no-cursor,\nbody.no-cursor #pet {\n  cursor: none;\n}\n\n.toygame {\n  position: absolute;\n  z-index: 5;\n  left: 0;\n  top: 0;\n  color: var(--ink);\n  font-size: 12px;\n  line-height: 1.35;\n}\n\n.tg-btn {\n  display: inline-flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 3px;\n  min-width: 52px;\n  padding: 6px 8px 5px;\n  font: inherit;\n  font-weight: 700;\n  color: var(--ink);\n  background: var(--paper);\n  border: 2px solid var(--ink);\n  border-radius: 4px;\n  box-shadow: 2px 2px 0 rgba(58, 33, 24, 0.3);\n  cursor: pointer;\n}\n.tg-btn:hover:not(:disabled) {\n  background: #fff1dc;\n  transform: translateY(-1px);\n}\n.tg-btn:active:not(:disabled) {\n  transform: translate(1px, 1px);\n  box-shadow: 1px 1px 0 rgba(58, 33, 24, 0.3);\n}\n.tg-btn:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n.tg-btn.picked:disabled {\n  opacity: 1;\n  background: #ffe2a8;\n}\n.tg-btn.wide {\n  flex-direction: row;\n  min-width: 0;\n  padding: 4px 12px;\n}\n.toygame .pix {\n  image-rendering: pixelated;\n  display: block;\n}\n\n/* 가위바위보: 고양이 옆 버튼판 */\n.rps-pad {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 5px;\n}\n.rps-btns {\n  display: flex;\n  gap: 6px;\n}\n.rps-rec {\n  padding: 2px 8px;\n  font-size: 11px;\n  color: #fff;\n  background: rgba(58, 33, 24, 0.78);\n  border-radius: 3px;\n  white-space: nowrap;\n}\n\n/* 서로 낸 것 (말풍선) */\n.rps-bubble {\n  padding: 6px 8px;\n  background: var(--paper);\n  border: 2px solid var(--ink);\n  border-radius: 4px;\n  box-shadow: 3px 3px 0 rgba(58, 33, 24, 0.25);\n  font-weight: 700;\n  white-space: nowrap;\n}\n.rps-bubble::after {\n  content: '';\n  position: absolute;\n  left: 50%;\n  bottom: -8px;\n  margin-left: -6px;\n  border: solid transparent;\n  border-width: 7px 6px 0;\n  border-top-color: var(--ink);\n}\n.rps-result {\n  padding: 3px 10px;\n  font-size: 14px;\n  font-weight: 800;\n  color: #fff;\n  background: var(--ink);\n  border-radius: 4px;\n  white-space: nowrap;\n}\n.rps-result.win {\n  background: #3d8c5a;\n}\n.rps-result.lose {\n  background: #b0413a;\n}\n\n/* 고양이 질문의 고를 것 두 개 (2026-10-10) */\n.bubble .choices {\n  display: flex;\n  gap: 6px;\n  margin-top: 6px;\n}\n.bubble .choices:empty {\n  display: none;\n}\n.bubble .choices button {\n  flex: 1 0 auto;\n  white-space: nowrap;\n  font: inherit;\n  font-size: 11.5px;\n  padding: 3px 10px;\n  color: var(--ink);\n  background: var(--paper);\n  border: 1.5px solid var(--ink);\n  border-radius: 99px;\n  cursor: pointer;\n}\n.bubble .choices button:hover {\n  background: #ffe9c7;\n}\n\n/* ---------- 작은 카드 (3.0 시안) ---------- */\n#pcard {\n  position: absolute;\n  z-index: 6;\n  left: 50%;\n  width: 232px;\n  box-sizing: border-box;\n  padding: 10px 11px 11px;\n  background: var(--paper);\n  color: var(--ink);\n  border: 2px solid var(--ink);\n  border-radius: 4px;\n  box-shadow: 3px 3px 0 rgba(58, 33, 24, 0.25);\n  font-size: 12px;\n  line-height: 1.35;\n  transform: translate(-50%, 6px);\n  opacity: 0;\n  transition: transform 0.14s ease-out, opacity 0.12s;\n}\n#pcard[hidden] { display: none; }\n#pcard.show { transform: translate(-50%, 0); opacity: 1; }\n#pcard::before, #pcard::after { content: ''; position: absolute; left: calc(50% + var(--tail-x, 0px)); width: 0; height: 0; border: solid transparent; }\n#pcard::before { bottom: -10px; margin-left: -7px; border-width: 8px 7px 0; border-top-color: var(--ink); }\n#pcard::after { bottom: -6px; margin-left: -4px; border-width: 5px 4px 0; border-top-color: var(--paper); }\n#pcard button { font: inherit; color: inherit; cursor: pointer; }\n#pcard button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }\n.pc-head { display: flex; align-items: baseline; gap: 6px; }\n.pc-head span { color: var(--muted); font-size: 11px; }\n.pc-head .pc-house { margin-left: auto; padding: 2px 0; border: 0; background: none; color: var(--muted); font-size: 11px; text-decoration: underline; text-underline-offset: 2px; }\n.pc-head .pc-house:hover { color: var(--ink); }\n.pc-goal { margin-top: 7px; }\n.pc-num { display: flex; align-items: baseline; gap: 4px; }\n.pc-num b { font-size: 17px; font-variant-numeric: tabular-nums; }\n.pc-num span { color: var(--muted); font-size: 11px; }\n.pc-bar { height: 6px; margin-top: 4px; background: rgba(58, 33, 24, 0.14); border-radius: 2px; overflow: hidden; }\n.pc-bar i { display: block; height: 100%; background: var(--accent); }\n.pc-goal.done .pc-bar i { background: #5a9e5f; }\n.pc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }\n.pc-btns button { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 32px; padding: 5px 6px; border: 2px solid var(--ink); border-radius: 4px; background: transparent; white-space: nowrap; }\n.pc-btns button:hover { background: rgba(58, 33, 24, 0.07); }\n.pc-btns button:active { transform: translateY(1px); }\n.pc-btns .main { background: var(--accent); color: #2b140b; }\n.pc-btns .main:hover { background: #e0876a; }\n.pc-btns .on { background: #fff0c2; }\n.pc-btns .hungry { background: #ffe1d6; }\n.pc-btns em { font-style: normal; font-size: 10px; color: var(--muted); }\n.pc-left { font-variant-numeric: tabular-nums; }\n@media (prefers-reduced-motion: reduce) { #pcard { transition: none; } }\n","houseCss":":root {\n  --bg: #faf6ef;\n  --panel: #fffdf9;\n  --ink: #3a2118;\n  --muted: #8b6f60;\n  --line: #3a2118;\n  --soft: #efe4d6;\n  --accent: #d97757;\n  --accent-2: #e89a7c;\n  --accent-line: #7a3a24; /* 주 버튼 테두리 */\n  --accent-hover: #c9674a;\n  --top-tint: #f6e3d3; /* 맨 위 영역 그러데이션 */\n  --good: #3fa37a;\n  --gold: #e9b93a;\n  --shadow: rgba(58, 33, 24, 0.22);\n  /* 글꼴은 하나로 통일한다. --pixel 은 '조금 더 또렷하게 쓰는 자리'라는 뜻만 남았다 */\n  --pixel: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;\n  --body: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;\n  color-scheme: light;\n}\n\n/* 중국어: 프리텐다드에 없는 한자는 중국어 글꼴로 (맑은 고딕의 한자가 섞이거나 두부 글자가 나오지 않게) */\n:root:lang(zh) {\n  --pixel: 'Pretendard', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', 'Malgun Gothic', system-ui, sans-serif;\n  --body: 'Pretendard', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', 'Malgun Gothic', system-ui, sans-serif;\n}\n\n\n:root.dark {\n    --bg: #1e1814;\n    --panel: #29211c;\n    --ink: #f4e9df;\n    --muted: #b49c8d;\n    --line: #6a5446;\n    --soft: #3a2f28;\n    --shadow: rgba(0, 0, 0, 0.45);\n    --top-tint: #3a2a21;\n    color-scheme: dark;\n  }\n\n\n/* ---------- 테마 (8차 후속, settings.theme) ----------\n   house.js 의 applyTheme 이 <html data-theme> 를 단다. 크림이 기본(:root), 코코아는 위 :root.dark,\n   'auto' 는 윈도우가 다크면 코코아 · 아니면 크림. 아래 셋은 밝은 테마라 토큰만 바꾼다 */\n:root[data-theme='mint'] {\n  --bg: #eef7f2;\n  --panel: #fbfffd;\n  --ink: #1f3b33;\n  --muted: #5e7f74;\n  --line: #1f3b33;\n  --soft: #d8ece2;\n  --accent: #2f9e7e;\n  --accent-2: #6cc3a6;\n  --accent-line: #17604c;\n  --accent-hover: #278a6d;\n  --top-tint: #d6ede1;\n  --shadow: rgba(31, 59, 51, 0.2);\n}\n:root[data-theme='sakura'] {\n  --bg: #fdf2f4;\n  --panel: #fffafb;\n  --ink: #4a2330;\n  --muted: #9a6b79;\n  --line: #4a2330;\n  --soft: #f7dfe5;\n  --accent: #e0708c;\n  --accent-2: #f0a3b6;\n  --accent-line: #8e3550;\n  --accent-hover: #cf5f7b;\n  --top-tint: #f9dce3;\n  --shadow: rgba(74, 35, 48, 0.2);\n}\n:root[data-theme='choco'] {\n  --bg: #f3e7da;\n  --panel: #fbf4ec;\n  --ink: #3b2416;\n  --muted: #86664f;\n  --line: #3b2416;\n  --soft: #e4d0bb;\n  --accent: #8b4f2c;\n  --accent-2: #b57a52;\n  --accent-line: #4d2a14;\n  --accent-hover: #7a4424;\n  --top-tint: #e6cfb7;\n  --shadow: rgba(59, 36, 22, 0.25);\n}\n\n* {\n  box-sizing: border-box;\n}\n\nhtml,\nbody {\n  margin: 0;\n  background: var(--bg);\n  color: var(--ink);\n  font: 13px/1.55 var(--body);\n}\n\nbody {\n  display: flex;\n  flex-direction: column;\n  height: 100vh;\n}\n\n.pixel {\n  image-rendering: pixelated;\n}\n\n/* 도트 아이콘(PixelArt.svg). 글줄 가운데에 맞춰 앉힌다 */\n.pxi {\n  flex: none;\n  vertical-align: -0.18em;\n  shape-rendering: crispEdges;\n}\n.ico-row {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\nh2,\nh3,\n.pix {\n  font-family: var(--pixel);\n  font-weight: 400;\n}\n\nh2 {\n  font-size: 15px;\n  font-weight: 700;\n  margin: 18px 0 10px;\n}\nh2:first-child {\n  margin-top: 4px;\n}\nh3 {\n  font-size: 13px;\n  margin: 0 0 6px;\n}\n\nbutton {\n  font: inherit;\n  color: inherit;\n}\n\n.btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-family: var(--pixel);\n  font-size: 12px;\n  padding: 7px 12px;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  box-shadow: 2px 2px 0 var(--shadow);\n  cursor: pointer;\n}\n.btn:hover {\n  background: var(--soft);\n}\n.btn:active {\n  transform: translate(2px, 2px);\n  box-shadow: none;\n}\n.btn.primary {\n  background: var(--accent);\n  border-color: var(--accent-line);\n  color: #fff;\n}\n.btn.primary:hover {\n  background: var(--accent-hover);\n}\n/* 보조 버튼: 그림자 없이 옅은 실선 (예전 점선은 꺼진 버튼처럼 보였다) */\n.btn.ghost {\n  box-shadow: none;\n  border-width: 1.5px;\n  border-color: color-mix(in srgb, var(--line) 45%, transparent);\n}\n.btn.ghost:hover {\n  border-color: var(--line);\n}\n.btn:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.panel {\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 4px;\n  box-shadow: 3px 3px 0 var(--shadow);\n  padding: 12px 14px;\n}\n\n/* ---------- 상단 ---------- */\n\n.top {\n  position: relative;\n  flex: none;\n  background: linear-gradient(180deg, var(--top-tint), var(--bg));\n  border-bottom: 2px solid var(--line);\n  padding: 14px 16px 0;\n}\n\n.hero {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n}\n#hero {\n  width: 96px;\n  height: 96px;\n  flex: none;\n  background: radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%);\n  border-radius: 8px;\n}\n.hero-info {\n  flex: 1;\n  min-width: 0;\n}\n.hero-name {\n  font-family: var(--pixel);\n  font-size: 18px;\n}\n.lv {\n  color: var(--accent);\n}\n/* 만렙 뒤 별 (house.js renderTop) */\n.lv-stars {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  font-family: var(--pixel);\n  vertical-align: -1px;\n}\n.mood {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  color: var(--muted);\n  font-size: 12px;\n  margin: 2px 0 6px;\n}\n.xp {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-family: var(--pixel);\n  font-size: 11px;\n  color: var(--muted);\n}\n.xp-bar,\n.bar {\n  position: relative;\n  flex: 1;\n  height: 10px;\n  background: var(--soft);\n  border: 2px solid var(--line);\n  border-radius: 2px;\n  overflow: hidden;\n}\n.xp-bar i,\n.bar i {\n  display: block;\n  height: 100%;\n  background: repeating-linear-gradient(90deg, var(--accent) 0 6px, var(--accent-2) 6px 8px);\n  transition: width 0.6s steps(12);\n}\n.bar.good i {\n  background: repeating-linear-gradient(90deg, var(--good) 0 6px, #5fc295 6px 8px);\n}\n.bar.gold i {\n  background: repeating-linear-gradient(90deg, var(--gold) 0 6px, #f3d271 6px 8px);\n}\n.hero-streak {\n  flex: none;\n  text-align: center;\n  font-family: var(--pixel);\n  font-size: 11px;\n  color: var(--muted);\n}\n.hero-streak b {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 3px;\n  font-size: 22px;\n  color: var(--accent);\n  font-weight: 400;\n}\n\n.tabs {\n  display: flex;\n  gap: 2px;\n  margin-top: 12px;\n  overflow-x: auto;\n  overflow-y: hidden;\n}\n.tabs::-webkit-scrollbar {\n  display: none;\n}\n.tabs button {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex: none;\n  font-family: var(--pixel);\n  font-size: 12px;\n  padding: 7px 8px 6px;\n  background: transparent;\n  border: 2px solid transparent;\n  border-bottom: none;\n  border-radius: 4px 4px 0 0;\n  color: var(--muted);\n  cursor: pointer;\n  margin-bottom: -2px;\n}\n.tabs button:hover {\n  color: var(--ink);\n}\n.tabs button.on {\n  background: var(--bg);\n  border-color: var(--line);\n  color: var(--ink);\n}\n.dot {\n  position: absolute;\n  top: 4px;\n  right: 3px;\n  width: 7px;\n  height: 7px;\n  background: #ff5a5a;\n  border: 1px solid var(--line);\n}\n\nmain {\n  flex: 1;\n  overflow-y: auto;\n  padding: 16px;\n}\n\n/* ---------- 홈 ---------- */\n\n.banner {\n  display: flex;\n  gap: 10px;\n  align-items: center;\n  padding: 10px 12px;\n  margin-bottom: 14px;\n  background: #fff1d6;\n  border: 2px dashed #c8912a;\n  border-radius: 4px;\n  color: #6b4a10;\n}\n\n:root.dark .banner {\n    background: #3b2f18;\n    color: #f2d9a4;\n  }\n\n.banner p {\n  flex: 1;\n  margin: 0;\n}\n.banner .pxi {\n  flex: none;\n}\n\n.cards {\n  display: grid;\n  /* 가장 좁은 창(460)에서도 네 칸이 한 줄에 (110 이면 3 + 1 로 하나가 혼자 떨어졌다) */\n  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));\n  gap: 10px;\n}\n.stat {\n  padding: 10px 12px;\n}\n.stat .k {\n  color: var(--muted);\n  font-size: 11px;\n}\n.stat .v {\n  font-family: var(--pixel);\n  font-size: 20px;\n}\n.stat .d {\n  font-size: 11px;\n  color: var(--muted);\n}\n\n.road {\n  display: flex;\n  gap: 6px;\n  align-items: flex-end;\n  justify-content: space-between;\n}\n.road .step {\n  flex: 1;\n  text-align: center;\n  font-family: var(--pixel);\n  font-size: 11px;\n  color: var(--muted);\n  opacity: 0.45;\n}\n.road .step.done {\n  opacity: 1;\n}\n.road .step.now {\n  opacity: 1;\n  color: var(--accent);\n}\n.road .step canvas {\n  width: 86px;\n  height: 86px;\n  display: block;\n  margin: 0 auto;\n}\n.road .step.locked canvas {\n  filter: brightness(0) opacity(0.35);\n}\n\n:root.dark .road .step.locked canvas {\n    filter: brightness(0) invert(1) opacity(0.25);\n  }\n\n\n/* 단계가 하나뿐일 때 로드맵 대신 들어가는 레벨 칸 */\n.levelnow {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n}\n.levelnow canvas {\n  width: 86px;\n  height: 86px;\n  flex: none;\n}\n.lvbig {\n  font-family: var(--pixel);\n  font-size: 26px;\n  color: var(--accent);\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.feed {\n  list-style: none;\n  padding: 0;\n  margin: 0;\n}\n.feed li {\n  display: flex;\n  justify-content: space-between;\n  padding: 5px 0;\n  border-bottom: 1px dashed var(--soft);\n}\n.feed li:last-child {\n  border: none;\n}\n.feed .xp-plus {\n  font-family: var(--pixel);\n  color: var(--good);\n}\n\n/* ---------- 퀘스트 ---------- */\n\n.quest {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  margin-bottom: 10px;\n}\n.quest .icon {\n  display: flex;\n  justify-content: center;\n  width: 36px;\n}\n.quest .body {\n  flex: 1;\n}\n.quest .row {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  margin-bottom: 5px;\n}\n.quest .reward {\n  font-family: var(--pixel);\n  color: var(--accent);\n  white-space: nowrap;\n}\n.quest.done {\n  background: #eaf7ef;\n}\n\n:root.dark .quest.done {\n    background: #1f3329;\n  }\n\n.quest.done .reward {\n  color: var(--good);\n}\n.quest.done .reward .pxi {\n  margin-right: 3px;\n}\n.allclear {\n  text-align: center;\n  font-family: var(--pixel);\n  padding: 14px;\n}\n.allclear.done {\n  background: #fff4c7;\n}\n\n:root.dark .allclear.done {\n    background: #3d3417;\n  }\n\n.muted {\n  color: var(--muted);\n}\n.center {\n  text-align: center;\n}\n\n/* ---------- 업적 ---------- */\n\n.badges {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));\n  gap: 10px;\n}\n.badge {\n  padding: 10px;\n  text-align: center;\n}\n.badge .ic {\n  display: flex;\n  justify-content: center;\n  height: 32px;\n  align-items: center;\n}\n.badge .nm {\n  font-family: var(--pixel);\n  margin: 4px 0 2px;\n}\n.badge .ds {\n  font-size: 11px;\n  color: var(--muted);\n  min-height: 2.9em;\n}\n.badge .when {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 3px;\n  font-size: 10px;\n  color: var(--good);\n  margin-top: 4px;\n}\n.badge.locked {\n  background: var(--soft);\n  box-shadow: none;\n  border-style: dashed;\n}\n.badge.locked .ic {\n  filter: grayscale(1);\n  opacity: 0.4;\n}\n.badge .bar {\n  height: 8px;\n  margin-top: 6px;\n}\n.badge .xpb {\n  font-family: var(--pixel);\n  font-size: 10px;\n  color: var(--accent);\n}\n\n/* ---------- 꾸미기 ---------- */\n\n.wardrobe {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));\n  gap: 10px;\n}\n.item {\n  padding: 8px;\n  text-align: center;\n  cursor: pointer;\n}\n.item canvas {\n  width: 96px;\n  height: 96px;\n  display: block;\n  margin: 0 auto;\n}\n.item .nm {\n  font-family: var(--pixel);\n  font-size: 12px;\n}\n.item .hint {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  align-items: center;\n  gap: 6px;\n  font-size: 10px;\n  color: var(--muted);\n}\n.item .hint:empty {\n  display: none;\n}\n\n.item.on {\n  border-color: var(--accent);\n  box-shadow: 3px 3px 0 var(--accent);\n}\n.item.locked {\n  cursor: default;\n  background: var(--soft);\n  box-shadow: none;\n  border-style: dashed;\n}\n.item.locked canvas,\ncanvas.lv-locked {\n  /* 10-10: 검은 실루엣 대신 반투명. 무엇인지는 보이되 아직 내 것이 아닌 느낌 (레벨이 되면 열릴 걸 미리 보고 갖고 싶어지게) */\n  filter: grayscale(0.4) opacity(0.42);\n}\n/* 별 카드는 짙은 보라 바탕이라 같은 값이면 너무 어둡다. 조금 덜 흐리게 */\n.panel.item.k-star.locked canvas {\n  filter: grayscale(0.25) opacity(0.62);\n}\n/* 잠긴 카드 오른쪽 위 자물쇠 딱지 (몇 레벨에 열리는지) */\n.lv-tag {\n  position: absolute;\n  top: 5px;\n  right: 5px;\n  z-index: 1;\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  font-size: 9px;\n  font-weight: 700;\n  padding: 1px 4px;\n  border-radius: 3px;\n  /* 자물쇠 그림의 고리가 짙은 색이라, 어두운 테마에서도 딱지는 밝게 둔다 */\n  border: 1px solid #3a2118;\n  background: #fffaf3;\n  color: #3a2118;\n}\n/* 설정의 모션 미리보기: 캔버스 바탕까지 그림자가 되지 않게, 바탕은 감싼 상자가 대신 깐다\n   [옵시디언] 옵시디언 리뷰에 맞춰 house.js 가 감싼 상자에 lv-locked-box 를 붙인다 */\n.medit-preview canvas.lv-locked,\n.motion-peek canvas.lv-locked {\n  background: transparent;\n}\n.medit-preview.lv-locked-box,\n.motion-peek.lv-locked-box {\n  background-image: linear-gradient(var(--soft), var(--soft));\n  background-repeat: no-repeat;\n  background-origin: content-box;\n  background-position: top center;\n}\n.medit-preview.lv-locked-box {\n  background-size: 108px 108px;\n}\n.motion-peek.lv-locked-box {\n  background-size: 144px 144px;\n}\n.item .new {\n  font-family: var(--pixel);\n  font-size: 10px;\n  color: #fff;\n  background: #ff5a5a;\n  padding: 0 4px;\n  border-radius: 2px;\n}\n\n/* 상점 맨 위 바로가기. 스크롤해도 위에 붙어 있다.\n   top 은 main 의 위 여백(16px)만큼 끌어올려서 탭 줄 바로 밑에 붙인다 (-1px 이면 그 여백만큼 틈이 생겨 뒤 카드가 비쳤다) */\n.shop-jump {\n  position: sticky;\n  top: -16px;\n  z-index: 5;\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  padding: 8px 0;\n  margin: 4px 0 6px;\n  background: var(--bg);\n}\n.jump-to {\n  scroll-margin-top: 96px;\n}\n/* 모션 카드의 상황 해시태그 */\n.item .tags {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 4px;\n  font-size: 11px;\n  color: var(--accent);\n  margin: 1px 0;\n}\n/* 코스튬·모션은 고양이 그림이 그림 칸을 꽉 채워서 이름이 바로 붙는다: 이름 위에 6px 띄운다\n   (먹이·장난감 그림은 칸보다 작아 원래 그만큼 떨어져 있다. 이름 칸은 모두 6px 더 크게 잡았다) */\n.shop-grid > .item.k-acc .nm,\n.shop-grid > .item.k-motion .nm,\n.inv-uni > .witem .nm {\n  padding-top: 6px;\n}\n/* 카드 정보 칸의 글줄은 조금 촘촘히 (카드 세로를 줄이려고) */\n.shop-grid > .item .fx,\n.inv-uni > .item .fx {\n  line-height: 1.25;\n}\n.shop-grid > .item .food-fx,\n.inv-uni > .item .food-fx {\n  line-height: 1.25;\n}\n/* 카드 규격 안에서: 해시태그는 최대 두 줄 (기록 줄이 있으면 한 줄). 넘치는 태그는 통째로 가린다 */\n.shop-grid > .item .tags,\n.inv-uni > .item .tags {\n  max-height: 32px;\n  overflow: hidden;\n}\n/* [옵시디언] 옵시디언 리뷰에 맞춰 house.js 가 기록·난이도 줄이 붙는 태그에 tags-1 을 붙인다 */\n.shop-grid > .item .tags.tags-1,\n.inv-uni > .item .tags.tags-1 {\n  max-height: 16px;\n}\n.inv-uni > .item .tug-lv {\n  flex-wrap: nowrap;\n  margin: 0;\n}\n.inv-uni > .item .tug-lv button {\n  padding: 1px 3px;\n  white-space: nowrap;\n}\n\n/* 홈: 한 줄 레벨 */\n.panel.lvline {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin-top: 14px;\n  padding: 10px 14px;\n}\n.lvline .lvtag {\n  color: var(--accent);\n  white-space: nowrap;\n}\n.lvline .bar {\n  flex: 1;\n  margin: 0;\n}\n.lvline .muted {\n  font-size: 12px;\n  white-space: nowrap;\n}\n\n/* 보물 공방 카드: 재료 이름이 잘리지 않게 상점 카드보다 넓게 (한 줄 3장) */\n.wardrobe.ws-grid {\n  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));\n}\n/* 보물 공방 카드: 재료 목록 (가진 개수 / 필요한 개수) */\n.ws-card .ws-mats {\n  list-style: none;\n  margin: 4px 0 2px;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  width: 100%;\n  font-size: 11px;\n}\n.ws-card .ws-mats li {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  color: var(--muted);\n}\n.ws-card .ws-mats li .nm {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  text-align: left;\n  font-size: 11px;\n}\n.ws-card .ws-mats li b {\n  font-weight: 700;\n}\n.ws-card .ws-mats li.ok {\n  color: var(--good);\n}\n.ws-card.ready {\n  border-color: var(--good);\n  box-shadow: 3px 3px 0 var(--good);\n}\n/* 한 번 주웠지만 공방 재료로 다 써서 0개인 보물 */\n.tcell.used {\n  opacity: 0.55;\n}\n\n/* 함께 하는 놀이 카드: 최고 기록 · 줄다리기 난이도 */\n.item .toy-rec {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  margin: 2px auto 0;\n  padding: 1px 7px;\n  font-size: 11px;\n  font-weight: 700;\n  color: var(--ink);\n  background: var(--soft);\n  border-radius: 999px;\n}\n.item .tug-lv {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: center;\n  gap: 3px;\n  margin: 4px 0 1px;\n  font-size: 11px;\n  color: var(--muted);\n}\n/* 하·중·상 버튼만 한 줄로 ('고양이 힘' 이름표는 마우스를 올리면. 카드 규격 안에 들어가게) */\n.item .tug-lv button {\n  min-width: 22px;\n  padding: 1px 4px;\n  font: inherit;\n  font-weight: 700;\n  color: var(--ink);\n  background: var(--panel);\n  border: 1.5px solid var(--line);\n  border-radius: 4px;\n  cursor: pointer;\n}\n.item .tug-lv button.on {\n  color: #fff;\n  background: var(--accent);\n  border-color: var(--accent);\n}\n\n/* 상점 먹이 묶음 제목 (밥 / 간식) */\nh3.sub {\n  margin: 12px 0 8px;\n}\nh3.sub small {\n  font-family: inherit;\n  font-size: 11px;\n  margin-left: 6px;\n}\n.item .btn.ghost.buy {\n  margin-left: 0;\n}\n\n/* ---------- 설정: 모션 고르기 ---------- */\n\n.field.motion-row {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n  text-align: left;\n}\n.chips {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: flex-start;\n  gap: 6px;\n}\n.chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 4px 9px;\n  font-family: var(--pixel);\n  font-size: 12px;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 4px;\n  cursor: pointer;\n}\n.chip:hover {\n  background: var(--soft);\n}\n.chip.on {\n  border-color: var(--accent);\n  box-shadow: 2px 2px 0 var(--accent);\n}\n.chip.locked {\n  border-style: dashed;\n  color: var(--muted);\n}\n.chip small {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  font-size: 10px;\n}\n\n/* 모션 칩을 우클릭하면 뜨는 미리보기 창 */\n.motion-peek {\n  position: fixed;\n  z-index: 50;\n  width: 170px;\n  padding: 8px 8px 10px;\n  text-align: center;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 6px;\n  box-shadow: 4px 4px 0 rgba(58, 33, 24, 0.25);\n  animation: peek-in 0.16s steps(3);\n  pointer-events: none;\n}\n.motion-peek canvas {\n  display: block;\n  width: 144px;\n  height: 144px;\n  margin: 0 auto;\n  image-rendering: pixelated;\n  background: var(--soft);\n  border-radius: 4px;\n}\n.motion-peek .nm {\n  margin-top: 6px;\n  font-family: var(--pixel);\n  font-size: 13px;\n}\n.motion-peek .st {\n  margin-top: 2px;\n  font-size: 11px;\n  color: var(--muted);\n}\n@keyframes peek-in {\n  from {\n    transform: scale(0.6);\n    opacity: 0;\n  }\n  to {\n    transform: scale(1);\n    opacity: 1;\n  }\n}\n\n/* ---------- 통계 ---------- */\n\n.chart {\n  display: flex;\n  align-items: flex-end;\n  gap: 4px;\n  height: 130px;\n  padding-top: 16px;\n}\n.chart .col {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: flex-end;\n  height: 100%;\n  min-width: 0;\n}\n.chart .b {\n  width: 100%;\n  max-width: 26px;\n  background: var(--accent);\n  border: 2px solid var(--line);\n  border-bottom: none;\n  min-height: 2px;\n  position: relative;\n}\n.chart .b.today {\n  background: var(--gold);\n}\n.chart .n {\n  font-family: var(--pixel);\n  font-size: 9px;\n  color: var(--muted);\n  margin-bottom: 2px;\n}\n.chart .lab {\n  font-size: 9px;\n  color: var(--muted);\n  margin-top: 3px;\n  border-top: 2px solid var(--line);\n  width: 100%;\n  text-align: center;\n  padding-top: 2px;\n}\n.chart.hours {\n  height: 90px;\n  gap: 2px;\n}\n.chart.hours .b {\n  border-width: 1px;\n}\n\n.table {\n  width: 100%;\n  border-collapse: collapse;\n}\n.table td {\n  padding: 6px 0;\n  border-bottom: 1px dashed var(--soft);\n}\n.table td:last-child {\n  text-align: right;\n  font-family: var(--pixel);\n}\n\n/* ---------- 설정 ---------- */\n\n.field {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 9px 0;\n  border-bottom: 1px dashed var(--soft);\n}\n.field:last-child {\n  border: none;\n}\n.field .lbl small {\n  display: block;\n  color: var(--muted);\n  font-size: 11px;\n}\n.field input[type='text'],\n.field input[type='time'],\n.field input[type='number'],\n.field select {\n  font: inherit;\n  color: inherit;\n  background: var(--bg);\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  padding: 4px 6px;\n}\n.field input[type='number'] {\n  width: 72px;\n}\n.field input[type='text'] {\n  width: 140px;\n}\n.inline {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  white-space: nowrap;\n}\n/* 이름표는 남는 폭을 쓰고, 오른쪽 조작부(값·스위치·버튼)는 줄지 않게. 안 그러면 '2 단계' 가 한 글자씩 세로로 꺾인다 */\n.field .lbl {\n  flex: 1;\n  min-width: 0;\n}\n.field > select,\n.field > .btn,\n.field > input {\n  flex: none;\n}\n.field.motion-row .lbl {\n  flex: none;\n}\n#scale-v {\n  white-space: nowrap;\n  flex: none;\n  min-width: 3.5em;\n}\n\n/* 도트 스위치 */\n.switch {\n  position: relative;\n  width: 40px;\n  height: 22px;\n  flex: none;\n}\n.switch input {\n  opacity: 0;\n  width: 0;\n  height: 0;\n}\n.switch span {\n  position: absolute;\n  inset: 0;\n  background: var(--soft);\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  cursor: pointer;\n}\n.switch span::after {\n  content: '';\n  position: absolute;\n  top: 2px;\n  left: 2px;\n  width: 14px;\n  height: 14px;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  transition: left 0.12s steps(3);\n}\n.switch input:checked + span {\n  background: var(--accent);\n}\n.switch input:checked + span::after {\n  left: 20px;\n}\n\n.radio {\n  display: block;\n  padding: 8px 10px;\n  margin-bottom: 6px;\n  border: 2px solid var(--soft);\n  border-radius: 4px;\n  cursor: pointer;\n}\n.radio small {\n  display: block;\n  color: var(--muted);\n  margin-left: 22px;\n}\n\n.status {\n  display: inline-block;\n  font-family: var(--pixel);\n  font-size: 11px;\n  padding: 1px 6px;\n  border: 2px solid currentColor;\n  border-radius: 3px;\n}\n.status.ok {\n  color: var(--good);\n}\n.status.no {\n  color: #c0533a;\n}\n\n.projects label {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px dashed var(--soft);\n  word-break: break-all;\n}\n.projects label span {\n  flex: 1;\n}\n.projects small {\n  color: var(--muted);\n  white-space: nowrap;\n}\n\ncode {\n  font-size: 11px;\n  background: var(--soft);\n  padding: 1px 4px;\n  border-radius: 3px;\n  word-break: break-all;\n}\n\n/* ---------- 첫 실행 ---------- */\n\n.welcome {\n  position: fixed;\n  inset: 0;\n  background: rgba(30, 18, 12, 0.55);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 20px;\n  z-index: 10;\n}\n.welcome .panel {\n  width: 100%;\n  max-width: 440px;\n  max-height: 100%;\n  overflow-y: auto;\n  padding: 20px;\n}\n.welcome canvas {\n  width: 144px;\n  height: 144px;\n  display: block;\n  margin: 0 auto 6px;\n}\n.welcome h2 {\n  text-align: center;\n  font-size: 17px;\n}\n.welcome .steps {\n  display: flex;\n  justify-content: center;\n  gap: 6px;\n  margin-bottom: 12px;\n}\n.welcome .steps i {\n  width: 10px;\n  height: 10px;\n  background: var(--soft);\n  border: 2px solid var(--line);\n}\n.welcome .steps i.on {\n  background: var(--accent);\n}\n.welcome .nav {\n  display: flex;\n  justify-content: space-between;\n  margin-top: 16px;\n}\n\n.toast {\n  position: fixed;\n  left: 50%;\n  bottom: 18px;\n  transform: translateX(-50%);\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  font-family: var(--pixel);\n  font-size: 12px;\n  background: var(--ink);\n  color: var(--bg);\n  padding: 8px 14px;\n  border-radius: 3px;\n  box-shadow: 3px 3px 0 var(--shadow);\n  z-index: 20;\n}\n\n/* [옵시디언] 강제 우선순위 없이 선택자를 세게 해서 hidden 이 늘 이긴다 (id 두 개 몫) */\n[hidden]:not(#kc-a):not(#kc-b) {\n  display: none;\n}\n\ninput {\n  accent-color: var(--accent);\n}\n\n.chart .b.zero {\n  border: none;\n  min-height: 0;\n}\n\n/* ---------- 상점 ---------- */\n\n.wallet {\n  text-align: center;\n  padding: 14px;\n}\n.wallet .coins {\n  font-family: var(--pixel);\n  font-size: 26px;\n  color: var(--accent);\n  margin-bottom: 2px;\n}\n/* 간식·장난감 미리보기. 악세사리는 고양이가 쓴 모습(canvas)으로 보여 준다 */\n.item .art {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  height: 82px;\n}\n.item .price {\n  font-family: var(--pixel);\n  font-size: 11px;\n  color: var(--muted);\n  margin-top: 2px;\n}\n.item .own {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  font-family: var(--pixel);\n  font-size: 11px;\n  font-weight: 700;\n  color: var(--accent);\n}\n.item .need {\n  font-size: 10px;\n  color: var(--muted);\n}\n.item .btn.buy {\n  font-size: 11px;\n  /* 사기 | 사용법 두 개가 좁은 카드에서도 한 줄에 들어가게 */\n  padding: 3px 8px;\n  margin-top: 2px;\n}\n\n/* ---------- 통계 도표 ---------- */\n\n/* 고양이가 읽어 주는 한 줄 */\n.insight {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 10px 14px;\n}\n.insight canvas {\n  /* 쓰고 있는 악세사리가 보일 만큼 크게.\n     고양이는 캔버스 아래쪽에 서 있어서(발이 44/48 줄) 그대로 두면 글보다 낮아 보인다. 몸 가운데가 상자 가운데에 오게 끌어올린다 */\n  /* 고양이 몸 가운데는 캔버스 위에서 80% 쯤. 바깥 여백으로 그 점이 글줄 가운데에 오게 한다 */\n  width: 104px;\n  height: 104px;\n  margin: -63px 0 -1px;\n  flex: none;\n  image-rendering: pixelated;\n}\n.insight p {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.5;\n}\n\n.stat .d .up {\n  color: #3f9d6a;\n}\n.stat .d .down {\n  color: #c0533a;\n}\n\n/* 요일 × 시간 히트맵 */\n.heat {\n  display: grid;\n  grid-template-columns: 22px repeat(24, 1fr);\n  gap: 2px;\n  align-items: center;\n}\n.heat .lab {\n  font-size: 9px;\n  color: var(--muted);\n  text-align: right;\n  padding-right: 3px;\n}\n.heat .cell {\n  aspect-ratio: 1;\n  border-radius: 2px;\n  background: color-mix(in srgb, var(--accent) calc(var(--a) * 100%), var(--line) 22%);\n}\n.heathours {\n  display: grid;\n  grid-template-columns: 22px repeat(24, 1fr);\n  gap: 2px;\n  margin-top: 4px;\n  font-size: 9px;\n  color: var(--muted);\n  text-align: center;\n}\n\n/* 집중 구간 분포 */\n.chart.focus {\n  height: 90px;\n}\n\n/* 코인 흐름 */\n.flow {\n  display: flex;\n  align-items: flex-end;\n  gap: 4px;\n  height: 90px;\n}\n.flow .fcol {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  height: 100%;\n}\n.flow .pair {\n  flex: 1;\n  width: 100%;\n  display: flex;\n  align-items: flex-end;\n  justify-content: center;\n  gap: 1px;\n}\n.flow .e,\n.flow .s {\n  width: 45%;\n  min-height: 1px;\n  border-radius: 2px 2px 0 0;\n}\n/* 번 코인은 파랑, 쓴 코인은 빨강. 나란히 서 있어도 한눈에 갈리게 */\n.flow .e {\n  background: #2f7de1;\n}\n.flow .s {\n  background: #e5383b;\n}\n.flow-legend {\n  display: flex;\n  gap: 12px;\n  margin-top: 8px;\n  font-size: 11px;\n  color: var(--muted);\n}\n.flow-legend i {\n  display: inline-block;\n  width: 10px;\n  height: 10px;\n  border-radius: 2px;\n  margin-right: 4px;\n  vertical-align: -1px;\n}\n.flow .lab {\n  font-size: 9px;\n  color: var(--muted);\n  margin-top: 3px;\n}\n\n\n/* 배부름·기운 게이지 */\n.gauge {\n  display: grid;\n  grid-template-columns: 96px 1fr 34px;\n  align-items: center;\n  gap: 10px;\n  margin: 4px 0;\n}\n.gauge .gl {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-weight: 600;\n}\n.gauge b {\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n.gauge.low .bar i {\n  background: #e5383b;\n}\n.gauge-note {\n  margin: 6px 0 0;\n  font-size: 12px;\n}\n\n/* 연결할 도구 고르기 (첫 안내·설정). 지금 모드는 눌린 버튼 */\n.tool-pick {\n  display: flex;\n  gap: 8px;\n  margin: 6px 0 10px;\n}\n.tool-pick .btn {\n  flex: 1;\n  justify-content: center;\n}\n.tool-pick .btn small {\n  opacity: 0.8;\n  font-weight: 400;\n}\n\n/* 첫 안내의 개인정보 안내 상자 */\n.privacy {\n  display: flex;\n  gap: 10px;\n  align-items: flex-start;\n  margin: 10px 0;\n  padding: 10px 12px;\n  background: #eef6ff;\n  border: 2px solid #2f7de1;\n  border-radius: 6px;\n  text-align: left;\n}\n.privacy p {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.55;\n}\n/* 하위 폴더 (1.6.0) */\n.projects .sub-toggle {\n  display: block;\n  margin: 2px 0 2px 26px;\n  padding: 2px 8px;\n  font-size: 11px;\n}\n.projects label.sub {\n  font-size: 12px;\n}\n.projects label.sub input:disabled + span {\n  color: var(--muted);\n}\n/* 프로젝트 더보기 */\n.projects .more {\n  margin-top: 6px;\n  width: 100%;\n}\n\n/* ---------- 통계: 대시보드 ---------- */\n.dash {\n  padding: 4px 14px;\n}\n.dash-row {\n  display: grid;\n  grid-template-columns: 76px 1fr 1fr;\n  align-items: center;\n  gap: 12px;\n  padding: 12px 0;\n  border-bottom: 1px dashed color-mix(in srgb, var(--line) 18%, transparent);\n}\n.dash-row:last-child {\n  border-bottom: 0;\n}\n.dash-when {\n  font-weight: 700;\n  font-size: 14px;\n}\n.dash-cell {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.dash-k {\n  font-size: 11px;\n  color: var(--muted);\n}\n.dash-v {\n  font-size: 20px;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n  letter-spacing: -0.3px;\n}\n\n/* ---------- 통계: 고양이의 가계부 (줄 공책) ---------- */\n.ledger {\n  background:\n    repeating-linear-gradient(180deg, transparent 0 27px, #eadfcd 27px 28px),\n    #fffdf7;\n  border-left: 6px double #e5a3a3;\n  padding: 12px 16px 14px 18px;\n}\n.ledger-cat + .ledger-cat {\n  margin-top: 12px;\n}\n.ledger-head {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 14px;\n}\n.ledger-head .muted {\n  font-size: 11px;\n}\n.ledger-sum {\n  margin-left: auto;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n}\n.ledger-sum::after {\n  content: ' C';\n  font-size: 11px;\n  color: var(--muted);\n}\n.ledger ul {\n  list-style: none;\n  margin: 4px 0 0;\n  padding: 0 0 0 24px;\n}\n.ledger li {\n  display: flex;\n  align-items: baseline;\n  gap: 6px;\n  line-height: 28px;\n  font-size: 13px;\n}\n.ledger-x {\n  color: var(--muted);\n  font-size: 12px;\n}\n.ledger-dots {\n  flex: 1;\n  border-bottom: 2px dotted #cdbda6;\n  transform: translateY(-4px);\n}\n.ledger-amt {\n  font-variant-numeric: tabular-nums;\n}\n.ledger-total {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin-top: 12px;\n  padding-top: 8px;\n  border-top: 3px double #3a2118;\n  font-size: 15px;\n}\n.ledger-total .muted {\n  font-size: 12px;\n}\n\n/* 상점 페이지 버튼 */\n.shop-jump .chip small {\n  margin-left: 4px;\n  font-size: 10px;\n  color: var(--muted);\n}\n.shop-jump .chip.on small {\n  color: inherit;\n}\n.shop-page-sub {\n  margin: 10px 0 8px;\n}\n\n/* 어두운 화면에서도 가계부·안내 상자가 읽히게 */\n\n:root.dark .ledger {\n    background:\n      repeating-linear-gradient(180deg, transparent 0 27px, #3a2f28 27px 28px),\n      var(--panel);\n    border-left-color: #8a4b4b;\n  }\n:root.dark .ledger-dots {\n    border-bottom-color: #5a4a3e;\n  }\n:root.dark .ledger-total {\n    border-top-color: var(--ink);\n  }\n:root.dark .privacy {\n    background: #1f2a38;\n    border-color: #5a8fd6;\n  }\n\n\n/* 장난감 미리보기 */\n.toy-peek {\n  width: 200px;\n}\n.toy-peek .stagebox {\n  position: relative;\n}\n.toy-peek .toyart {\n  position: absolute;\n  right: 14px;\n  bottom: 8px;\n  animation: toy-bob 0.7s steps(2) infinite;\n}\n@keyframes toy-bob {\n  50% {\n    transform: translateY(-5px);\n  }\n}\n\n/* ---------- 업적: 묶음·난이도·보상 ---------- */\n.ach-cat {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  margin: 18px 0 8px;\n  font-size: 15px;\n}\n.ach-cat .muted {\n  font-size: 12px;\n  font-weight: 400;\n}\n.badge {\n  position: relative;\n}\n.badge .tier {\n  position: absolute;\n  top: 6px;\n  left: 6px;\n  padding: 1px 5px;\n  font-size: 10px;\n  font-weight: 700;\n  border-radius: 3px;\n  background: var(--soft);\n  color: var(--muted);\n}\n.tier-normal .tier {\n  background: #e6f0fb;\n  color: #2f6fb8;\n}\n.tier-hard .tier {\n  background: #fde7e3;\n  color: #c0533a;\n}\n.tier-legend .tier {\n  background: #fff2c4;\n  color: #9a6b00;\n}\n.tier-legend:not(.locked) {\n  border-color: #e9b93a;\n  box-shadow: 3px 3px 0 #e9b93a;\n}\n.badge .reward {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  align-items: center;\n  gap: 3px;\n  margin: 4px 0 2px;\n  padding: 3px 4px;\n  font-size: 11px;\n  background: var(--soft);\n  border-radius: 4px;\n}\n.badge .reward small {\n  color: var(--muted);\n  font-size: 10px;\n}\n.badge .prog {\n  font-size: 10px;\n}\n.ach-filter {\n  margin-bottom: 4px;\n}\n\n/* ---------- 개발자 모드 버튼 (배포 전에 지운다) ---------- */\n\n.dev-toggle {\n  position: absolute;\n  top: 6px;\n  right: 8px;\n  z-index: 2;\n  font-family: var(--pixel);\n  font-size: 10px;\n  padding: 2px 7px;\n  background: var(--panel);\n  color: var(--muted);\n  border: 2px dashed var(--line);\n  border-radius: 3px;\n  cursor: pointer;\n  opacity: 0.7;\n}\n.dev-toggle:hover {\n  opacity: 1;\n}\n.dev-toggle.on {\n  opacity: 1;\n  color: #fff;\n  background: #6b4fd8;\n  border: 2px solid #3a2a86;\n}\n\n/* ---------- 통계: 위로 한마디 (누르면 다른 말) ---------- */\n\n.panel.insight {\n  cursor: pointer;\n}\n\n/* ---------- 설정: 초기화 ---------- */\n\n.panel.danger {\n  border-color: #c0533a;\n}\n.btn.danger {\n  background: #c0533a;\n  border-color: #7a2a1a;\n  color: #fff;\n}\n.btn.danger:hover {\n  background: #a8452f;\n}\n#reset-input {\n  width: 100%;\n  box-sizing: border-box;\n  border-color: #c0533a;\n}\n\n/* ---------- 퀘스트: 머리의 새로고침 버튼, 난이도 딱지 ---------- */\n\n.quest-head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px;\n}\n/* 새 퀘스트 버튼은 소제목과 같은 줄 높이에 */\n.quest-head .btn {\n  flex: none;\n  margin-top: 0;\n}\n.qtier {\n  display: inline-block;\n  font-family: var(--pixel);\n  font-size: 10px;\n  line-height: 1;\n  padding: 3px 5px;\n  margin-right: 6px;\n  border-radius: 3px;\n  color: #fff;\n  vertical-align: 1px;\n}\n.qtier-hard { background: #c0533a; }\n.qtier-normal { background: #d99a2b; }\n.qtier-easy { background: #4f9d6c; }\n\n/* ---------- 팝업 (가계부 자세히 보기·모션 설정하기) ---------- */\n\n.modal {\n  position: fixed;\n  inset: 0;\n  background: rgba(30, 18, 12, 0.55);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 16px;\n  z-index: 20;\n}\n.modal[hidden] {\n  display: none;\n}\n.modal-box {\n  width: 100%;\n  max-width: 500px;\n  max-height: 100%;\n  overflow-y: auto;\n  padding: 16px;\n}\n.modal-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  margin-bottom: 8px;\n}\n.modal-top h2 {\n  margin: 0;\n}\n.h2-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.btn.small {\n  padding: 3px 8px;\n  font-size: 11px;\n}\n.ledger li.ledger-more {\n  color: var(--muted);\n  font-size: 12px;\n  justify-content: flex-start;\n}\n\n.insight-txt p {\n  margin: 0;\n}\n.insight-txt .book-line {\n  font-weight: 700;\n  margin-bottom: 4px;\n}\n.insight-txt .book-line small {\n  display: block;\n  font-weight: 400;\n  color: var(--muted);\n  font-size: 11px;\n}\n\n/* ---------- 어려운 말 옆 (i) 와 설명 말풍선 ---------- */\n\n.info {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 13px;\n  height: 13px;\n  margin-left: 4px;\n  border: 1.5px solid var(--muted);\n  border-radius: 50%;\n  color: var(--muted);\n  font-family: Georgia, serif;\n  font-style: italic;\n  font-weight: 700;\n  font-size: 9px;\n  line-height: 1;\n  vertical-align: 1px;\n  cursor: help;\n}\n.info:hover,\n.info:focus {\n  border-color: var(--accent);\n  color: var(--accent);\n  outline: none;\n}\n.tip {\n  position: fixed;\n  z-index: 30;\n  max-width: 260px;\n  padding: 8px 10px;\n  background: var(--ink);\n  color: var(--bg);\n  font-size: 12px;\n  line-height: 1.5;\n  border-radius: 4px;\n  box-shadow: 2px 2px 0 var(--shadow);\n  pointer-events: none;\n}\n.tip[hidden] {\n  display: none;\n}\n\n/* ---------- 설정: 모션 카드 ---------- */\n\n.mcards {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));\n  gap: 10px;\n}\n.mcard {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 10px 12px;\n  min-width: 0;\n}\n.mcard-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.mcard small {\n  font-size: 11px;\n  line-height: 1.4;\n  min-height: 2.8em;\n}\n.mtag {\n  flex: none;\n  font-family: var(--pixel);\n  font-size: 10px;\n  padding: 2px 6px;\n  border-radius: 3px;\n  background: var(--soft);\n  color: var(--muted);\n}\n/* 여러 개 고르는 칸은 글씨만 강조 (진한 딱지는 카드 제목보다 튀었다) */\n.mcard.multi .mtag {\n  color: var(--accent);\n}\n/* 고른 모션들. 여러 개면 옆으로 넘겨 본다 */\n.mstrip {\n  display: flex;\n  justify-content: safe center; /* 하나뿐이면 가운데, 넘치면 처음부터 */\n  gap: 6px;\n  overflow-x: auto;\n  scroll-snap-type: x mandatory;\n  padding: 4px 0 6px;\n  min-height: 104px;\n}\n.mthumb {\n  flex: none;\n  width: 84px;\n  scroll-snap-align: start;\n  text-align: center;\n  font-size: 11px;\n  line-height: 1.3;\n  cursor: zoom-in;\n}\n.mthumb canvas {\n  display: block;\n  width: 72px;\n  height: 72px;\n  margin: 0 auto 2px;\n  image-rendering: pixelated;\n  background: var(--soft);\n  border-radius: 4px;\n}\n.mcard-empty {\n  margin: auto 0;\n  font-size: 12px;\n}\n.mcard-btn {\n  align-self: stretch;\n  justify-content: center;\n  margin-top: auto; /* 같은 줄 카드끼리 버튼 높이를 맞춘다 (모션 이름이 두 줄이어도) */\n}\n\n/* ---------- 모션 편집 창 ---------- */\n\n.modal-motion .modal-box {\n  max-width: 540px;\n}\n.medit-sub {\n  font-size: 12px;\n  margin: 0 0 10px;\n}\n.medit-top {\n  display: flex;\n  gap: 10px;\n  align-items: stretch;\n}\n.medit-preview {\n  flex: none;\n  width: 116px;\n  text-align: center;\n  font-size: 11px;\n}\n.medit-preview canvas {\n  display: block;\n  width: 108px;\n  height: 108px;\n  margin: 0 auto 4px;\n  image-rendering: pixelated;\n  background: var(--soft);\n  border-radius: 4px;\n}\n.mzone-wrap {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n}\n.mzone-lbl,\n.mpool-lbl {\n  font-family: var(--pixel);\n  font-size: 11px;\n  color: var(--muted);\n  margin-bottom: 4px;\n}\n.mzone {\n  flex: 1;\n  display: flex;\n  flex-wrap: wrap;\n  align-content: flex-start;\n  gap: 6px;\n  padding: 8px;\n  min-height: 90px;\n  border: 2px dashed var(--line);\n  border-radius: 4px;\n  background: var(--soft);\n}\n.mzone.over,\n.mpool.over {\n  border-color: var(--accent);\n  background: color-mix(in srgb, var(--accent) 12%, transparent);\n}\n.mzone-empty {\n  margin: auto;\n  color: var(--muted);\n  font-size: 12px;\n}\n.msearch {\n  width: 100%;\n  box-sizing: border-box;\n  margin: 10px 0 6px;\n}\n.mpool {\n  border: 2px dashed transparent;\n  border-radius: 4px;\n  padding: 2px;\n  max-height: 260px;\n  overflow-y: auto;\n}\n.mpool-lbl {\n  margin-top: 6px;\n}\n.mpool-row {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.mchip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 4px 8px;\n  font-size: 12px;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  cursor: grab;\n  user-select: none;\n}\n.mchip:hover {\n  border-color: var(--accent);\n}\n.mchip.picked {\n  opacity: 0.45;\n}\n.mchip.locked {\n  cursor: pointer;\n  border-style: dashed;\n  color: var(--muted);\n}\n.mchip.dragging {\n  opacity: 0.3;\n}\n.mchip small {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n}\n.mchip .mx {\n  font-style: normal;\n  color: var(--muted);\n  margin-left: 2px;\n}\n.modal-foot {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 12px;\n}\n\n/* ---------- 모든 탭: 소제목(섹션) 사이를 넉넉히 띄우고 점선으로 나눈다 (처음엔 통계·설정만 그랬다) ---------- */\n/* 탭 맨 위 제목은 빼고, 탭 바로 아래 소제목과 탭 안 묶음(section)의 첫 소제목에 건다 */\n#view > h2,\n#view > .h2-row,\n#view > section > h2:first-child,\n#view > section > .h2-row:first-child,\n#view > section > .quest-head:first-child,\n#view > .ach-cat {\n  margin-top: 30px;\n  padding-top: 18px;\n  border-top: 2px dashed var(--soft-line, rgba(58, 33, 24, 0.18));\n}\n#view > .h2-row h2,\n#view > section > .h2-row h2,\n#view > section > .quest-head h2 {\n  margin-top: 0;\n}\n/* 업적은 필터 바로 아래 첫 묶음 위에는 선을 긋지 않는다 */\n#view > .shop-jump + .ach-cat {\n  margin-top: 12px;\n  padding-top: 0;\n  border-top: none;\n}\n#view > h2:first-child,\n#view > .h2-row:first-child,\n#view > section:first-child > h2:first-child,\n#view > section:first-child > .h2-row:first-child {\n  margin-top: 4px;\n  padding-top: 0;\n  border-top: none;\n}\n\n:root.dark #view > h2,\n:root.dark #view > .h2-row,\n:root.dark #view > section > h2:first-child,\n:root.dark #view > section > .h2-row:first-child,\n:root.dark #view > section > .quest-head:first-child,\n:root.dark #view > .ach-cat {\n    border-top-color: rgba(244, 233, 223, 0.16);\n  }\n\n/* 소제목 줄: 제목은 왼쪽, 그 구역의 버튼(head-act)은 오른쪽 끝에 세로 가운데로 */\n.h2-row {\n  justify-content: space-between;\n  align-items: center;\n  margin-bottom: 10px;\n}\n.h2-row h2 {\n  margin-bottom: 0;\n}\n/* 소제목 옆 버튼: 제목보다 튀지 않게 작고 차분하게. 지금 눌러야 하는 것(밥이 모자람·퀘스트 새로 받기)만 alert 로 색을 준다 */\n.btn.head-act {\n  flex: none;\n  padding: 3px 9px;\n  font-size: 11px;\n  color: var(--ink);\n  background: var(--panel);\n  border-width: 1.5px;\n  border-color: color-mix(in srgb, var(--line) 45%, transparent);\n  box-shadow: none;\n}\n.btn.head-act:hover {\n  border-color: var(--line);\n  background: var(--soft);\n}\n.btn.head-act.alert {\n  color: #fff;\n  background: var(--accent);\n  border-color: var(--accent);\n}\n.btn.head-act.alert:hover {\n  background: var(--accent-hover);\n}\n\n/* ---------- 상점: 먹이 카드의 배부름·기운 ---------- */\n\n.panel.item {\n  position: relative;\n}\n.food-gain {\n  font-size: 11px;\n  color: var(--muted);\n  margin-top: 2px;\n}\n/* 프리미엄 먹이의 효과 한 줄 (배부름·기운 줄 밑) */\n.food-fx {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  font-size: 11px;\n  line-height: 1.35;\n  color: #b07a12;\n  margin-top: 1px;\n}\n/* 배부름·기운: 아이콘 + 숫자 한 줄 */\n.food-gain {\n  display: inline-flex;\n  gap: 8px;\n  white-space: nowrap;\n}\n.food-gain span {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n}\n.panel.item.premium {\n  box-shadow: inset 0 0 0 2px #f2cf63;\n}\n/* ---------- 알림: 누르면 스르륵 ---------- */\n\n.toast {\n  cursor: pointer;\n  transition: opacity 0.3s ease, translate 0.3s ease;\n}\n.toast.out {\n  opacity: 0;\n  translate: 0 10px;\n}\n\n/* ---------- 대시보드 맨 위: 전체 토큰 ---------- */\n\n.dash-total {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  padding-bottom: 10px;\n  margin-bottom: 4px;\n  border-bottom: 1px dashed var(--line);\n}\n.dash-total-v b {\n  font-size: 24px;\n}\n.dash-total-v .muted {\n  margin-left: 8px;\n  font-size: 13px;\n}\n\n/* ---------- 자랑 카드 ---------- */\n\n.modal-card .modal-box {\n  max-width: 820px;\n}\n/* 8차: 왼쪽 미리보기 · 오른쪽 고르기. 창이 좁으면 위아래로 */\n.card-edit {\n  display: grid;\n  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);\n  gap: 14px;\n  align-items: start;\n}\n@media (max-width: 720px) {\n  .card-edit { grid-template-columns: 1fr; }\n}\n.card-opts .copt { margin-bottom: 10px; }\n.card-opts .copt > b { display: block; font-size: 12px; margin-bottom: 4px; }\n.card-opts .chips { display: flex; flex-wrap: wrap; gap: 4px; }\n.card-opts .chip { font-size: 12px; }\n.card-opts .chip.swatch i { display: inline-block; width: 10px; height: 10px; border: 2px solid; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }\n.card-opts input[type='text'] { width: 100%; }\n.card-img {\n  display: block;\n  width: 100%;\n  border-radius: 4px;\n  box-shadow: 3px 3px 0 var(--shadow);\n}\n.card-actions {\n  flex-wrap: wrap;\n}\n\n/* ---------- 보물 상자 ---------- */\n\n.tbox {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));\n  gap: 8px;\n}\n.tcell {\n  position: relative;\n  text-align: center;\n  padding: 10px 6px 8px;\n}\n.tcell .pxi {\n  display: block;\n  margin: 4px auto 6px;\n}\n.tnm {\n  font-size: 11px;\n  line-height: 1.3;\n  word-break: keep-all;\n}\n.tcnt {\n  font-size: 11px;\n  color: var(--muted);\n}\n.tcell.unknown .pxi {\n  filter: brightness(0);\n  opacity: 0.18;\n}\n.tcell.unknown .tnm {\n  color: var(--muted);\n}\n.trar {\n  position: absolute;\n  top: 5px;\n  left: 5px;\n  font-size: 9px;\n  padding: 1px 4px;\n  border-radius: 3px;\n  color: #fff;\n  background: #9aa0aa;\n}\n.tr-rare .trar {\n  background: #3a6fb0;\n}\n.tr-legend .trar {\n  background: #e0a91e;\n}\n.tr-legend {\n  border-color: #e0a91e;\n}\n\n/* ---------- 동네 친구 도감 ---------- */\n\n/* 카드 크기를 모두 같게: 줄 높이를 똑같이(1fr) 두고, 부르기 칸은 카드 바닥에 붙인다.\n   TMI 를 펼친 카드만 두 줄을 차지한다 (dense 로 빈칸을 메운다) */\n.gbox {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));\n  grid-auto-rows: 1fr;\n  grid-auto-flow: row dense;\n  gap: 8px;\n}\n.gcell {\n  text-align: center;\n  padding: 8px 10px 10px;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  min-width: 0;\n}\n.gcell.open { grid-row: span 2; }\n.gcell.unknown { justify-content: center; }\n.gcell .fr-call { margin-top: auto; padding-top: 6px; }\n.fr-bar { width: 80%; height: 6px; margin: 3px 0 2px; background: var(--soft); border-radius: 3px; overflow: hidden; }\n.fr-bar i { display: block; height: 100%; background: var(--accent); }\n.gcell canvas {\n  display: block;\n  width: 96px;\n  height: 96px;\n  margin: -14px auto -4px;\n  image-rendering: pixelated;\n}\n.gcell.unknown canvas {\n  filter: brightness(0);\n  opacity: 0.16;\n}\n.gnm {\n  font-weight: 700;\n  font-size: 14px;\n}\n.glv {\n  font-size: 10px;\n  font-weight: 400;\n  padding: 1px 5px;\n  border-radius: 3px;\n  background: var(--soft);\n  color: var(--muted);\n  vertical-align: 1px;\n}\n.gsub {\n  font-size: 11px;\n  color: var(--muted);\n  line-height: 1.4;\n  margin-top: 2px;\n}\n.ghearts {\n  margin-top: 4px;\n}\n.ghearts span {\n  opacity: 0.2;\n  margin: 0 1px;\n}\n.ghearts span.on {\n  opacity: 1;\n}\n\n/* ---------- 오늘 기분 딱지 ---------- */\n\n.temper {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  font-size: 11px;\n  padding: 1px 6px 1px 4px;\n  margin-right: 6px;\n  border-radius: 3px;\n  background: var(--soft);\n  color: var(--ink);\n}\n.temper.t-playful {\n  background: #fff1c9;\n}\n.temper.t-grumpy {\n  background: #f9d9d2;\n}\n\n:root.dark .temper.t-playful,\n:root.dark .temper.t-grumpy {\n    color: #3a2118;\n  }\n\n\n/* ---------- 옷장: 왼쪽 고양이 · 오른쪽 인벤토리 ---------- */\n\n.closet {\n  display: grid;\n  grid-template-columns: 190px 1fr;\n  gap: 12px;\n  align-items: start;\n}\n/* 좁은 창(최소 460)에서도 두 칸을 유지한다. 한 칸으로 접으면 왼쪽 패널이 첫 화면을 다 차지해서 코스튬이 안 보였다 */\n@media (max-width: 540px) {\n  .closet {\n    grid-template-columns: 160px 1fr;\n    gap: 10px;\n  }\n  .closet-cat {\n    width: 144px;\n    height: 144px;\n  }\n}\n@media (max-width: 380px) {\n  .closet {\n    grid-template-columns: 1fr;\n  }\n}\n.closet-left {\n  position: sticky;\n  top: 0;\n  padding: 10px;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.closet-cat {\n  display: block;\n  width: 168px;\n  height: 168px;\n  margin: -20px auto -6px;\n  image-rendering: pixelated;\n}\n.wslots {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  font-size: 12px;\n}\n.wslot {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 3px 4px;\n  border-radius: 3px;\n}\n.wslot.on {\n  background: var(--soft);\n}\n.wslot-k {\n  flex: none;\n  width: 34px;\n  color: var(--muted);\n  font-size: 11px;\n}\n.wslot-v {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.wslot-v i {\n  color: var(--muted);\n  font-style: normal;\n  font-size: 11px;\n}\n.wslot-x {\n  flex: none;\n  border: none;\n  background: none;\n  color: var(--muted);\n  cursor: pointer;\n  font-size: 14px;\n  line-height: 1;\n  padding: 0 2px;\n}\n.wslot-x:hover {\n  color: var(--accent);\n}\n.btn.wide {\n  justify-content: center;\n}\n.wsaves-title {\n  font-size: 11px;\n  color: var(--muted);\n  /* 입은 칸 목록과 코디 저장을 점선으로 나눈다 (다른 탭 소제목과 같은 구분) */\n  margin-top: 10px;\n  padding-top: 10px;\n  border-top: 2px dashed var(--soft-line, rgba(58, 33, 24, 0.18));\n}\n.wsaves {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n.wsave {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  font-size: 12px;\n}\n/* 코디 지우기: 좁은 왼쪽 패널에 들어가게 × 한 글자짜리 */\n.wsave .wsave-del {\n  padding: 3px 6px;\n  color: var(--muted);\n}\n.wsave .wsave-del:not(:disabled):hover {\n  color: #c0533a;\n  border-color: #c0533a;\n}\n.wsave span {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  line-height: 1.2;\n}\n.wsave small {\n  color: var(--muted);\n  font-size: 10px;\n}\n.wsave .btn.small {\n  padding: 2px 6px;\n  font-size: 10px;\n}\n.closet-right {\n  min-width: 0;\n}\n.closet-right .wardrobe {\n  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));\n}\n.ward-tabs,\n.costume-tabs {\n  flex-wrap: wrap;\n  margin-bottom: 8px;\n}\n/* 인벤토리의 분류 줄(코스튬·밥… / 전체·세트·머리…)은 따라 붙지 않고 처음 자리에 둔다.\n   둘 다 붙으면 두 줄이 겹쳤고, 큰 분류 줄만 붙여도 따라 붙는 왼쪽 패널 아래쪽(코디 저장)이 창 밖으로 밀렸다 */\n.inv-pages,\n.closet-right .ward-tabs {\n  position: static;\n}\n.closet-right .ward-tabs {\n  padding-top: 0;\n  margin-top: 0;\n}\n/* 카드 왼쪽 위 칸 딱지 (머리·얼굴…) */\n.wtag {\n  position: absolute;\n  top: 5px;\n  left: 5px;\n  font-size: 9px;\n  padding: 1px 4px;\n  border-radius: 3px;\n  background: var(--soft);\n  color: var(--muted);\n  z-index: 1;\n}\n.witem {\n  position: relative;\n}\n/* 인벤토리 큰 분류 (코스튬 · 밥 · 간식 · 장난감 · 보물 재료) */\n.inv-pages {\n  flex-wrap: wrap;\n  margin-bottom: 10px;\n}\n/* 보물 공방 탭의 하위 메뉴 (보물 공방 · 보물 상자). 바로 밑 제목에는 점선을 긋지 않는다 */\n#view > .ws-pages {\n  margin-top: 0;\n}\n#view > .ws-pages + h2 {\n  margin-top: 8px;\n  padding-top: 0;\n  border-top: none;\n}\n/* 밥·간식·장난감 카드는 버튼이 두 개라 코스튬 카드보다 조금 넓게 */\n.closet-right .wardrobe.inv-grid {\n  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));\n}\n.inv-item {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  cursor: default;\n}\n.inv-item .hint {\n  margin-top: auto;\n  padding-top: 6px;\n}\n/* 인벤토리 카드(코스튬 · 밥 · 간식 · 장난감)도 상점처럼 한 규격: 그림 · 이름 · 정보 · 버튼 네 칸의 높이를 고정해\n   모든 카드가 같다 (2026-09-27. 탭마다 가장 큰 내용을 재서 정했다).\n   [옵시디언] 데스크톱판은 카드 안을 부모 그리드 칸에 맞추지만 옵시디언 리뷰에 맞춰 flex + 칸마다 고정 높이로 같은 규격을 만든다 */\n.wardrobe.inv-uni {\n  row-gap: 12px;\n}\n.inv-uni > .panel.item {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 4px;\n  padding: 10px 8px 12px;\n}\n.inv-uni > .item > * {\n  margin: 0;\n  flex: none;\n}\n/* 그림 96 (코스튬) · 이름 두 줄 · 정보 38 (줄다리기: 설명 + 난이도 한 줄) · 버튼 29 */\n.inv-uni > .item .pv {\n  height: 96px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.inv-uni > .item .nm {\n  height: 36px;\n}\n.inv-uni > .item .fx {\n  height: 38px;\n  overflow: hidden;\n}\n.inv-uni > .item .hint {\n  height: 29px;\n}\n/* 인벤토리 코스튬은 가운데 칸에 세트 전용 모션 버튼만, 아래 칸에 '착용 중' 글자만 들어가서 따로 더 낮게 */\n.inv-uni.inv-cos > .item .fx {\n  height: 22px;\n}\n.inv-uni.inv-cos > .item .hint {\n  height: 16px;\n  min-height: 0;\n}\n.inv-uni > .item .nm {\n  align-self: stretch;\n  text-align: center;\n  line-height: 1.25;\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n}\n.inv-uni > .item .fx {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 4px;\n  align-self: start;\n}\n.inv-uni > .item .fx > * {\n  margin: 0;\n}\n.inv-uni > .item .hint {\n  display: flex;\n  flex-wrap: nowrap;\n  justify-content: center;\n  align-items: center;\n  gap: 4px;\n  align-self: start;\n  min-height: 24px;\n  margin: 0;\n  padding: 0;\n}\n/* 왼쪽 좁은 패널의 배부름·기운 게이지: 이름 칸을 줄이고 줄마다 한 칸씩 */\n.inv-gauge .gauge {\n  grid-template-columns: 58px 1fr 26px;\n  gap: 6px;\n  font-size: 12px;\n}\n.inv-note {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.45;\n  word-break: keep-all;\n}\n\n/* 7차: 세트 전용 모션 · 장난감 시연 */\n.btn.setmo { margin: 4px auto 0; display: inline-flex; }\n.setmo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }\n.setmo-cell { background: var(--soft); border-radius: 10px; padding: 8px; text-align: center; }\n.setmo-cell canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; }\n.setmo-cell .nm { font-weight: 700; margin-top: 4px; font-size: 12px; }\n.setmo-cell.locked canvas { filter: grayscale(0.4) opacity(0.42); }\n/* 친구에게 선물하기 */\n.gift-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; max-height: 52vh; overflow: auto; }\n.gift-cell { position: relative; background: var(--soft); border: 2px solid transparent; border-radius: 10px; padding: 8px; text-align: center; cursor: pointer; font: inherit; color: inherit; }\n.gift-cell.on { border-color: var(--accent); }\n.gift-cell canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; }\n.gift-cell .nm { font-weight: 700; margin-top: 4px; font-size: 12px; }\n.gift-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }\n/* 장난감 사용법 (글로만 설명) */\n.toy-guide-head { display: flex; align-items: center; gap: 12px; margin: 10px 0 4px; }\n.toy-guide-head svg { flex: none; image-rendering: pixelated; }\n.toy-guide-head p { margin: 0; font-size: 12px; }\n.toy-guide { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }\n.toy-guide li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--soft); border-radius: 8px; }\n.toy-guide li svg { flex: none; margin-top: 2px; }\n.toy-guide b { display: block; font-size: 13px; }\n.toy-guide p { margin: 2px 0 0; font-size: 12px; line-height: 1.5; word-break: keep-all; }\n\n/* 7차 업적 카드의 팁 */\n.badge .ach-tip { display: flex; gap: 4px; align-items: flex-start; font-size: 11px; color: #8a6a3a; background: #fff6dc; border-radius: 6px; padding: 3px 6px; margin: 4px 0; text-align: left; line-height: 1.35; }\n.badge.locked .ach-tip { opacity: 0.9; }\n\n/* 7차: 털색 고르기 */\n.fur-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 10px; max-height: 60vh; overflow: auto; }\n.fur-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--panel); border: 2px solid color-mix(in srgb, var(--line) 20%, transparent); border-radius: 10px; padding: 6px; cursor: pointer; font: inherit; color: inherit; }\n/* 48칸 캔버스에서 고양이 둘레(가운데 아래 24칸)만 두 배로 보여 준다 */\n.fur-cell .fur-view { display: block; width: 100%; aspect-ratio: 1; overflow: hidden; }\n.fur-cell canvas { display: block; width: 200%; margin: -104% 0 0 -50%; image-rendering: pixelated; }\n.fur-cell.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }\n.fur-cell.locked { cursor: default; opacity: 0.55; filter: grayscale(0.6); }\n.fur-cell .nm { font-weight: 700; font-size: 12px; }\n.fur-cell .lv { font-size: 10px; color: var(--muted); display: inline-flex; gap: 2px; align-items: center; min-height: 12px; }\n/* 첫 실행 안내의 귀 고르기 (2026-10-10): 이름 칸 밑에 작게, 넘치면 안에서 스크롤 */\n/* 새로 생긴 것 (업데이트 뒤 처음 한 번, 2026-10-10) */\n.wn-list { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 6px; max-height: 58vh; overflow: auto; }\n.wn-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 8px; background: var(--soft); }\n.wn-row b { font-size: 13px; }\n.wn-ver { margin: 6px 2px 0; font-size: 12px; font-weight: 700; opacity: 0.75; }\n.wn-ver:first-child { margin-top: 0; }\n.wn-ver small { margin-left: 4px; font-weight: 400; opacity: 0.8; }\n.wn-row .muted { font-size: 11px; line-height: 1.4; word-break: keep-all; }\n.wn-row .btn { white-space: nowrap; }\n.star-modal .modal-box { max-width: 360px; }\n.star-ask { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 6px 0 14px; text-align: center; }\n.star-ask p { margin: 0; font-size: 13px; line-height: 1.5; word-break: keep-all; }\n.star-ask-btns { display: flex; gap: 8px; justify-content: center; }\n/* 코스튬 제안하기 (2.7.0): 상점·옷장 코스튬 칸 맨 아래, 별 안내 창 아래 */\n.cos-idea { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; font-size: 12px; color: var(--muted, #8a8a8a); text-align: center; word-break: keep-all; }\n.cos-idea > span { display: inline-flex; align-items: center; gap: 4px; }\n.star-modal .cos-idea { margin-top: 2px; padding-top: 10px; border-top: 1px dashed currentColor; border-top-color: rgba(128,128,128,.3); }\n.fur-grid.w-ears { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-top: 4px; max-height: 236px; }\n.w-ears .fur-cell { padding: 4px; }\n.w-ears .fur-cell .nm { font-size: 10px; line-height: 1.2; word-break: keep-all; }\n\n/* 7차: 동네 친구 */\n.gcell { cursor: pointer; }\n.gcell canvas.fart { display: block; width: 96px; height: 96px; margin: -14px auto -4px; image-rendering: pixelated; }\n.fr-nick { font-size: 11px; color: var(--muted); }\n.fr-tmi { text-align: left; font-size: 11px; margin: 6px 0 4px; padding-left: 16px; line-height: 1.45; }\n.fr-tmi li + li { margin-top: 3px; }\n/* 친구 좌우명: TMI 위에 옅은 상자로 */\n.fr-motto { align-self: stretch; margin: 8px 0 2px; padding: 6px 8px; background: var(--soft); border-radius: 6px; font-size: 12px; font-weight: 700; line-height: 1.4; word-break: keep-all; }\n.fr-motto small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); margin-bottom: 1px; }\n.fr-call { margin-top: 6px; }\n.fr-call .btn { display: inline-flex; gap: 4px; align-items: center; }\n.fr-now { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }\n\n/* ---------- UI 점검 (2026-09-24): 좁은 창·정렬·다크 모드·키보드 ---------- */\n\n/* 탭 일곱 개가 가장 좁은 창(460)에서도 다 보이게. 예전엔 '설정' 탭이 오른쪽으로 밀려 숨었다 */\n@media (max-width: 560px) {\n  .tabs {\n    gap: 0;\n  }\n  .tabs button {\n    gap: 3px;\n    padding: 7px 5px 6px;\n  }\n}\n/* 탭이 여덟 개(보물 공방 추가)라 아주 좁은 창에서는 아이콘을 빼고 글자만 */\n@media (max-width: 540px) {\n  .tabs button > svg,\n  .tabs button > .pxi {\n    display: none;\n  }\n}\n\n/* 키보드로 옮겨 다닐 때 지금 어디인지 보이게 */\n.btn:focus-visible,\n.chip:focus-visible,\n.tabs button:focus-visible,\n.mchip:focus-visible,\n.fur-cell:focus-visible,\n[role='button']:focus-visible,\nselect:focus-visible,\ninput:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n/* 0개인 칸 거르기 버튼은 흐리게 (눌러도 빈 목록) */\n.chip.empty {\n  color: var(--muted);\n  border-style: dashed;\n}\n\n/* 코스튬 카드: 48칸 캔버스에서 고양이와 옷이 있는 곳(가로 7~41, 세로 14~48)만 크게 보여 준다.\n   예전엔 고양이가 카드 아래쪽에 작게 앉아 있고 위가 비었다. 하늘을 덮는 효과 몇 개만 윗부분이 잘린다 */\n.acc-view {\n  display: block;\n  width: 96px;\n  height: 96px;\n  margin: 0 auto;\n  overflow: hidden;\n}\n.item .acc-view canvas {\n  width: 135.5px;\n  height: 135.5px;\n  margin: -39.5px 0 0 -19.8px;\n}\n\n/* 카드 안 가격·버튼을 바닥에 맞춘다 (이름이 한 줄·두 줄이어도 버튼 줄이 가지런하게) */\n.panel.item {\n  display: flex;\n  flex-direction: column;\n}\n.item .price {\n  align-self: center;\n  margin-top: auto;\n  padding-top: 2px;\n}\n@media (max-width: 540px) {\n  .stat {\n    padding: 8px 9px;\n  }\n}\n.witem .hint {\n  margin-top: auto;\n}\n.btn.setmo {\n  align-self: center;\n}\n\n/* 상점: 지갑은 한 줄로 */\n.panel.wallet {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  padding: 10px 14px;\n  text-align: left;\n}\n.wallet .coins {\n  flex: none;\n  margin: 0;\n}\n.wallet-meta {\n  min-width: 0;\n  color: var(--muted);\n  font-size: 12px;\n  line-height: 1.45;\n}\n.wallet-meta .small {\n  font-size: 11px;\n}\n/* 분류 버튼 + 칸 거르기는 한 덩어리로 따라 붙는다 (예전엔 둘 다 따로 붙어서 아래 줄이 위 줄을 덮었다) */\n.shop-sticky {\n  position: sticky;\n  top: -16px;\n  z-index: 5;\n  margin: 8px 0 0;\n  padding: 6px 0 4px;\n  background: var(--bg);\n  border-bottom: 1px dashed var(--soft);\n}\n.shop-sticky .shop-jump {\n  position: static;\n  margin: 0;\n  padding: 2px 0 4px;\n  align-items: center;\n}\n.shop-sticky .costume-tabs {\n  margin: 2px 0 2px;\n  padding: 0;\n}\n/* 상위 분류(밥·간식·코스튬·모션·장난감)와 그 아래 칸 거르기 사이 옅은 구분선 */\n.shop-sticky .shop-jump + .costume-tabs {\n  margin-top: 6px;\n  padding-top: 8px;\n  border-top: 1px solid color-mix(in srgb, var(--line) 28%, transparent);\n}\n.shop-sticky .costume-tabs .chip {\n  padding: 2px 7px;\n  font-size: 11px;\n}\n.jump-coins {\n  margin-left: auto;\n  font-family: var(--pixel);\n  font-size: 13px;\n  font-weight: 700;\n  color: var(--accent);\n}\n.modal .own {\n  font-family: var(--pixel);\n  font-size: 12px;\n  color: var(--accent);\n}\n.toy-modal .modal-foot {\n  align-items: center;\n}\n\n/* 업적: 거르기 줄 오른쪽의 '묶음으로 가기'. 묶음 제목이 따라 붙는 줄에 가려지지 않게 */\n.jump-select {\n  margin-left: auto;\n  max-width: 55%;\n  font: inherit;\n  font-size: 12px;\n  color: inherit;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 4px;\n  padding: 3px 6px;\n  cursor: pointer;\n}\n.ach-filter {\n  align-items: center;\n}\n.ach-cat {\n  scroll-margin-top: 52px;\n}\n\n/* 설정: 맨 위 섹션 바로 가기 */\n.set-toc {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 0 0 6px;\n}\n.set-toc .chip {\n  padding: 2px 8px;\n  font-size: 11px;\n}\n#view[data-tab='settings'] > .set-toc + h2 {\n  margin-top: 12px;\n  padding-top: 0;\n  border-top: none;\n}\n#view[data-tab='settings'] > h2 {\n  scroll-margin-top: 8px;\n}\n\n/* 모션 편집 창의 찾기 칸 */\n.msearch {\n  font: inherit;\n  color: inherit;\n  background: var(--bg);\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  padding: 5px 8px;\n}\n\n/* 상점 '새로 열림' 칩: 새로 열린 게 있을 때만 맨 앞에 뜬다 */\n.chip.chip-new {\n  border-color: #e0463a;\n  color: #e0463a;\n}\n.chip.chip-new.on {\n  background: #e0463a;\n  color: #fff;\n}\n\n/* 동네 친구 카드: 위쪽 빈칸을 줄이고, 누르면 펼쳐진다는 걸 보여 준다 */\n.gcell canvas,\n.gcell canvas.fart {\n  margin-top: -30px;\n}\n.fr-more {\n  margin-top: 4px;\n  font-size: 11px;\n  color: var(--accent);\n}\n.fr-more::after {\n  content: ' ▾';\n}\n.gcell.open .fr-more::after {\n  content: ' ▴';\n}\n\n/* 어두운 화면: 밝은 색을 박아 둔 곳들 */\n\n:root.dark .badge .ach-tip {\n    background: #3a3120;\n    color: #e8cf9a;\n  }\n:root.dark .fur-cell {\n    background: var(--panel);\n    border-color: var(--line);\n  }\n:root.dark .fur-cell.on {\n    background: #3d2a20;\n    border-color: var(--accent);\n  }\n:root.dark .fur-cell .lv {\n    color: var(--muted);\n  }\n:root.dark .setmo-cell {\n    background: var(--soft);\n  }\n:root.dark .dash-row {\n    border-bottom-color: var(--line);\n  }\n:root.dark .tier-normal .tier {\n    background: #1f3048;\n    color: #9cc3f0;\n  }\n:root.dark .tier-hard .tier {\n    background: #4a2620;\n    color: #f0a595;\n  }\n:root.dark .tier-legend .tier {\n    background: #43381a;\n    color: #f0cf6a;\n  }\n\n\n/* 상점 카드: 그림 · 이름 · 효과 · 가격 · 버튼 다섯 칸의 높이를 고정해 모든 카드가 같은 규격이다.\n   이름이 한 줄이든 두 줄이든, 효과가 있든 없든 가격·버튼 줄이 가지런하다.\n   [옵시디언] 데스크톱판은 카드 안을 부모 그리드 칸에 맞추지만 옵시디언 리뷰에 맞춰 flex + 칸마다 고정 높이로 같은 규격을 만든다 */\n.wardrobe.shop-grid {\n  row-gap: 12px;\n  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));\n}\n.shop-grid > .panel.item {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 4px;\n  padding: 10px 8px 14px; /* 아래는 더 넉넉히: 가격·버튼이 테두리에 붙지 않게 */\n}\n.shop-grid > .item > * {\n  margin: 0;\n  flex: none;\n}\n/* 모든 상점 카드(밥·간식·코스튬·모션·장난감)를 같은 규격으로: 다섯 칸 높이를 고정한다.\n   탭마다 가장 큰 내용을 재서 정했다 (2026-09-27: 그림 96 코스튬·모션 · 이름 두 줄 · 정보 두 줄 · 가격 · 버튼 한 줄).\n   정보가 두 줄에 들어가도록 배부름·기운은 아이콘 한 줄, 효과는 짧게, 줄다리기 난이도는 인벤토리에서만 */\n.shop-grid > .item .pv {\n  align-self: center;\n  height: 96px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n/* 이름은 칸 위쪽(그림 쪽)에 붙이고 최대 두 줄: 그림 → 이름 간격이 모든 카드에서 같다 */\n.shop-grid > .item .nm {\n  align-self: stretch;\n  height: 36px;\n  text-align: center;\n  line-height: 1.25;\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n}\n.shop-grid > .item .fx {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 4px;\n  height: 36px;\n  overflow: hidden;\n}\n.shop-grid > .item .fx > * {\n  margin: 0;\n}\n.shop-grid > .item .fx:empty {\n  display: block;\n}\n.shop-grid > .item .price {\n  height: 17px;\n  padding: 0;\n}\n.shop-grid > .item .hint,\n.shop-grid > .item .hint:empty {\n  display: flex;\n  flex-wrap: nowrap;\n  gap: 4px;\n  height: 27px;\n  min-height: 24px;\n}\n.shop-grid > .item .btn.buy {\n  margin: 0;\n}\n\n/* 보물 공방 카드: 그림 · 이름 · 재료 · 버튼을 세로로 쌓고, 버튼은 맨 아래로 밀어 같은 줄 카드끼리 맞춘다 (요소 사이 10px).\n   [옵시디언] flex 로 쌓는다 */\n.wardrobe.ws-grid {\n  row-gap: 14px;\n}\n.ws-grid > .panel.ws-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  /* 카드 너비를 넘지 않게 (줄바꿈 안 하는 재료 이름이 테두리 밖으로 삐져나가지 않게) */\n  min-width: 0;\n  gap: 10px;\n  padding: 12px 10px;\n}\n.ws-grid > .ws-card > * {\n  margin: 0;\n  min-width: 0;\n  max-width: 100%;\n}\n.ws-grid > .ws-card .pv {\n  align-self: center;\n}\n.ws-grid > .ws-card .nm {\n  line-height: 1.35;\n  text-align: center;\n  word-break: keep-all;\n  overflow-wrap: anywhere;\n}\n.ws-grid > .ws-card .ws-mats {\n  align-self: stretch;\n  margin: 0;\n  padding: 7px 8px;\n  gap: 5px;\n  background: var(--soft);\n  border-radius: 6px;\n  box-sizing: border-box;\n}\n.ws-grid > .ws-card .ws-mats li {\n  line-height: 1.3;\n}\n/* 재료 이름은 말줄임 대신 두 줄로 (어느 보물인지 다 보이게) */\n.ws-grid > .ws-card .ws-mats li .nm {\n  white-space: normal;\n  word-break: keep-all;\n  overflow-wrap: anywhere;\n}\n.ws-grid > .ws-card .ws-mats li .pxi,\n.ws-grid > .ws-card .ws-mats li b {\n  flex: none;\n}\n.ws-grid > .ws-card .hint {\n  display: flex;\n  margin-top: auto;\n  justify-content: center;\n  align-items: center;\n  gap: 6px;\n  min-height: 26px;\n}\n.ws-grid > .ws-card .btn.buy {\n  margin: 0;\n}\n\n/* 별 상점 (8차): Lv80 뒤 별로만 사는 한정품. 남색 판 · 금빛 테두리로 코인 상점과 구별한다 */\n.panel.star-wallet { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 14px; background: linear-gradient(135deg, #241c4a, #3b2a7a); color: #fff3c4; border-color: #c9a227; }\n.panel.star-wallet .pix { font-size: 20px; color: #ffd84a; }\n.panel.star-wallet .muted { color: #d8cff5; }\n.panel.item.k-star { border-color: #c9a227; background: linear-gradient(180deg, #fffaf0, #f3ecff); }\n.panel.item.k-star .pv { background: radial-gradient(circle at 50% 40%, #3b2a7a, #1a1338); border-radius: 8px; }\n.star-price { display: inline-flex; align-items: center; gap: 3px; color: #8a6a00; }\n.star-price b { font-weight: 800; }\n\n:root.dark .panel.item.k-star { background: linear-gradient(180deg, #2a2440, #1f1a33); }\n:root.dark .star-price { color: #ffd84a; }\n\n\n/* ---------- 정돈 (8차 후속): 굵은 선 · 도장 그림자를 덜어 내고, 큰 분류와 작은 거르기를 다르게 ----------\n   위 규칙은 그대로 두고 여기서 덮는다 (되돌리려면 이 묶음만 지우면 된다) */\n:root {\n  --edge: color-mix(in srgb, var(--line) 18%, transparent);\n  --edge-strong: color-mix(in srgb, var(--line) 34%, transparent);\n  --lift: 0 1px 0 color-mix(in srgb, var(--line) 6%, transparent), 0 6px 16px -10px var(--shadow);\n  --r: 12px;\n  --r-sm: 8px;\n}\n:root.dark {\n  --edge: rgba(244, 233, 223, 0.12);\n  --edge-strong: rgba(244, 233, 223, 0.24);\n}\n.panel {\n  border: 1px solid var(--edge);\n  border-radius: var(--r);\n  box-shadow: var(--lift);\n}\n.btn {\n  border: 1.5px solid var(--edge-strong);\n  border-radius: var(--r-sm);\n  box-shadow: none;\n}\n.btn:active {\n  transform: translateY(1px);\n}\n.btn.primary {\n  border-color: transparent;\n}\n.btn.ghost {\n  border-width: 1px;\n  border-color: var(--edge-strong);\n}\n.btn.ghost:hover,\n.btn.head-act:hover {\n  border-color: var(--edge-strong);\n}\n.xp-bar,\n.bar {\n  border: 0;\n  border-radius: 99px;\n  height: 8px;\n}\n.xp-bar i,\n.bar i {\n  border-radius: 99px;\n  background: var(--accent);\n}\n.bar.good i {\n  background: var(--good);\n}\n.bar.gold i {\n  background: var(--gold);\n}\n/* 맨 위: 탭 8개가 창 폭에 다 들어가게 그림 위 · 글씨 아래, 고른 탭은 밑줄 */\n.top {\n  border-bottom: 1px solid var(--edge);\n}\n.tabs {\n  gap: 0;\n  margin-top: 10px;\n}\n.tabs button {\n  flex: 1 1 0;\n  min-width: 50px;\n  flex-direction: column;\n  justify-content: center;\n  gap: 2px;\n  font-size: 11px;\n  padding: 5px 2px 7px;\n  border: 0;\n  border-radius: 0;\n  margin-bottom: 0;\n}\n.tabs button.on {\n  background: none;\n  color: var(--ink);\n  font-weight: 700;\n  box-shadow: inset 0 -2.5px 0 var(--accent);\n}\n.tabs .dot {\n  top: 3px;\n  right: calc(50% - 16px);\n  border-radius: 50%;\n  border: 0;\n}\n/* 칩: 작은 거르기는 알약, 고르면 진하게 */\n.chip {\n  border: 1px solid var(--edge-strong);\n  border-radius: 99px;\n  padding: 4px 10px;\n}\n.chip:hover {\n  background: var(--soft);\n}\n.chip.on {\n  background: var(--ink);\n  color: var(--bg);\n  border-color: var(--ink);\n  box-shadow: none;\n}\n.chip.on small {\n  color: inherit;\n  opacity: 0.7;\n}\n.chip.locked,\n.chip.empty {\n  border-style: dashed;\n}\n/* 큰 분류 줄(상점 · 인벤토리 · 업적)은 하나로 묶인 버튼 */\n.shop-jump:not(.costume-tabs):not(.ward-tabs) {\n  gap: 2px;\n}\n.shop-jump:not(.costume-tabs):not(.ward-tabs) > .chip {\n  border-color: transparent;\n  background: transparent;\n  border-radius: var(--r-sm);\n  padding: 5px 10px;\n}\n.shop-jump:not(.costume-tabs):not(.ward-tabs) > .chip:hover {\n  background: var(--soft);\n}\n.shop-jump:not(.costume-tabs):not(.ward-tabs) > .chip.on {\n  background: var(--panel);\n  color: var(--ink);\n  border-color: var(--edge);\n  box-shadow: 0 1px 4px var(--shadow);\n  font-weight: 700;\n}\n.shop-jump:not(.costume-tabs):not(.ward-tabs) > .chip.on small {\n  color: var(--muted);\n  opacity: 1;\n}\n.shop-sticky {\n  border-bottom: 1px solid var(--edge);\n}\n.shop-sticky .shop-jump + .costume-tabs {\n  border-top-color: var(--edge);\n}\n/* 카드 */\n.item.on {\n  border-color: var(--accent);\n  box-shadow: 0 0 0 1.5px var(--accent), var(--lift);\n}\n.item.locked {\n  border: 1px dashed var(--edge-strong);\n  box-shadow: none;\n}\n.item .new {\n  border-radius: 99px;\n  padding: 0 6px;\n}\n.ws-card.ready {\n  box-shadow: 0 0 0 1.5px var(--good), var(--lift);\n}\n.tier-legend:not(.locked) {\n  box-shadow: 0 0 0 1.5px var(--gold), var(--lift);\n}\n/* 입력 · 고르기 · 토글 */\n.field select,\n.jump-select,\n.msearch,\ninput[type='text'],\ninput[type='number'],\ninput[type='time'],\n.field input[type='text'],\n.field input[type='time'],\n.field input[type='number'] {\n  border: 1px solid var(--edge-strong);\n  border-radius: var(--r-sm);\n}\n.switch span {\n  border: 0;\n  border-radius: 99px;\n  background: var(--edge-strong);\n}\n.switch span::after {\n  top: 3px;\n  left: 3px;\n  width: 16px;\n  height: 16px;\n  border: 0;\n  border-radius: 50%;\n  background: #fff;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);\n  transition: left 0.15s ease;\n}\n.switch input:checked + span::after {\n  left: 21px;\n}\n.radio {\n  border: 1px solid var(--edge-strong);\n  border-radius: var(--r-sm);\n}\n.mchip {\n  border: 1px solid var(--edge-strong);\n  border-radius: 99px;\n}\n.mzone {\n  border: 1.5px dashed var(--edge-strong);\n  border-radius: var(--r-sm);\n}\n.motion-peek {\n  border: 1px solid var(--edge);\n  border-radius: var(--r);\n  box-shadow: 0 12px 30px -8px var(--shadow);\n}\n.toast,\n.tip,\n.card-img {\n  border-radius: var(--r-sm);\n  box-shadow: var(--lift);\n}\n.modal-box {\n  border-radius: var(--r);\n}\n.chart .b {\n  border: 0;\n  border-radius: 3px 3px 0 0;\n}\n.chart .lab {\n  border-top: 1px solid var(--edge-strong);\n}\n.welcome .steps i {\n  border: 1px solid var(--edge-strong);\n}\n.dev-toggle {\n  border-radius: var(--r-sm);\n}\n.banner {\n  border-radius: var(--r);\n}\n.fur-cell {\n  border-width: 1px;\n}\n/* 섹션 사이 구분선은 실선 한 줄로 */\n#view > h2,\n#view > .h2-row,\n#view > section > h2:first-child,\n#view > section > .h2-row:first-child,\n#view > section > .quest-head:first-child,\n#view > .ach-cat {\n  border-top: 1px solid var(--edge);\n}\n/* 설정: 테마 고르기 */\n.theme-field {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n}\n.theme-picks {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.theme-pick {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  padding: 4px 10px 4px 5px;\n  font-size: 12px;\n  background: var(--panel);\n  border: 1px solid var(--edge-strong);\n  border-radius: 99px;\n  cursor: pointer;\n}\n.theme-pick:hover {\n  background: var(--soft);\n}\n.theme-pick.on {\n  border-color: var(--accent);\n  box-shadow: 0 0 0 1.5px var(--accent);\n  font-weight: 700;\n}\n.theme-pick .sw {\n  position: relative;\n  width: 18px;\n  height: 18px;\n  border-radius: 50%;\n  border: 1px solid rgba(0, 0, 0, 0.18);\n  overflow: hidden;\n}\n.theme-pick .sw b {\n  position: absolute;\n  right: -1px;\n  bottom: -1px;\n  width: 10px;\n  height: 10px;\n  border-radius: 50% 0 0 0;\n}\n.theme-pick .sw-auto {\n  background: linear-gradient(135deg, #faf6ef 50%, #1e1814 50%);\n}\n/* 오늘 먹고 싶은 것 (홈) */\n.crave-row {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 8px;\n}\n.crave-cell {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 8px 10px;\n  background: var(--soft);\n  border-radius: var(--r-sm);\n  min-width: 0;\n}\n.crave-cell.done {\n  opacity: 0.7;\n}\n.crave-txt {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  line-height: 1.3;\n}\n.crave-txt small {\n  color: var(--muted);\n  font-size: 10.5px;\n}\n.crave-txt b {\n  font-size: 13px;\n  line-height: 1.25;\n  word-break: keep-all;\n  overflow-wrap: anywhere;\n}\n.crave-txt span {\n  color: var(--accent);\n  font-size: 11px;\n}\n.crave-done {\n  color: var(--good);\n  font-size: 12px;\n  font-weight: 700;\n}\n.crave-sub {\n  margin: 8px 0 0;\n}\n.wtag.crave-tag {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  background: var(--accent);\n  color: #fff;\n}\n@media (max-width: 500px) {\n  .crave-row {\n    grid-template-columns: 1fr;\n  }\n}\n\n/* 보물 교환소 · 공방 코스튬 이야기 */\n.ws-exchange {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 10px;\n}\n.ws-exchange select {\n  flex: 1 1 180px;\n  min-width: 0;\n  font: inherit;\n  font-size: 12px;\n  padding: 5px 8px;\n  color: var(--ink);\n  background: var(--panel);\n  border: 1px solid var(--edge-strong);\n  border-radius: var(--r-sm);\n}\n.ws-story {\n  font-size: 10.5px;\n  line-height: 1.35;\n  color: var(--muted);\n  margin: 2px 4px 4px;\n}\n.ws-fill {\n  margin-top: 4px;\n}\n.ws-stamp {\n  position: absolute;\n  top: 5px;\n  right: 5px;\n  font-size: 9px;\n  padding: 1px 5px;\n  border-radius: 99px;\n  color: var(--good);\n  border: 1px solid color-mix(in srgb, var(--good) 50%, transparent);\n}\n\n/* 오늘의 소식 (홈) */\n.news-list {\n  list-style: none;\n  margin: 0 0 4px;\n  padding: 0;\n}\n.news-list li {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  padding: 5px 2px;\n  font-size: 12px;\n  border-bottom: 1px solid var(--edge);\n}\n.news-list li:last-child {\n  border-bottom: 0;\n}\n.news-list li[data-news-link] {\n  cursor: pointer;\n}\n.news-list li[data-news-link]:hover .nx {\n  color: var(--accent);\n}\n.news-list .nt {\n  flex: none;\n  width: 58px;\n  font-size: 10.5px;\n  color: var(--muted);\n}\n.news-list .nx {\n  flex: 1;\n  min-width: 0;\n  line-height: 1.35;\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n}\n\n/* 설정: 모션 4묶음 */\n.mgroups {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.mgroup {\n  background: var(--panel);\n  border: 1px solid var(--edge);\n  border-radius: var(--r);\n  box-shadow: var(--lift);\n}\n.mgroup > summary {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 4px 10px;\n  padding: 11px 14px;\n  cursor: pointer;\n  list-style: none;\n}\n.mgroup > summary::-webkit-details-marker {\n  display: none;\n}\n.mgroup > summary::before {\n  content: '▸';\n  color: var(--muted);\n  font-size: 11px;\n  transition: transform 0.15s;\n}\n.mgroup[open] > summary::before {\n  transform: rotate(90deg);\n}\n.mgroup > summary .mtag {\n  margin-left: auto;\n}\n.mgroup > .mcards {\n  padding: 0 12px 12px;\n}\n\n/* 별 상점 카드 (2026-10-10): 그림 영역을 카드 위쪽 가장자리까지 꽉 채우고 3배(144px) 통째로 그린다.\n   날개 · 후광처럼 넓은 효과도 잘리지 않게. 카드가 좁으면(150px 미만) 2배로 */\n.shop-grid > .panel.item.k-star {\n  padding-top: 0;\n  overflow: hidden;\n  container-type: inline-size;\n}\n.panel.item.k-star .pv {\n  justify-self: stretch;\n  align-self: stretch;\n  margin: 0 -8px 4px;\n  height: 156px;\n  border-radius: 0;\n  display: flex;\n  align-items: flex-end;\n  justify-content: center;\n  overflow: hidden;\n}\n.panel.item.k-star .acc-view,\n.panel.item.k-star .acc-view canvas {\n  width: 144px;\n  height: 144px;\n  margin: 0;\n}\n.panel.item.k-star .wtag {\n  z-index: 1;\n  background: rgba(255, 255, 255, 0.85);\n  color: #3b2a7a;\n}\n@container (max-width: 150px) {\n  .panel.item.k-star .pv {\n    height: 108px;\n  }\n  .panel.item.k-star .acc-view,\n  .panel.item.k-star .acc-view canvas {\n    width: 96px;\n    height: 96px;\n  }\n}\n\n/* [옵시디언] 오른쪽 사이드바처럼 좁은 폭: 탭은 지금 탭만 이름을 보이고 나머지는 아이콘만, 머리의 상태 글은 줄을 바꾼다 */\n@media (max-width: 480px) {\n  .top {\n    padding: 10px 8px 0;\n  }\n  .hero {\n    gap: 8px;\n  }\n  #hero {\n    width: 72px;\n    height: 72px;\n  }\n  .mood {\n    flex-wrap: wrap;\n    row-gap: 2px;\n  }\n  .mood > * {\n    white-space: nowrap;\n  }\n  .tabs button {\n    padding: 7px 4px 6px;\n  }\n  /* 위의 540px 규칙은 아이콘을 빼고 글자만 남기는데, 여기서는 거꾸로 아이콘을 남긴다 */\n  .tabs button > svg,\n  .tabs button > .pxi {\n    display: block;\n    flex: none;\n    width: 15px;\n    height: 15px;\n  }\n  .tabs button:not(.on) .tx {\n    display: none;\n  }\n}\n\n/* ---------- [옵시디언 1.5.0] 오늘의 목표 + 집중 시간 (홈 맨 위) ---------- */\n.panel.goal-hero {\n  display: grid;\n  grid-template-columns: auto minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 14px;\n  padding: 14px 16px;\n  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel) 60%);\n}\n.panel.goal-hero.done {\n  background: linear-gradient(135deg, color-mix(in srgb, var(--good) 12%, var(--panel)), var(--panel) 60%);\n}\n.panel.goal-hero.off {\n  grid-template-columns: minmax(0, 1fr) auto;\n}\n.goal-ring {\n  --p: 0;\n  position: relative;\n  width: 64px;\n  height: 64px;\n  border-radius: 50%;\n  background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--soft) 0);\n  display: grid;\n  place-items: center;\n  flex: none;\n}\n.goal-hero.done .goal-ring {\n  background: conic-gradient(var(--good) 100%, var(--soft) 0);\n}\n.goal-ring::before {\n  content: '';\n  position: absolute;\n  inset: 7px;\n  border-radius: 50%;\n  background: var(--panel);\n}\n.goal-ring > span {\n  position: relative;\n  font-family: var(--pixel);\n  font-size: 14px;\n  font-weight: 700;\n  color: var(--ink);\n}\n.goal-hero.done .goal-ring > span {\n  color: var(--good);\n}\n.goal-main {\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n.goal-main p {\n  margin: 0;\n}\n.goal-main > .btn {\n  align-self: flex-start;\n}\n.goal-v {\n  font-size: 12px;\n}\n.goal-v b {\n  font-family: var(--pixel);\n  font-size: 22px;\n  line-height: 1.1;\n}\n.goal-sub {\n  font-size: 12px;\n  color: var(--muted);\n}\n.goal-hero.done .goal-sub {\n  color: var(--good);\n  font-weight: 700;\n}\n.goal-week {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  font-size: 11px;\n}\n.goal-week .dots {\n  display: inline-flex;\n  gap: 3px;\n}\n.goal-week .dots i {\n  width: 9px;\n  height: 9px;\n  border-radius: 2px;\n  background: var(--soft);\n}\n.goal-week .dots i.on {\n  background: var(--good);\n}\n.goal-week .dots i:last-child {\n  outline: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);\n  outline-offset: 1px;\n}\n.focus-box {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  gap: 5px;\n  max-width: 190px;\n  padding-left: 14px;\n  border-left: 1px dashed var(--edge-strong);\n  text-align: center;\n}\n.focus-box .btn {\n  justify-content: center;\n}\n.focus-box small {\n  font-size: 11px;\n  line-height: 1.35;\n}\n.focus-box.on .focus-k {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  font-family: var(--pixel);\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n  color: var(--accent);\n}\n.muted.small {\n  font-size: 12px;\n}\n\n/* 목표 고르기 창 · 첫 실행의 목표 칩 */\n.goal-pick {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  margin: 10px 0 14px;\n}\n.goal-pick .seg {\n  display: flex;\n  gap: 6px;\n}\n.goal-pick .chips,\n.chips.w-goal {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.goal-pick .chip small,\n.chips.w-goal .chip small {\n  margin-left: 4px;\n}\n.chips.w-goal {\n  margin: 4px 0 10px;\n}\n.goal-modal .nav {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n/* 좁은 폭(사이드바): 집중 칸은 아래 줄로 */\n@media (max-width: 520px) {\n  .panel.goal-hero {\n    grid-template-columns: auto minmax(0, 1fr);\n  }\n  .panel.goal-hero.off {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .focus-box {\n    grid-column: 1 / -1;\n    max-width: none;\n    padding: 10px 0 0;\n    border-left: 0;\n    border-top: 1px dashed var(--edge-strong);\n  }\n}\n\n/* ---------- [옵시디언 2.0.0] 홈: 칸 접기 · 집중 길이 · 쉬는 시간 · 할 일 · 노트 지도 · 최근 노트 · 오늘 숫자 ---------- */\n.hsec {\n  margin-bottom: 4px;\n}\n.hsec.folded {\n  margin-bottom: 0;\n}\n.hsec.folded > .h2-row {\n  margin-bottom: 6px;\n  opacity: 0.75;\n}\n.hsec-acts {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n}\n.btn.ghost.fold {\n  flex: none;\n  width: 24px;\n  height: 22px;\n  padding: 0;\n  justify-content: center;\n  font-family: var(--pixel);\n  font-size: 14px;\n  line-height: 1;\n}\n.focus-lens {\n  display: flex;\n  justify-content: center;\n  gap: 4px;\n}\n.focus-lens .chip {\n  padding: 2px 8px;\n  font-size: 11px;\n}\n.focus-breaks {\n  display: flex;\n  justify-content: center;\n  gap: 4px;\n  flex-wrap: wrap;\n}\n.focus-box.brk .focus-k {\n  color: var(--good);\n}\n\n/* 할 일 */\n.todo-panel {\n  padding: 12px 14px;\n}\n.todo-add {\n  display: flex;\n  gap: 6px;\n  margin-bottom: 8px;\n}\n.todo-add input {\n  flex: 1;\n  min-width: 0;\n}\n.todos {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n.todo {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 2px;\n  border-bottom: 1px dashed var(--edge);\n}\n.todo:last-child {\n  border-bottom: 0;\n}\n.todo-check {\n  flex: none;\n  display: inline-flex;\n  cursor: pointer;\n}\n.todo-check input {\n  position: absolute;\n  opacity: 0;\n  width: 0;\n  height: 0;\n}\n.todo-check .box {\n  width: 16px;\n  height: 16px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  background: var(--panel);\n}\n.todo-check input:focus-visible + .box {\n  outline: 2px solid var(--accent);\n  outline-offset: 1px;\n}\n.todo.done .todo-check .box {\n  background: var(--good);\n  border-color: var(--good);\n  color: #fff;\n}\n.todo-t {\n  flex: 1;\n  min-width: 0;\n  overflow-wrap: anywhere;\n  line-height: 1.4;\n  cursor: text;\n}\n.todo.done .todo-t {\n  color: var(--muted);\n  text-decoration: line-through;\n}\n.todo-acts {\n  flex: none;\n  display: inline-flex;\n  gap: 2px;\n  opacity: 0.35;\n}\n.todo:hover .todo-acts,\n.todo:focus-within .todo-acts {\n  opacity: 1;\n}\n.todo-acts .ic {\n  width: 20px;\n  height: 20px;\n  padding: 0;\n  border: 0;\n  border-radius: 3px;\n  background: transparent;\n  color: var(--ink);\n  font-size: 12px;\n  line-height: 1;\n  cursor: pointer;\n}\n.todo-acts .ic:hover {\n  background: var(--soft);\n}\n.todo-acts .ic:disabled {\n  opacity: 0.3;\n  cursor: default;\n}\n.todo.editing input {\n  flex: 1;\n  width: 100%;\n}\n.todo-empty {\n  margin: 4px 0 6px;\n}\n.todo-more {\n  margin-top: 6px;\n}\n.done-list {\n  margin-top: 4px;\n}\n.todo-note {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  margin: 8px 0 0;\n  font-size: 11px;\n}\n\n/* 퀘스트 카드의 '어떻게' 한 줄 · 외톨이 노트 바로 열기 */\n.quest-how {\n  display: flex;\n  align-items: flex-start;\n  gap: 4px;\n  margin-top: 5px;\n  font-size: 11px;\n  line-height: 1.4;\n  color: var(--muted);\n}\n.quest-how .pxi,\n.quest-how svg {\n  flex: none;\n  margin-top: 2px;\n}\n.quest-notes {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin-top: 6px;\n}\n.quest-notes .chip {\n  max-width: 100%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 11px;\n  padding: 2px 8px;\n}\n\n/* 2.9.0: 칸 크기 그대로 그린다(늘려 그리지 않음). 배경 없이 옵시디언 그래프 뷰처럼 */\n.mini-graph {\n  display: block;\n  max-width: 100%;\n  margin: 0 auto;\n  background: transparent;\n  border-radius: 4px;\n  overflow: hidden;\n}\n.mini-graph .ge line {\n  stroke: color-mix(in srgb, var(--ink) 22%, transparent);\n  stroke-width: 1;\n  vector-effect: non-scaling-stroke;\n}\n.mini-graph .gn {\n  cursor: pointer;\n}\n.mini-graph .gn circle {\n  fill: var(--muted);\n  stroke: var(--panel);\n  stroke-width: 1.5;\n  vector-effect: non-scaling-stroke;\n}\n.mini-graph .gn.h2 circle {\n  opacity: 0.75;\n}\n.mini-graph .gn.h0 circle {\n  fill: var(--accent);\n  stroke: var(--accent-line);\n}\n.mini-graph .gn:hover circle,\n.mini-graph .gn:focus circle {\n  fill: var(--accent);\n  stroke: var(--ink);\n}\n.mini-graph .gn:focus {\n  outline: none;\n}\n/* 이름: 노드 아래, 확대해도 화면에서 같은 크기 (--k = 지금 확대 배율) */\n.mini-graph text {\n  fill: var(--ink);\n  font-size: calc(11px / var(--k, 1));\n  text-anchor: middle;\n  dominant-baseline: hanging;\n  paint-order: stroke;\n  stroke: var(--panel);\n  stroke-width: calc(3px / var(--k, 1));\n  stroke-linejoin: round;\n  pointer-events: none;\n}\n\n/* 최근 노트 */\n.recent-panel {\n  padding: 6px 8px;\n}\n.recent {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n.recent-btn {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 6px;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--ink);\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.recent-btn:hover,\n.recent-btn:focus-visible {\n  background: var(--soft);\n}\n.recent-btn .nm {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.recent-sum {\n  margin: 4px 6px;\n}\n\n/* 오늘 숫자: 작은 칸 한 줄 */\n.panel.today-row {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));\n  gap: 6px;\n  padding: 10px 12px;\n}\n.tcell2 {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n.tcell2 .k {\n  font-size: 11px;\n  color: var(--muted);\n  white-space: nowrap;\n}\n.tcell2 b {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  font-family: var(--pixel);\n  font-size: 17px;\n}\n.cat-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.cat-panel .lvline {\n  margin: 0;\n}\n.cat-panel .gauge-note {\n  margin: 0;\n}\n\n/* 설정: 모션 켜고 끄기 */\n.switch.mini {\n  width: 34px;\n  height: 18px;\n}\n.switch.mini span::after {\n  top: 1px;\n  left: 1px;\n  width: 10px;\n  height: 10px;\n}\n.switch.mini input:checked + span::after {\n  left: 17px;\n}\n.mcard.off {\n  opacity: 0.7;\n}\n.mcard.off .mstrip {\n  min-height: 48px;\n}\n.mcard-foot {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  margin-top: auto;\n}\n.mcard-foot .mcard-btn {\n  flex: 1;\n  margin-top: 0;\n}\n.panel.mset-row {\n  margin-bottom: 10px;\n  padding: 10px 14px;\n}\n\n/* ---------- [옵시디언 2.0.1] 오늘의 목표 카드 · 집중 줄 ---------- */\n.panel.goal-card {\n  padding: 14px 16px;\n}\n.gc-row {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n}\n.gc-v {\n  display: flex;\n  align-items: baseline;\n  gap: 6px;\n  min-width: 0;\n  color: var(--muted);\n  font-size: 13px;\n}\n.gc-v b {\n  font-family: var(--pixel);\n  font-size: 28px;\n  line-height: 1;\n  color: var(--ink);\n  font-variant-numeric: tabular-nums;\n}\n.gc-pct {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font-family: var(--pixel);\n  font-size: 13px;\n  font-weight: 700;\n  color: var(--accent);\n}\n.gc.done .gc-pct {\n  color: var(--good);\n}\n.gc-bar {\n  height: 8px;\n  margin: 10px 0 8px;\n  border-radius: 4px;\n  background: var(--soft);\n  overflow: hidden;\n}\n.gc-bar > i {\n  display: block;\n  height: 100%;\n  border-radius: 4px;\n  background: var(--accent);\n  transition: width 0.4s ease;\n}\n.gc.done .gc-bar > i {\n  background: var(--good);\n}\n.gc-meta {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 6px 12px;\n  font-size: 12px;\n  color: var(--muted);\n}\n.gc.done .gc-meta > span:first-child {\n  color: var(--good);\n  font-weight: 700;\n}\n.gc-week {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n}\n.gc-week .dots {\n  display: inline-flex;\n  gap: 3px;\n}\n.gc-week .dots i {\n  width: 8px;\n  height: 8px;\n  border-radius: 2px;\n  background: var(--soft);\n}\n.gc-week .dots i.on {\n  background: var(--good);\n}\n.gc-week .dots i.today {\n  outline: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);\n  outline-offset: 1px;\n}\n.gc-streak {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  color: var(--accent);\n  font-weight: 700;\n}\n.gc-off {\n  margin: 0;\n}\n.gc-sep {\n  height: 1px;\n  margin: 12px -16px;\n  background: var(--edge);\n}\n.fz {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.fz-ic {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  border-radius: 50%;\n  background: var(--soft);\n}\n.fz.on .fz-ic {\n  background: color-mix(in srgb, var(--accent) 18%, var(--panel));\n}\n.fz.on.brk .fz-ic {\n  background: color-mix(in srgb, var(--good) 18%, var(--panel));\n}\n.fz-main {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.fz-top {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n}\n.fz-time {\n  font-family: var(--pixel);\n  font-size: 20px;\n  line-height: 1.1;\n  font-variant-numeric: tabular-nums;\n  color: var(--accent);\n}\n.fz.brk .fz-time {\n  color: var(--good);\n}\n.fz-bar {\n  height: 4px;\n  margin-top: 4px;\n  border-radius: 2px;\n  background: var(--soft);\n  overflow: hidden;\n}\n.fz-bar > i {\n  display: block;\n  height: 100%;\n  background: var(--accent);\n  transition: width 1s linear;\n}\n.fz.brk .fz-bar > i {\n  background: var(--good);\n}\n.fz-btns {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n/* 집중 길이: 붙어 있는 작은 단추 셋 */\n.seg-mini {\n  display: inline-flex;\n  border: 1.5px solid var(--edge-strong);\n  border-radius: 6px;\n  overflow: hidden;\n}\n.seg-mini button {\n  padding: 3px 8px;\n  border: 0;\n  border-right: 1px solid var(--edge);\n  background: var(--panel);\n  color: var(--muted);\n  font: inherit;\n  font-size: 11px;\n  cursor: pointer;\n}\n.seg-mini button:last-child {\n  border-right: 0;\n}\n.seg-mini button:hover {\n  color: var(--ink);\n}\n.seg-mini button.on {\n  background: var(--ink);\n  color: var(--panel);\n  font-weight: 700;\n}\n.fz-offer {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 10px 0 0 40px;\n  font-size: 12px;\n  color: var(--good);\n}\n.fz-offer > span {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  margin-right: 2px;\n}\n/* 좁은 폭(사이드바): 집중 단추는 아래 줄로 */\n@media (max-width: 420px) {\n  .fz {\n    flex-wrap: wrap;\n  }\n  .fz-btns {\n    width: 100%;\n    justify-content: flex-end;\n  }\n  .fz-offer {\n    margin-left: 0;\n  }\n}\n\n/* ---------- 할 일 끌기 · 홈 꾸미기 목록 ---------- */\n.todo-grip,\n.hl-row .grip {\n  flex: none;\n  width: 14px;\n  color: var(--muted);\n  font-size: 14px;\n  line-height: 1;\n  text-align: center;\n  cursor: grab;\n  user-select: none;\n  opacity: 0.45;\n}\n.todo:hover .todo-grip,\n.todo-grip:focus-visible,\n.hl-row .grip {\n  opacity: 1;\n}\n.todo-grip:focus-visible,\n.hl-row .grip:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n  border-radius: 2px;\n}\n.todo.dragging,\n.hl-row.dragging {\n  opacity: 0.4;\n}\n.todo.drop-before,\n.hl-row.drop-before {\n  box-shadow: 0 -2px 0 var(--accent);\n}\n.todo.drop-after,\n.hl-row.drop-after {\n  box-shadow: 0 2px 0 var(--accent);\n}\n.hl-modal .modal-box {\n  max-width: 420px;\n}\n.hl-list {\n  list-style: none;\n  margin: 10px 0 14px;\n  padding: 0;\n}\n.hl-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 9px 10px;\n  margin-bottom: 6px;\n  border: 1px solid var(--edge);\n  border-radius: 6px;\n  background: var(--panel);\n}\n.hl-row .nm {\n  flex: 1;\n  min-width: 0;\n}\n.hl-row.off .nm {\n  color: var(--muted);\n  text-decoration: line-through;\n}\n.home-foot {\n  display: flex;\n  justify-content: center;\n  margin: 18px 0 6px;\n}\n.quest-sub {\n  margin: -4px 0 10px;\n  font-size: 12px;\n}\n\n/* ---------- 움직이는 노트 지도 ---------- */\n.mini-graph-wrap {\n  position: relative;\n}\n.mini-graph {\n  touch-action: none;\n  cursor: grab;\n}\n.mini-graph.panning {\n  cursor: grabbing;\n}\n.mini-graph .ge line {\n  transition: stroke 0.15s, opacity 0.15s;\n}\n.mini-graph .ge line.hl {\n  stroke: var(--accent);\n  stroke-width: 1.4;\n}\n.mini-graph .ge line.dim {\n  opacity: 0.25;\n}\n.mini-graph .gn circle {\n  transition: fill 0.15s, opacity 0.15s;\n}\n/* 작게 보일 때는 이름이 흐려진다 (--ta, 옵시디언의 글자 흐려짐). 가운데 · 마우스를 올린 노드와 이웃은 늘 */\n.mini-graph .gn text {\n  opacity: var(--ta, 1);\n  transition: opacity 0.15s;\n}\n.mini-graph .gn.lbl text {\n  opacity: 1;\n}\n.mini-graph .gn.dim text {\n  opacity: calc(var(--ta, 1) * 0.25);\n}\n.mini-graph .gn.dim circle {\n  opacity: 0.3;\n}\n.mini-graph .gn.hl circle {\n  fill: var(--accent-2);\n}\n.mini-graph .gn.me circle {\n  fill: var(--accent);\n  stroke: var(--ink);\n}\n.mini-graph .gn.me text {\n  font-weight: 700;\n}\n\n/* ---------- [옵시디언 2.9.0] 홈 다듬기: 좁은 사이드바 · 방해 금지 자리 · 끝났을 때 반짝임 ---------- */\n/* 오늘 숫자 4칸: 넓으면 한 줄, 좁으면 2×2 (예전엔 5칸이 4+1 로 꺾였다) */\n.panel.today-row {\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n}\n@media (max-width: 360px) {\n  .panel.today-row {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    row-gap: 8px;\n  }\n}\n.tcell2 .k {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n/* 방해 금지: 집중 타이머 줄 끝의 종 하나 */\n.btn.fz-quiet {\n  padding-left: 6px;\n  padding-right: 6px;\n}\n.btn.fz-quiet.on {\n  color: var(--accent);\n  border-color: var(--accent);\n}\n/* 칸 제목은 한 줄로. 버튼이 안 들어가면 제목을 꺾지 말고 버튼을 아랫줄로 */\n.hsec > .h2-row {\n  flex-wrap: wrap;\n  row-gap: 4px;\n}\n.hsec > .h2-row h2 {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  min-width: 0;\n}\n.hsec > .h2-row .hsec-acts {\n  margin-left: auto;\n}\n/* 좁은 사이드바: 탭 8개가 다 들어가게 (예전엔 칸마다 50px 을 잡아 '설정'이 밖으로 밀렸다) */\n@media (max-width: 480px) {\n  .tabs button {\n    min-width: 0;\n    padding-left: 2px;\n    padding-right: 2px;\n  }\n  .tabs button.on .tx {\n    max-width: 100%;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n}\n@media (max-width: 340px) {\n  .tabs button.on .tx {\n    display: none;\n  }\n}\n/* 좁은 사이드바: 퀘스트 카드를 짧게 (아이콘을 빼고, '어떻게' 는 한 줄로 줄인다. 전체 글은 마우스를 올리면) */\n/* 카드 안 글이 길어도 카드 폭을 넘지 않게 (flex 자식은 min-width 0 이어야 줄어든다) */\n.quest .body {\n  min-width: 0;\n}\n.quest-notes {\n  flex-wrap: wrap;\n}\n@media (max-width: 420px) {\n  .quest {\n    gap: 8px;\n    margin-bottom: 6px;\n    padding: 9px 10px;\n  }\n  .quest .icon {\n    display: none;\n  }\n  .quest .row {\n    margin-bottom: 4px;\n    font-size: 12px;\n  }\n  .quest-how span {\n    white-space: nowrap;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    min-width: 0;\n  }\n  .panel.allclear {\n    padding: 8px 10px;\n    font-size: 12px;\n  }\n}\n/* 끝났을 때 한 번 반짝 (목표 채움 · 집중 마침 · 퀘스트 깸) */\n@keyframes kc-celebrate {\n  0% {\n    box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent);\n    transform: scale(1);\n  }\n  30% {\n    box-shadow: 0 0 0 6px color-mix(in srgb, var(--good) 25%, transparent);\n    transform: scale(1.015);\n  }\n  100% {\n    box-shadow: 0 0 0 12px transparent;\n    transform: scale(1);\n  }\n}\n.celebrate {\n  animation: kc-celebrate 0.9s ease-out 2;\n  border-radius: 8px;\n}\n/* 움직임 줄이기: 커지지 않고 테두리만 잠깐 */\n@keyframes kc-celebrate-still {\n  0%,\n  70% {\n    outline: 2px solid var(--good);\n  }\n  100% {\n    outline: 2px solid transparent;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .celebrate {\n    animation: kc-celebrate-still 1.6s linear 1;\n  }\n}\n\n/* ---------- LP 플레이어 (2.10.0) ---------- */\n.lp-art {\n  display: block;\n  width: 100%;\n  height: 100%;\n  image-rendering: pixelated;\n  pointer-events: none;\n}\n.lp-i {\n  width: 18px;\n  height: 18px;\n  fill: currentColor;\n}\n.lp-plus {\n  width: 12px;\n  height: 12px;\n  flex: 0 0 auto;\n}\n.lp-s {\n  width: 18px;\n  height: 18px;\n  fill: none;\n  stroke: currentColor;\n  stroke-width: 2;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n/* 한 줄 바 */\n.lp-bar {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  padding: 10px 12px 4px;\n}\n.lp-disc {\n  flex: 0 0 44px;\n  width: 44px;\n  height: 44px;\n}\n.lp-disc.spin .lp-art {\n  animation: lpSpin 3.6s linear infinite;\n}\n@keyframes lpSpin {\n  to {\n    transform: rotate(360deg);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .lp-disc.spin .lp-art {\n    animation-duration: 14s;\n  }\n}\n.lp-mid {\n  flex: 1;\n  min-width: 110px;\n}\n.lp-song {\n  font-weight: 700;\n  font-size: 14px;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.lp-album {\n  color: var(--muted);\n  font-size: 12px;\n  min-height: 16px;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.lp-album b {\n  color: var(--accent);\n}\n.lp-ctl {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n}\n.lp-ic {\n  width: 34px;\n  height: 34px;\n  border: 0;\n  border-radius: 50%;\n  background: transparent;\n  color: var(--ink);\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  padding: 0;\n  position: relative;\n}\n.lp-ic:hover:not(:disabled) {\n  background: var(--soft);\n}\n.lp-ic:disabled {\n  opacity: 0.4;\n  cursor: default;\n}\n.lp-ic:focus-visible,\n.lp-d:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 1px;\n}\n.lp-ic.main {\n  width: 40px;\n  height: 40px;\n  background: var(--accent);\n  color: #fff;\n}\n.lp-ic.main:hover:not(:disabled) {\n  background: var(--accent);\n  filter: brightness(1.08);\n}\n.lp-ic.rep {\n  color: var(--muted);\n}\n.lp-ic.rep.on {\n  color: var(--accent);\n  background: color-mix(in srgb, var(--accent) 14%, transparent);\n}\n.lp-ic.rep sub {\n  position: absolute;\n  right: 5px;\n  bottom: 4px;\n  font-size: 9px;\n  font-weight: 700;\n  line-height: 1;\n}\n.lp-prog {\n  flex: 1 0 100%;\n}\n.lp-line {\n  position: relative;\n  height: 14px;\n  cursor: pointer;\n}\n.lp-line::before {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 6px;\n  height: 3px;\n  background: var(--soft);\n  border-radius: 2px;\n}\n.lp-line i {\n  position: absolute;\n  left: 0;\n  top: 6px;\n  height: 3px;\n  width: 0;\n  background: var(--accent);\n  border-radius: 2px;\n}\n.lp-line.off {\n  opacity: 0.5;\n  cursor: default;\n}\n.lp-tm {\n  display: flex;\n  justify-content: space-between;\n  font-size: 11px;\n  color: var(--muted);\n  font-variant-numeric: tabular-nums;\n}\n/* LP 선반: 끌면 옆 판이 밀려난다 */\n.lp-shelf {\n  display: flex;\n  gap: 10px;\n  margin-top: 10px;\n  padding: 8px 4px 10px;\n  overflow-x: auto;\n}\n.lp-d {\n  flex: 0 0 auto;\n  width: 38px;\n  height: 38px;\n  border: 0;\n  background: none;\n  padding: 0;\n  cursor: pointer;\n  border-radius: 50%;\n  position: relative;\n  touch-action: none;\n}\n.lp-d .lp-art {\n  transition: transform 0.15s;\n}\n.lp-d:hover .lp-art {\n  transform: scale(1.06);\n}\n.lp-d.cur::after {\n  content: '';\n  position: absolute;\n  left: 50%;\n  bottom: -7px;\n  width: 5px;\n  height: 5px;\n  margin-left: -2.5px;\n  border-radius: 50%;\n  background: var(--accent);\n}\n.lp-slide {\n  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);\n}\n.lp-lift {\n  z-index: 5;\n  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.3));\n  transition: none;\n}\n.lp-settle {\n  transition: transform 0.17s ease-out;\n  z-index: 5;\n}\nbody.lp-grabbing {\n  user-select: none;\n}\nbody.lp-grabbing .lp-d,\nbody.lp-grabbing .lp-tl li,\nbody.lp-grabbing .lp-tl li .g {\n  cursor: grabbing;\n}\n.lp-hint {\n  margin: 0 2px;\n}\n/* 수록곡: 박스 없이 배경 위에, 곡 이름과 길이를 점선으로 잇는다 */\n.lp-lw {\n  margin-top: 10px;\n}\n.lp-lhead {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  padding-bottom: 8px;\n}\n.lp-lhead b {\n  font-size: 14px;\n  letter-spacing: 0.5px;\n}\n.lp-lhead span {\n  color: var(--muted);\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n.lp-tl {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n.lp-tl li {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 6px 2px 6px 16px;\n  font-size: 13px;\n  cursor: pointer;\n  position: relative;\n  border-radius: 6px;\n  touch-action: none;\n}\n.lp-tl li .g {\n  position: absolute;\n  left: 2px;\n  color: var(--muted);\n  font-size: 12px;\n  letter-spacing: -2px;\n  opacity: 0;\n  transition: opacity 0.12s;\n  cursor: grab;\n}\n.lp-tl li:hover .g {\n  opacity: 0.8;\n}\n.lp-tl li:hover {\n  background: color-mix(in srgb, var(--soft) 55%, transparent);\n}\n.lp-tl .n {\n  width: 16px;\n  text-align: right;\n  color: var(--muted);\n  font-size: 12px;\n}\n.lp-tl .t {\n  flex: 0 1 auto;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.lp-tl .ld {\n  flex: 1;\n  border-bottom: 2px dotted color-mix(in srgb, var(--muted) 45%, transparent);\n  height: 1px;\n  margin: 0 2px;\n  transform: translateY(3px);\n  min-width: 16px;\n}\n.lp-tl .m {\n  color: var(--muted);\n  font-variant-numeric: tabular-nums;\n  font-size: 12px;\n}\n.lp-tl li.on {\n  color: var(--accent);\n  font-weight: 700;\n}\n.lp-tl li.on .n,\n.lp-tl li.on .m {\n  color: var(--accent);\n}\n.lp-tl li.on .ld {\n  border-color: var(--accent);\n}\n.lp-tl li.lp-lift {\n  background: var(--panel);\n  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.4);\n}\n.lp-bars {\n  display: inline-flex;\n  gap: 2px;\n  align-items: flex-end;\n  height: 12px;\n  width: 14px;\n}\n.lp-bars i {\n  width: 3px;\n  background: var(--accent);\n  height: 4px;\n}\n.lp-tl.playing .lp-bars i {\n  animation: lpEq 0.8s ease-in-out infinite alternate;\n}\n.lp-bars i:nth-child(2) {\n  animation-delay: 0.2s;\n}\n.lp-bars i:nth-child(3) {\n  animation-delay: 0.4s;\n}\n@keyframes lpEq {\n  from {\n    height: 3px;\n  }\n  to {\n    height: 12px;\n  }\n}\n.lp-empty {\n  margin-top: 10px;\n  padding: 12px 14px;\n  border: 2px dashed var(--line);\n}\n.lp-empty p {\n  margin: 4px 0 0;\n}\n.lp-err {\n  color: #c0392b;\n  font-size: 12px;\n  margin: 6px 0 0;\n}\n.lp-foot {\n  margin: 8px 2px 0;\n}\n/* 창 안 */\n.lp-add .field,\n.lp-style .field {\n  display: block;\n  margin-bottom: 0;\n}\n.lp-add .field .lbl,\n.lp-style .field .lbl {\n  margin-bottom: 6px;\n  font-weight: 600;\n}\n.lp-style .field p {\n  margin: 6px 0 0;\n}\n.lp-add select,\n.lp-add input[type='text'],\n.lp-style input[type='text'],\n.lp-style input[type='range'] {\n  width: 100%;\n}\n.lp-drop {\n  border: 2px dashed var(--line);\n  padding: 12px;\n  text-align: center;\n}\n.lp-drop.over {\n  background: var(--soft);\n  border-color: var(--accent);\n}\n.lp-drop p {\n  margin: 4px 0 0;\n}\n.lp-picked {\n  font-weight: 700;\n  min-height: 18px;\n}\n.lp-msg {\n  color: #c0392b;\n  font-size: 12px;\n  margin: 6px 0 0;\n}\n.lp-seg {\n  display: flex;\n  border: 2px solid var(--line);\n  border-radius: 14px;\n  overflow: hidden;\n  margin-bottom: 8px;\n}\n.lp-seg button {\n  flex: 1;\n  border: 0;\n  background: transparent;\n  color: var(--muted);\n  font-family: inherit;\n  font-weight: 700;\n  font-size: 12px;\n  padding: 5px 8px;\n  cursor: pointer;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.lp-seg button.on {\n  background: var(--ink);\n  color: var(--panel);\n}\n.lp-style-prev {\n  display: flex;\n  justify-content: center;\n  margin: 8px 0 10px;\n}\n.lp-style-prev .lp-art.big {\n  width: 120px;\n  height: 120px;\n}\n.lp-dim {\n  opacity: 0.4;\n  pointer-events: none;\n}\n.lp-sws {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n.lp-sw {\n  width: 26px;\n  height: 26px;\n  border-radius: 50%;\n  border: 2px solid var(--line);\n  background: var(--sw);\n  cursor: pointer;\n  padding: 0;\n}\n.lp-sw.on {\n  outline: 3px solid var(--accent);\n  outline-offset: 2px;\n}\n.lp-pts {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n  max-height: 150px;\n  overflow: auto;\n  padding: 3px;\n}\n.lp-pt {\n  width: 38px;\n  height: 38px;\n  border: 0;\n  background: none;\n  padding: 0;\n  cursor: pointer;\n  border-radius: 50%;\n}\n.lp-pt.on {\n  outline: 3px solid var(--accent);\n  outline-offset: 1px;\n}\n.lp-sw.locked,\n.lp-pt.locked {\n  opacity: 0.35;\n}\n.lp-check {\n  display: flex;\n  gap: 8px;\n  align-items: center;\n  cursor: pointer;\n}\n.item.k-lp .art.lp-card-art {\n  width: 62px;\n  height: 62px;\n  margin: 0 auto;\n}\n.item.k-lp .art.lp-card-art canvas {\n  width: 100%;\n  height: 100%;\n  image-rendering: pixelated;\n}\n.lp-modal .modal-box {\n  max-width: 420px;\n  max-height: 90vh;\n  overflow: auto;\n}\n@media (max-width: 380px) {\n  .lp-bar {\n    justify-content: center;\n  }\n}\n\n/* ---------- [3.0 시안] 고양이 · 기록 탭 안의 작은 탭 ---------- */\n.subtabs {\n  display: flex;\n  gap: 4px;\n  margin: 0 0 16px;\n  padding: 3px;\n  border-radius: 10px;\n  background: color-mix(in srgb, var(--ink) 7%, transparent);\n}\n.subtabs button {\n  position: relative;\n  flex: 1 1 0;\n  min-width: 0;\n  padding: 7px 6px;\n  border: 0;\n  border-radius: 8px;\n  background: none;\n  color: var(--muted);\n  font: inherit;\n  font-size: 12.5px;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n.subtabs button:hover { color: var(--ink); }\n.subtabs button.on { background: var(--panel, var(--bg)); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }\n.subtabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }\n.subtabs .dot { top: 5px; right: 7px; border-radius: 50%; border: 0; }\n/* 탭이 넷뿐이라 좁은 사이드바에서도 이름을 다 보여 준다 */\n.tabs button .tx, .tabs button:not(.on) .tx, .tabs button.on .tx { display: block; }\n.tabs button { font-size: 12px; }\n/* 좁은 사이드바에서 집중 타이머 설명이 세 줄로 접히지 않게 */\n@media (max-width: 520px) {\n  .fz .fz-main .small { display: none; }\n}\n#view > .subtabs + .h2-row { margin-top: 0; padding-top: 0; border-top: 0; }\nhtml.theme-dark .subtabs button.on { background: color-mix(in srgb, var(--ink) 20%, var(--bg)); }\n/* 사이드바 기본 너비(300px): 작은 탭 이름을 자르지 않고, 막대가 있는 설정은 설명을 한 줄 위로 올린다 */\n@media (max-width: 380px) {\n  .subtabs { flex-wrap: wrap; }\n  .subtabs button { flex: 1 1 auto; padding: 7px 5px; }\n  .subtabs.four button { flex-basis: 45%; }\n  .field.wide { flex-wrap: wrap; }\n  .field.wide > .lbl { flex: 1 1 100%; }\n}\n\n/* ---------- [3.0] 홈: 한눈에 타일 + 올라오는 시트 ---------- */\n/* 탭이 늘 맨 위다. 고양이 머리(이름 · 레벨)는 고양이 · 기록 탭에서만 그 아래에 보인다. 홈에서는 고양이가 타일에 앉는다 */\n.top {\n  display: flex;\n  flex-direction: column;\n  padding-top: 0;\n}\n.top .tabs {\n  order: -1;\n  flex: none;\n  margin-top: 0;\n}\n.top .hero {\n  padding: 10px 0;\n}\n/* 탭 그림: 폭과 상관없이 늘 이름 위에 */\n.top .tabs button > svg,\n.top .tabs button > .pxi {\n  display: block;\n  flex: none;\n  width: 18px;\n  height: 18px;\n}\nbody[data-group='home'] .top .hero,\nbody[data-group='settings'] .top .hero {\n  display: none;\n}\n#view[data-tab='home'] {\n  padding: 10px;\n  container-type: inline-size;\n}\n.tiles {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n.tile {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  min-height: 118px;\n  padding: 12px;\n  border-radius: var(--r);\n  background: var(--panel);\n  border: 1px solid var(--edge);\n}\n.tile.full {\n  grid-column: 1 / -1;\n}\n.t-h {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  min-height: 20px;\n}\n.t-h h2 {\n  flex: 1;\n  min-width: 0;\n  margin: 0;\n  font-size: 13px;\n  font-weight: 700;\n  line-height: 20px;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.t-open {\n  max-width: 100%;\n  padding: 0;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n/* 제목 단추가 타일 전체를 덮는다. 안의 단추 · 입력칸 · 체크는 그 위로 올린다 */\n.t-open::after {\n  content: '';\n  position: absolute;\n  inset: 0;\n  border-radius: calc(var(--r) - 1px);\n}\n.t-open:focus-visible {\n  outline: none;\n}\n.t-open:focus-visible::after {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n.tile button:not(.t-open),\n.tile form,\n.tile .todo-check {\n  position: relative;\n  z-index: 1;\n}\n@media (hover: hover) {\n  .t-open:hover::after {\n    box-shadow: inset 0 0 0 1px var(--edge-strong);\n  }\n}\n.t-n {\n  flex: none;\n  font-size: 12px;\n  color: var(--muted);\n  font-variant-numeric: tabular-nums;\n}\n.t-sub {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.45;\n  color: var(--muted);\n}\n.t-sub .pxi,\n.t-sub svg {\n  margin-right: 4px;\n  vertical-align: -2px;\n}\n.t-sub.good {\n  color: var(--good);\n  font-weight: 700;\n}\n.t-ic {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  margin: -5px -6px -5px 0;\n  padding: 0;\n  border: 0;\n  border-radius: var(--r-sm);\n  background: none;\n  cursor: pointer;\n}\n.t-btns {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-top: auto;\n}\n.t-btns .btn {\n  flex: 1 1 auto;\n  justify-content: center;\n  white-space: nowrap;\n}\n\n/* 오늘의 목표 */\n.t-goal .gc-bar {\n  margin: 0;\n}\n.t-goal.off .btn {\n  align-self: flex-start;\n}\n.t-fire {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  font-size: 13px;\n  color: var(--ink);\n  font-variant-numeric: tabular-nums;\n}\n.tg-row {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  gap: 12px;\n}\n.tg-v {\n  margin: 0;\n  min-width: 0;\n  font-size: 12px;\n  color: var(--muted);\n}\n.tg-v b {\n  font-size: 32px;\n  line-height: 1;\n  color: var(--ink);\n  letter-spacing: -0.02em;\n  font-variant-numeric: tabular-nums;\n}\n.tg-v span {\n  white-space: nowrap;\n}\n.tg-week {\n  flex: none;\n  display: flex;\n  align-items: flex-end;\n  gap: 3px;\n  height: 36px;\n}\n.tg-week i {\n  width: 9px;\n  border-radius: 2px;\n  background: color-mix(in srgb, var(--ink) 22%, var(--panel));\n}\n.tg-week i.on {\n  background: var(--good);\n}\n.tg-week i.today:not(.on) {\n  background: var(--accent);\n}\n.t-goal.done .gc-bar > i {\n  background: var(--good);\n}\n.t-goal.done .t-sub {\n  color: var(--good);\n  font-weight: 700;\n}\n\n/* 집중: 홈에서 가장 먼저 눈에 띄는 단추 하나 */\n.t-focus {\n  --on: #fff;\n  background: color-mix(in srgb, var(--accent) 80%, #000);\n  border-color: transparent;\n  color: var(--on);\n}\n.t-focus.brk {\n  background: color-mix(in srgb, var(--good) 72%, #000);\n}\n\n:root.dark .t-focus {\n    --on: #24140d;\n    background: var(--accent);\n  }\n:root.dark .t-focus.brk {\n    background: var(--good);\n  }\n\n.tf-time {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: auto 0;\n  font-size: 24px;\n  font-weight: 800;\n  line-height: 1.1;\n  letter-spacing: -0.02em;\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;\n}\n.t-focus .t-open:focus-visible::after {\n  outline-color: var(--ink);\n}\n.t-focus .t-ic:hover,\n.tf-seg button:hover {\n  background: color-mix(in srgb, var(--on) 18%, transparent);\n}\n.t-focus .t-ic.on {\n  background: color-mix(in srgb, var(--on) 28%, transparent);\n}\n.tf-seg {\n  display: flex;\n  gap: 2px;\n  margin: 0 -4px -4px;\n}\n.tf-seg button {\n  flex: 1;\n  height: 28px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--r-sm);\n  background: none;\n  color: inherit;\n  font: inherit;\n  font-size: 13px;\n  cursor: pointer;\n}\n.tf-seg button.on {\n  background: color-mix(in srgb, var(--on) 26%, transparent);\n  font-weight: 700;\n}\n/* 시작 단추: 타일에서 가장 밝은 것 하나. 반쪽 타일이면 맨 아래, 한 줄 타일이면 시간 옆 */\n.tf-main {\n  display: flex;\n  flex: 1;\n  flex-direction: column;\n  gap: 8px;\n}\n.tf-main .tf-seg {\n  margin: 0 -4px;\n}\n.t-focus .tf-go {\n  justify-content: center;\n  min-height: 34px;\n  border-color: transparent;\n  background: var(--on);\n  color: color-mix(in srgb, var(--accent) 70%, #000);\n  font-size: 13px;\n  font-weight: 700;\n  white-space: nowrap;\n}\n.t-focus .tf-go:hover {\n  background: color-mix(in srgb, var(--on) 88%, var(--accent));\n}\n.t-focus .tf-go:focus-visible {\n  outline: 2px solid var(--on);\n  outline-offset: 2px;\n}\n.t-focus.full .tf-main {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(40%, auto);\n  align-items: center;\n}\n.t-focus.full .tf-go {\n  grid-area: 1 / 2;\n}\n.t-focus.full .tf-seg {\n  grid-column: 1 / -1;\n}\n\n:root.dark .t-focus .tf-go {\n    color: var(--accent);\n  }\n\n.tf-bar {\n  height: 4px;\n  border-radius: 2px;\n  background: color-mix(in srgb, var(--on) 30%, transparent);\n  overflow: hidden;\n}\n.tf-bar > i {\n  display: block;\n  height: 100%;\n  background: var(--on);\n  transition: width 1s linear;\n}\n.t-focus .t-btns .btn {\n  border-color: color-mix(in srgb, var(--on) 60%, transparent);\n  background: transparent;\n  color: inherit;\n}\n.t-focus .t-btns .btn:hover {\n  background: color-mix(in srgb, var(--on) 18%, transparent);\n}\n\n/* 고양이 */\n.t-cat {\n  background: color-mix(in srgb, var(--top-tint) 70%, var(--panel));\n}\n.tc-cat {\n  align-self: center;\n  flex: 1;\n  min-height: 72px;\n  padding: 0;\n  border: 0;\n  background: none;\n  border-radius: var(--r-sm);\n  cursor: pointer;\n}\n.tc-cat #hero {\n  display: block;\n  width: 128px;\n  height: 128px;\n  margin: -44px 0 0;\n  background: none;\n  pointer-events: none; /* 그림의 빈 위쪽이 제목 단추를 가리지 않게. 누르는 곳은 감싼 단추다 */\n}\n.tc-food {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.tc-bar {\n  flex: 1;\n  height: 6px;\n  border-radius: 3px;\n  background: color-mix(in srgb, var(--ink) 14%, transparent);\n  overflow: hidden;\n}\n.tc-bar i {\n  display: block;\n  height: 100%;\n  border-radius: 3px;\n  background: var(--good);\n}\n.t-cat.hungry .tc-bar i {\n  background: var(--accent);\n}\n.tc-food .btn {\n  flex: none;\n  white-space: nowrap;\n}\n\n/* 할 일 */\n.t-todo {\n  min-height: 0;\n}\n.t-todo .todos {\n  margin: 0;\n}\n.t-todo .todo {\n  padding: 5px 0;\n  border: 0;\n}\n.t-todo .todo-check {\n  margin: -6px;\n  padding: 6px;\n}\n.t-todo .todo-t {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.t-todo .todo-add {\n  margin: 0;\n}\n.t-todo .todo-add.ph {\n  height: 32px;\n}\n\n/* 퀘스트 */\n.tq {\n  display: grid;\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  font-size: 12px;\n}\n.tq li {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  gap: 4px 8px;\n  align-items: baseline;\n}\n.tq-t {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n  line-height: 1.4;\n}\n.tq-n {\n  color: var(--muted);\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;\n}\n.tq li.done .tq-t {\n  color: var(--muted);\n}\n.tq-bar {\n  grid-column: 1 / -1;\n  height: 4px;\n  border-radius: 2px;\n  background: var(--soft);\n  overflow: hidden;\n}\n.tq-bar i {\n  display: block;\n  height: 100%;\n  background: var(--accent);\n}\n.tq li.done .tq-bar i {\n  background: var(--good);\n}\n.t-quests:not(.full) .tq {\n  margin-top: auto;\n}\n.t-quests:not(.full) .tq li {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n/* LP */\n.tl-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.tl-row .lp-disc {\n  flex: 0 0 44px;\n}\n.tl-song {\n  margin: auto 0 0;\n  font-size: 12px;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n/* 노트 지도: 늘 한 줄. 그래프가 타일 양옆 끝까지 닿는다 */\n.t-map .mini-graph-wrap {\n  margin: 0 -11px;\n  border-block: 1px solid var(--edge);\n  background: color-mix(in srgb, var(--soft) 35%, var(--panel));\n  overflow: hidden;\n}\n.t-map .mini-graph {\n  border-radius: 0;\n}\n.tm-none {\n  margin: auto 0;\n  text-align: center;\n}\n\n/* 아주 좁은 사이드바: 그림을 빼고 글자를 지킨다 */\n@container (max-width: 262px) {\n  .tf-time .pxi,\n  .tf-time svg,\n  .tc-food .btn .pxi,\n  .tc-food .btn svg {\n    display: none;\n  }\n  .tl-row {\n    gap: 6px;\n  }\n  .tl-row .lp-disc {\n    flex-basis: 34px;\n    width: 34px;\n    height: 34px;\n  }\n}\n.tl-row .lp-ic {\n  flex: none;\n}\n/* 넓은 탭: 한 줄에 네 칸 */\n@container (min-width: 560px) {\n  .tiles {\n    grid-template-columns: repeat(4, minmax(0, 1fr));\n    max-width: 960px;\n    margin: 0 auto;\n  }\n  .tile,\n  .t-todo {\n    min-height: 168px;\n  }\n  .tile.full,\n  .tile.wfill {\n    grid-column: span 2;\n  }\n  .tile.full.wfill {\n    grid-column: 1 / -1;\n  }\n  .t-goal .tg-row {\n    flex: 1;\n  }\n  .tg-v b {\n    font-size: 40px;\n  }\n  .tg-week {\n    height: 64px;\n  }\n  .tg-week i {\n    width: 12px;\n  }\n  .t-todo .todo-add {\n    margin-top: auto;\n  }\n}\n.home-foot {\n  margin: 10px 0 0;\n}\n\n/* 시트: 좁으면 아래에서 올라오고, 넓으면 가운데 아래에 같은 모양으로 뜬다 */\n.sheet-bg {\n  position: fixed;\n  inset: 0;\n  z-index: 14;\n  background: rgba(30, 18, 12, 0.45);\n}\n.sheet {\n  position: fixed;\n  left: 50%;\n  bottom: 0;\n  z-index: 15;\n  display: flex;\n  flex-direction: column;\n  width: min(100%, 560px);\n  max-height: 88%;\n  translate: -50% 0;\n  background: var(--bg);\n  border-radius: 16px 16px 0 0;\n  outline: none;\n}\n.sheet-h {\n  flex: none;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px 8px;\n  padding: 12px 10px 10px 16px;\n  border-bottom: 1px solid var(--edge);\n}\n.sheet-h h2 {\n  flex: 1 1 auto;\n  min-width: 0;\n  margin: 0;\n  font-size: 15px;\n}\n.sheet-h .hsec-acts {\n  margin-left: auto;\n}\n.sheet-x {\n  width: 32px;\n  height: 32px;\n  padding: 0;\n  justify-content: center;\n  border-color: transparent;\n  font-size: 18px;\n  line-height: 1;\n}\n.sheet-b {\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding: 14px 16px 20px;\n}\n.sheet .quest-sub {\n  margin-top: 0;\n}\n.sheet.opening {\n  animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.sheet-bg.opening {\n  animation: sheet-dim 0.22s ease;\n}\n.sheet.closing {\n  animation: sheet-in 0.15s ease-in reverse forwards;\n}\n.sheet-bg.closing {\n  animation: sheet-dim 0.15s ease reverse forwards;\n}\n@keyframes sheet-in {\n  from {\n    translate: -50% 100%;\n  }\n}\n@keyframes sheet-dim {\n  from {\n    opacity: 0;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .sheet.opening,\n  .sheet-bg.opening {\n    animation: none;\n  }\n}\n/* 목표 시트: 최근 7일 */\n.gw {\n  display: grid;\n  gap: 8px;\n  margin: 18px 0 0;\n  padding: 0;\n  list-style: none;\n  font-size: 13px;\n}\n.gw li {\n  display: grid;\n  grid-template-columns: 28px minmax(0, 1fr) minmax(44px, auto) 14px;\n  align-items: center;\n  gap: 8px;\n}\n.gw li b {\n  text-align: right;\n  font-weight: 400;\n  font-variant-numeric: tabular-nums;\n}\n.gw li.today > span:first-child,\n.gw li.today b {\n  font-weight: 700;\n}\n.gw-bar {\n  height: 8px;\n  border-radius: 4px;\n  background: var(--soft);\n  overflow: hidden;\n}\n.gw-bar i {\n  display: block;\n  height: 100%;\n  border-radius: 4px;\n  background: color-mix(in srgb, var(--ink) 30%, var(--panel));\n}\n.gw li.on .gw-bar i {\n  background: var(--good);\n}\n.gw li.today:not(.on) .gw-bar i {\n  background: var(--accent);\n}\n.gw-foot {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 12px;\n  margin: 14px 0 0;\n  font-size: 12px;\n}\n/* 고양이 시트 */\n.cs-mood {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0 0 12px;\n}\n.gauge .cs-xp {\n  flex: none;\n  width: auto;\n  white-space: nowrap;\n  font-size: 12px;\n}\n.cs-btns {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n  margin-top: 14px;\n}\n.cs-btns .btn {\n  flex: 1 1 auto;\n  justify-content: center;\n}\n/* 할 일 입력칸: 글꼴과 안쪽 여백 (타일 · 시트 같이) */\n.todo-add input[type='text'] {\n  min-width: 0;\n  height: 32px;\n  padding: 0 10px;\n  font: inherit;\n  font-size: 13px;\n  border: 1px solid var(--edge-strong);\n  border-radius: var(--r-sm);\n  background: var(--bg);\n  color: inherit;\n}\n.todo-add input[type='text']:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: -1px;\n}\n.sheet .gauge {\n  grid-template-columns: 92px minmax(0, 1fr) auto;\n}\n\n/* ---------- [3.0] 후원하고 별 코스튬 모두 열기 (별 상점) ---------- */\n.panel.sup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px 14px; }\n.sup-row .sup-tx { flex: 1 1 170px; display: flex; flex-direction: column; gap: 2px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }\n.sup-row .btn { flex: 0 0 auto; margin: 0; }\n.banner.sup-ask { flex-wrap: wrap; gap: 8px; padding: 8px 10px; margin: 0 0 8px; font-size: 12.5px; }\n.banner.sup-ask p { flex: 1 1 200px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }\n.banner.sup-ask .btn { flex: 0 0 auto; margin: 0; }\n.sup-modal .modal-box { max-width: 400px; }\n.sup-modal h3 { margin: 16px 0 6px; font-size: 13px; }\n.sup-modal p { margin: 6px 0 0; word-break: keep-all; overflow-wrap: anywhere; }\n.sup-get { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }\n.sup-get li { display: flex; align-items: center; gap: 8px; }\n.sup-places { display: flex; flex-wrap: wrap; gap: 8px; }\n.sup-places .btn { flex: 1 1 140px; margin: 0; justify-content: center; text-align: center; }\n.sup-form { display: flex; flex-wrap: wrap; gap: 8px; }\n.sup-form input[type='text'] { flex: 1 1 180px; min-width: 0; width: auto; height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit; font-size: 13px; }\n.sup-form .btn { flex: 0 0 auto; margin: 0; }\n.sup-modal .sup-err:empty { display: none; }\n.sup-modal .sup-err { font-size: 12px; font-weight: 700; color: #b3372b; }\n\n:root.dark .sup-modal .sup-err { color: #ff9d8f; }\n\n\n/* 업데이트 안내 두 쪽 (3.0): 1쪽 후원으로 별 코스튬 열기, 2쪽 크리스마스 코스튬과 GitHub 별 부탁 */\n.upd-modal .modal-box { max-width: 336px; padding: 0; border-radius: 12px; border-width: 1.5px; font-size: 14px; line-height: 1.5; word-break: keep-all; overflow-wrap: break-word; }\n.upd-body { display: grid; gap: 12px; padding: 18px 18px 0; }\n.upd-body h2 { margin: 0; font-size: 21px; line-height: 1.3; letter-spacing: -0.02em; text-wrap: balance; outline: none; }\n.upd-body p { margin: 0; font-size: 13px; }\n.upd-cmp { border-radius: 10px; overflow: hidden; }\n.upd-cmp > div { display: grid; gap: 1px; padding: 10px 12px 12px; }\n.upd-cmp .k { font-size: 12.5px; opacity: 0.85; }\n.upd-old { background: var(--soft); }\n.upd-new { background: #28234a; color: #fff; }\n.upd-new b { font-size: 16px; line-height: 1.35; }\n.upd-cats { display: flex; justify-content: space-between; margin: 0 -6px 4px; }\n.upd-cats canvas { width: 25%; max-width: 68px; height: auto; aspect-ratio: 1; }\n.upd-old canvas { filter: brightness(0); opacity: 0.26; }\n.upd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; margin: 0; padding: 0; list-style: none; text-align: center; font-size: 12px; line-height: 1.3; }\n.upd-pic { display: block; position: relative; aspect-ratio: 48 / 39; margin-bottom: 4px; border-radius: 8px; overflow: hidden; background: var(--soft); }\n.upd-pic canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; aspect-ratio: 1; }\n.upd-pic.moonsleigh canvas { left: 10%; width: 80%; }\n.upd-btn { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 6px 14px; border: 0; border-radius: 8px; background: var(--soft); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }\n.upd-btn:hover { background: color-mix(in srgb, var(--soft) 88%, var(--ink)); }\n.upd-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }\n.upd-btn.main { background: color-mix(in srgb, var(--accent) 74%, #2a0f06); color: #fff; }\n.upd-btn.main:hover { background: color-mix(in srgb, var(--accent) 64%, #2a0f06); }\n.upd-btn.git { background: #24292f; color: #fff; }\n.upd-btn.git:hover { background: #3a4149; }\n.upd-star { display: grid; gap: 10px; margin: 2px -18px 0; padding: 14px 18px 16px; background: color-mix(in srgb, var(--soft) 55%, var(--panel)); }\n.upd-star p b, .upd-star p span { display: block; }\n.upd-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 18px 18px; }\n.upd-foot .muted { margin-right: auto; font-size: 13px; }\n\n:root.dark .upd-old canvas { filter: brightness(0) invert(1); opacity: 0.2; }\n:root.dark .upd-pic { background: #d8cbbd; }\n:root.dark .upd-btn.git { background: #f0e6dc; color: #231c18; }\n:root.dark .upd-btn.git:hover { background: #fff; }\n\n\n/* 모바일 옵시디언: 맨 아래 카드가 떠 있는 내비게이션 막대와 고양이에 가리지 않게 */\nhtml.kc-mobile main {\n  padding-bottom: 170px;\n}\n","frameCss":"/* iframe 안에만 더하는 스타일 (옵시디언판). 데스크톱판 pet.css · house.css 뒤에 붙는다 */\n\n/* 하우스는 옵시디언 탭 하나를 꽉 채운다. 데스크톱판은 창 크기(560×780)였다 */\nhtml.kc-house,\nhtml.kc-house body {\n  height: 100%;\n}\n\n/* 펫 무대는 투명하다 */\nhtml.kc-pet,\nhtml.kc-pet body {\n  background: transparent;\n}\n"};
+module.exports = {"petBody":"\n    <div id=\"bubble\" class=\"bubble\" hidden>\n      <span class=\"ico\"></span>\n      <span class=\"text\"></span>\n      <span class=\"hint\"></span>\n    </div>\n    <div id=\"loading\" class=\"loading\" hidden></div>\n    <div id=\"focus\" class=\"focus-pill\" hidden></div>\n    <div id=\"playhint\" class=\"playhint\" hidden></div>\n    <canvas id=\"pet\"></canvas>\n    <canvas id=\"field\"></canvas>","houseBody":"\n    <header class=\"top\">\n      <button id=\"dev\" class=\"dev-toggle\" type=\"button\"></button>\n      <div class=\"hero\">\n        <canvas id=\"hero\" class=\"pixel\"></canvas>\n        <div class=\"hero-info\">\n          <div class=\"hero-name\"><b id=\"h-name\"></b> <span id=\"h-lv\" class=\"lv\"></span></div>\n          <div id=\"h-mood\" class=\"mood\"></div>\n          <div class=\"xp\">\n            <div class=\"xp-bar\"><i id=\"h-xpbar\"></i></div>\n            <span id=\"h-xptext\"></span>\n          </div>\n        </div>\n        <div class=\"hero-streak\" id=\"h-streak\"></div>\n      </div>\n      <nav class=\"tabs\" id=\"tabs\" role=\"tablist\">\n        <button role=\"tab\" aria-selected=\"false\" aria-controls=\"view\" data-tab=\"home\" data-icon=\"home\"><span class=\"tx\"></span></button>\n        <button role=\"tab\" aria-selected=\"false\" aria-controls=\"view\" data-tab=\"cat\" data-icon=\"catface\"><span class=\"tx\"></span><span class=\"dot\" id=\"dot-cat\" hidden></span></button>\n        <button role=\"tab\" aria-selected=\"false\" aria-controls=\"view\" data-tab=\"record\" data-icon=\"chart\"><span class=\"tx\"></span></button>\n        <button role=\"tab\" aria-selected=\"false\" aria-controls=\"view\" data-tab=\"settings\" data-icon=\"gear\"><span class=\"tx\"></span></button>\n      </nav>\n    </header>\n    <main id=\"view\" role=\"tabpanel\"></main>\n    <div id=\"welcome\" class=\"welcome\" hidden></div>\n    <div id=\"modal\" class=\"modal\" hidden></div>\n    <div id=\"toast\" class=\"toast\" role=\"status\" aria-live=\"polite\" hidden></div>","petCss":":root {\n  --ink: #3a2118;\n  --paper: #fffaf3;\n  --accent: #d97757;\n  --muted: #8b6f60;\n}\n\nhtml,\nbody {\n  margin: 0;\n  width: 100%;\n  height: 100%;\n  overflow: hidden;\n  background: transparent;\n  user-select: none;\n  font-family: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;\n  cursor: default;\n}\n\n/* 중국어: 프리텐다드에 없는 한자는 중국어 글꼴로 (맑은 고딕의 한자가 섞이거나 두부 글자가 나오지 않게) */\nhtml:lang(zh),\nhtml:lang(zh) body {\n  font-family: 'Pretendard', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', 'Malgun Gothic', system-ui, sans-serif;\n}\n\n/* 창은 화면 전체다. 고양이 자리(left·bottom)는 pet.js 가 정한다 */\n#pet {\n  position: absolute;\n  z-index: 2;\n  bottom: 0;\n  left: 0;\n  image-rendering: pixelated;\n  cursor: grab;\n}\n\nbody.dragging #pet {\n  cursor: grabbing;\n}\n\n/* 떠 있는 고양이의 바닥 그림자 (pet.js 의 updateFloorShadow) */\n#floor-shadow {\n  position: absolute;\n  z-index: 1;\n  image-rendering: pixelated;\n  pointer-events: none;\n}\n\n/* ---------- 말풍선 ---------- */\n\n.bubble {\n  position: absolute;\n  left: 50%;\n  max-width: 260px;\n  width: max-content;\n  box-sizing: border-box;\n  padding: 7px 10px 8px;\n  background: var(--paper);\n  color: var(--ink);\n  font-size: 12px;\n  line-height: 1.45;\n  word-break: keep-all;\n  overflow-wrap: anywhere;\n  border: 2px solid var(--ink);\n  border-radius: 4px;\n  box-shadow: 3px 3px 0 rgba(58, 33, 24, 0.25);\n  transform: translateX(-50%) scale(0.6);\n  transform-origin: 50% 100%;\n  opacity: 0;\n  transition: transform 0.18s steps(3), opacity 0.12s;\n  cursor: pointer;\n}\n\n/* 홍보 모드 연출 패널에서 띄운 말풍선은 줄바꿈을 그대로 */\n.bubble.promo .text {\n  white-space: pre-line;\n}\n\n.bubble.show {\n  transform: translateX(-50%) scale(1);\n  opacity: 1;\n}\n\n/* 꼬리: 도트 계단 모양 */\n/* --tail-x: 말풍선이 화면 끝에 붙었을 때 꼬리를 고양이 쪽으로 옮기는 값 (pet.js placeOverlays) */\n.bubble::before,\n.bubble::after {\n  content: '';\n  position: absolute;\n  left: calc(50% + var(--tail-x, 0px));\n  width: 0;\n  height: 0;\n  border: solid transparent;\n}\n.bubble::before {\n  bottom: -10px;\n  margin-left: -7px;\n  border-width: 8px 7px 0;\n  border-top-color: var(--ink);\n}\n.bubble::after {\n  bottom: -6px;\n  margin-left: -4px;\n  border-width: 5px 4px 0;\n  border-top-color: var(--paper);\n}\n\n/* 머리 위에 자리가 없어 발 밑에 뜬 말풍선: 꼬리가 위로 */\n.bubble.below {\n  transform-origin: 50% 0;\n}\n.bubble.below::before {\n  bottom: auto;\n  top: -10px;\n  border-width: 0 7px 8px;\n  border-top-color: transparent;\n  border-bottom-color: var(--ink);\n}\n.bubble.below::after {\n  bottom: auto;\n  top: -6px;\n  border-width: 0 4px 5px;\n  border-top-color: transparent;\n  border-bottom-color: var(--paper);\n}\n\n.bubble.reward {\n  background: #fff4c7;\n  --paper: #fff4c7;\n}\n.bubble.notify {\n  background: #ffe1d6;\n  --paper: #ffe1d6;\n}\n\n/* 말풍선 왼쪽에 붙는 도트 아이콘 */\n.bubble .ico {\n  float: left;\n  margin: 1px 5px 0 0;\n}\n.bubble .ico:empty {\n  display: none;\n}\n\n.bubble .hint {\n  display: block;\n  margin-top: 2px;\n  color: var(--muted);\n  font-size: 10px;\n}\n.bubble .hint:empty {\n  display: none;\n}\n\n.loading {\n  position: absolute;\n  left: 50%;\n  bottom: 4px;\n  transform: translateX(-50%);\n  padding: 2px 6px;\n  background: rgba(58, 33, 24, 0.8);\n  color: #fff;\n  font-size: 10px;\n  border-radius: 3px;\n  white-space: nowrap;\n  pointer-events: none;\n}\n\n/* [옵시디언] 강제 우선순위 없이 선택자를 세게 해서 hidden 이 늘 이긴다 (id 두 개 몫) */\n[hidden]:not(#kc-a):not(#kc-b) {\n  display: none;\n}\n\n/* ---------- 장난감 놀이 ---------- */\n\nbody.playing #pet {\n  cursor: default;\n}\n\n/* 바닥에 놓인 것 — 던지는 장난감과 간식이 같은 모양새를 쓴다.\n   고양이보다 위에 있어야 끌어서 집을 수 있다 */\n.toy {\n  position: absolute;\n  z-index: 3;\n  transform: translate(-50%, -50%);\n  image-rendering: pixelated;\n  cursor: grab;\n  filter: drop-shadow(1px 2px 0 rgba(58, 33, 24, 0.3));\n}\n.toy.held {\n  cursor: grabbing;\n  filter: drop-shadow(2px 4px 0 rgba(58, 33, 24, 0.28));\n}\n\n/* 놀이판: 낚싯줄·깃털·비눗방울·레이저·털실 가닥을 그리는 화면 전체 캔버스. 마우스는 통과시킨다 */\n#field {\n  position: absolute;\n  z-index: 3;\n  left: 0;\n  top: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n\n/* 상자·봉투·스크래처는 그림자 대신 바닥에 딱 붙는다 */\n.toy.placed {\n  filter: none;\n}\n\n/* 놀이 안내는 고양이 머리 위에 붙어 다닌다 (자리는 pet.js) */\n/* [옵시디언 1.5.0] 집중 시간: 머리 위의 남은 시간 알약 */\n.focus-pill {\n  position: absolute;\n  z-index: 4;\n  left: 50%;\n  transform: translateX(-50%);\n  padding: 2px 7px 2px 20px;\n  background: rgba(58, 33, 24, 0.82) no-repeat 6px 50% / 9px 11px;\n  background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd88a' d='M0 0h9v1H0zM0 10h9v1H0zM1 1h7v2H1zM2 3h5v1H2zM3 4h3v1H3zM4 5h1v1H4zM3 6h3v1H3zM2 7h5v1H2zM1 8h7v2H1z'/%3E%3C/svg%3E\");\n  color: #fff;\n  font-size: 11px;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n  letter-spacing: 0.02em;\n  border-radius: 999px;\n  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);\n  white-space: nowrap;\n  pointer-events: none;\n}\n\n.playhint {\n  position: absolute;\n  z-index: 4;\n  left: 50%;\n  transform: translateX(-50%);\n  padding: 3px 8px;\n  background: rgba(58, 33, 24, 0.75);\n  color: #fff;\n  font-size: 10px;\n  border-radius: 3px;\n  white-space: nowrap;\n  pointer-events: none;\n}\n\n/* 상자·봉투·스크래처를 톡 두드렸을 때 */\n.toy.knock {\n  animation: knock 0.32s steps(4);\n}\n@keyframes knock {\n  25% {\n    translate: -3px 0;\n  }\n  50% {\n    translate: 3px -2px;\n  }\n  75% {\n    translate: -2px 0;\n  }\n}\n\n/* ---------- 깜짝 이벤트 (2.0.0 에 뺐다가 2.2.0 에 돌아왔다) ---------- */\n\n/* 바닥에 떨어진 보물: 눌러서 줍는다. 살짝 반짝인다 */\n.toy.loot {\n  cursor: pointer;\n  animation: lootGlow 1.4s ease-in-out infinite;\n}\n@keyframes lootGlow {\n  50% {\n    filter: drop-shadow(0 0 3px rgba(255, 236, 160, 0.95)) drop-shadow(1px 2px 0 rgba(58, 33, 24, 0.3));\n  }\n}\n/* 주우면 위로 톡 튀며 사라진다 */\n.toy.collect {\n  animation: lootUp 0.5s ease-out forwards;\n  pointer-events: none;\n}\n@keyframes lootUp {\n  to {\n    translate: 0 -34px;\n    scale: 1.5;\n    opacity: 0;\n  }\n}\n/* 보물을 떨어뜨리고 가는 새 */\n.bird {\n  position: absolute;\n  z-index: 3;\n  image-rendering: pixelated;\n  pointer-events: none;\n  transform: translate(-50%, -50%);\n}\n.bird.left {\n  transform: translate(-50%, -50%) scaleX(-1);\n}\n/* 놀러 온 손님 고양이 (자리는 pet.js) */\n.guest {\n  position: absolute;\n  z-index: 1;\n  bottom: 0;\n  image-rendering: pixelated;\n  pointer-events: none;\n}\n\n/* ---------- 동네 친구 (7차) ---------- */\n.friend { position: absolute; z-index: 1; bottom: 0; image-rendering: pixelated; cursor: grab; }\nbody.dragging .friend { cursor: grabbing; }\n.friend-food { position: absolute; z-index: 1; image-rendering: pixelated; pointer-events: none; }\n.fbubble { z-index: 7; pointer-events: none; }\n.fbubble.cat { background: #fff4e0; }\n/* 친구 카드: 윗줄(이름 칸)이 손잡이. 글자를 키우고 칸마다 옅은 상자로 나눠 한눈에 읽히게 */\n.fcard { position: absolute; z-index: 6; width: 272px; box-sizing: border-box; overflow: hidden; background: var(--paper); color: var(--ink);\n  border: 2px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 rgba(58, 33, 24, 0.25); font-size: 13px; line-height: 1.45; }\n.fcard.moving { box-shadow: 6px 7px 0 rgba(58, 33, 24, 0.22); }\n.fcard svg { image-rendering: pixelated; vertical-align: middle; flex: none; }\n.fc-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 8px; background: #f6e3d3; border-bottom: 2px solid var(--ink); cursor: grab; user-select: none; }\n.fcard.moving .fc-head { cursor: grabbing; }\n/* 손잡이 표시: 점 여섯 개 */\n.fc-grip { flex: none; width: 8px; height: 14px; opacity: 0.45;\n  background: radial-gradient(circle, var(--ink) 1.2px, transparent 1.6px) 0 0 / 4px 5px; }\n.fc-id { flex: 1; min-width: 0; }\n.fc-name { font-size: 16px; font-weight: 800; line-height: 1.25; }\n.fc-sp { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.fc-x { flex: none; align-self: flex-start; width: 24px; height: 24px; border: 0; border-radius: 4px; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--muted); }\n.fc-x:hover { background: rgba(58, 33, 24, 0.08); color: var(--ink); }\n.fc-body { padding: 8px 12px 12px; }\n.fc-time { display: inline-flex; gap: 4px; align-items: center; padding: 2px 8px; border-radius: 10px; background: #fbe5dc; color: #a33f25; font-size: 12px; font-weight: 700; }\n.fc-bond { margin-top: 8px; }\n.fc-bond-top { display: flex; align-items: center; gap: 6px; }\n.fc-bond-top b { font-size: 13px; }\n.fc-bond-top .fc-note { margin-left: auto; }\n.fc-hearts { display: inline-flex; gap: 1px; }\n.fc-hearts span { opacity: 0.25; }\n.fc-hearts span.on { opacity: 1; }\n.fc-bar { height: 8px; margin: 5px 0 0; background: #efe3d4; border: 1px solid #e0cdb8; border-radius: 4px; overflow: hidden; }\n.fc-bar i { display: block; height: 100%; background: var(--accent); }\n.fc-sec { margin-top: 10px; padding: 8px 9px 9px; background: #f7eee4; border-radius: 6px; }\n.fc-title { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }\n.fc-title b { font-size: 13.5px; }\n.fc-title small { color: var(--muted); font-size: 11.5px; text-align: right; }\n.fc-title small.lack { color: #a33f25; font-weight: 700; }\n.fc-trade { display: flex; align-items: center; gap: 6px; margin-top: 6px; }\n.fc-box { flex: 1; display: flex; align-items: center; gap: 6px; padding: 5px 7px; background: #fff; border: 1px solid #e6d6c4; border-radius: 6px; min-width: 0; }\n.fc-box.gift { flex: 0 0 auto; }\n.fc-box > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }\n.fc-box b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.fc-box small { color: var(--muted); font-size: 11.5px; }\n.fc-box small.ok { color: #3f7a3a; font-weight: 700; }\n.fc-box small.lack { color: #a33f25; font-weight: 700; }\n.fc-arrow { color: var(--muted); font-weight: 700; }\n.fc-row { margin-top: 7px; display: flex; gap: 8px; align-items: center; }\n.fc-btn { border: 2px solid var(--ink); background: var(--accent); color: #fff; font: inherit; font-weight: 700; padding: 4px 16px; border-radius: 4px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }\n.fc-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }\n.fc-btn:disabled { background: #d8cfc4; color: #fff; cursor: default; box-shadow: none; transform: none; }\n.fc-note { color: var(--muted); font-size: 11.5px; }\n.fc-foods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 7px; padding: 0 5px 5px 0; max-height: 118px; overflow-y: auto; }\n.fc-food { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid #e6d6c4; background: #fff; border-radius: 6px; padding: 0; cursor: pointer; font: inherit; }\n.fc-food:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }\n.fc-food:disabled { opacity: 0.4; cursor: default; }\n/* 가진 개수: 오른쪽 아래 작은 딱지 */\n.fc-food small { position: absolute; right: -4px; bottom: -4px; min-width: 16px; padding: 0 3px; border: 1px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 10px; font-weight: 700; line-height: 14px; }\n\n/* ---------- 함께 하는 놀이 (toyplay4.js): 버튼·말풍선 ---------- */\n\n/* 뿅망치를 든 동안은 진짜 커서를 숨긴다 (놀이판에 망치를 그린다) */\nbody.no-cursor,\nbody.no-cursor #pet {\n  cursor: none;\n}\n\n.toygame {\n  position: absolute;\n  z-index: 5;\n  left: 0;\n  top: 0;\n  color: var(--ink);\n  font-size: 12px;\n  line-height: 1.35;\n}\n\n.tg-btn {\n  display: inline-flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 3px;\n  min-width: 52px;\n  padding: 6px 8px 5px;\n  font: inherit;\n  font-weight: 700;\n  color: var(--ink);\n  background: var(--paper);\n  border: 2px solid var(--ink);\n  border-radius: 4px;\n  box-shadow: 2px 2px 0 rgba(58, 33, 24, 0.3);\n  cursor: pointer;\n}\n.tg-btn:hover:not(:disabled) {\n  background: #fff1dc;\n  transform: translateY(-1px);\n}\n.tg-btn:active:not(:disabled) {\n  transform: translate(1px, 1px);\n  box-shadow: 1px 1px 0 rgba(58, 33, 24, 0.3);\n}\n.tg-btn:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n.tg-btn.picked:disabled {\n  opacity: 1;\n  background: #ffe2a8;\n}\n.tg-btn.wide {\n  flex-direction: row;\n  min-width: 0;\n  padding: 4px 12px;\n}\n.toygame .pix {\n  image-rendering: pixelated;\n  display: block;\n}\n\n/* 가위바위보: 고양이 옆 버튼판 */\n.rps-pad {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 5px;\n}\n.rps-btns {\n  display: flex;\n  gap: 6px;\n}\n.rps-rec {\n  padding: 2px 8px;\n  font-size: 11px;\n  color: #fff;\n  background: rgba(58, 33, 24, 0.78);\n  border-radius: 3px;\n  white-space: nowrap;\n}\n\n/* 서로 낸 것 (말풍선) */\n.rps-bubble {\n  padding: 6px 8px;\n  background: var(--paper);\n  border: 2px solid var(--ink);\n  border-radius: 4px;\n  box-shadow: 3px 3px 0 rgba(58, 33, 24, 0.25);\n  font-weight: 700;\n  white-space: nowrap;\n}\n.rps-bubble::after {\n  content: '';\n  position: absolute;\n  left: 50%;\n  bottom: -8px;\n  margin-left: -6px;\n  border: solid transparent;\n  border-width: 7px 6px 0;\n  border-top-color: var(--ink);\n}\n.rps-result {\n  padding: 3px 10px;\n  font-size: 14px;\n  font-weight: 800;\n  color: #fff;\n  background: var(--ink);\n  border-radius: 4px;\n  white-space: nowrap;\n}\n.rps-result.win {\n  background: #3d8c5a;\n}\n.rps-result.lose {\n  background: #b0413a;\n}\n\n/* 고양이 질문의 고를 것 두 개 (2026-10-10) */\n.bubble .choices {\n  display: flex;\n  gap: 6px;\n  margin-top: 6px;\n}\n.bubble .choices:empty {\n  display: none;\n}\n.bubble .choices button {\n  flex: 1 0 auto;\n  white-space: nowrap;\n  font: inherit;\n  font-size: 11.5px;\n  padding: 3px 10px;\n  color: var(--ink);\n  background: var(--paper);\n  border: 1.5px solid var(--ink);\n  border-radius: 99px;\n  cursor: pointer;\n}\n.bubble .choices button:hover {\n  background: #ffe9c7;\n}\n\n/* ---------- 작은 카드 (3.0 시안) ---------- */\n#pcard {\n  position: absolute;\n  z-index: 6;\n  left: 50%;\n  width: 232px;\n  box-sizing: border-box;\n  padding: 10px 11px 11px;\n  background: var(--paper);\n  color: var(--ink);\n  border: 2px solid var(--ink);\n  border-radius: 4px;\n  box-shadow: 3px 3px 0 rgba(58, 33, 24, 0.25);\n  font-size: 12px;\n  line-height: 1.35;\n  transform: translate(-50%, 6px);\n  opacity: 0;\n  transition: transform 0.14s ease-out, opacity 0.12s;\n}\n#pcard[hidden] { display: none; }\n#pcard.show { transform: translate(-50%, 0); opacity: 1; }\n#pcard::before, #pcard::after { content: ''; position: absolute; left: calc(50% + var(--tail-x, 0px)); width: 0; height: 0; border: solid transparent; }\n#pcard::before { bottom: -10px; margin-left: -7px; border-width: 8px 7px 0; border-top-color: var(--ink); }\n#pcard::after { bottom: -6px; margin-left: -4px; border-width: 5px 4px 0; border-top-color: var(--paper); }\n#pcard { display: grid; gap: 10px; }\n#pcard button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 4px 9px; border: 1.5px solid rgba(58, 33, 24, 0.35); border-radius: 6px; background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }\n#pcard button:hover { background: rgba(58, 33, 24, 0.07); }\n#pcard button:active { transform: translateY(1px); }\n#pcard button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }\n#pcard p { display: flex; justify-content: space-between; gap: 8px; margin: 0; }\n#pcard p span { color: var(--muted); }\n#pcard p b { font-variant-numeric: tabular-nums; text-align: right; }\n.pc-head { display: flex; align-items: center; gap: 6px; margin-bottom: -4px; font-size: 13px; }\n.pc-head > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.pc-head > span { flex: none; color: var(--muted); font-size: 12px; }\n#pcard .pc-house { margin: 0 -7px 0 auto; padding: 4px 7px; border-color: transparent; color: var(--muted); }\n#pcard .pc-house:hover { color: var(--ink); }\n#pcard .chev { flex: none; width: 5px; height: 5px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }\n.pc-m { display: grid; gap: 5px; }\n.pc-m.with { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }\n.pc-m.with > div { display: grid; gap: 5px; }\n.pc-bar { display: block; height: 6px; background: rgba(58, 33, 24, 0.14); border-radius: 99px; overflow: hidden; }\n.pc-bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }\n.pc-bar.food i { background: #d08a2e; }\n.pc-bar.full i { background: #5a9e5f; }\n#pcard .main { min-height: 34px; background: var(--accent); border-color: transparent; color: #2b140b; font-weight: 700; }\n#pcard .main:hover { background: #e0876a; }\n#pcard .hungry { background: #ffe1d6; }\n.pc-run { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding-left: 10px; background: #fff0c2; border-radius: 6px; }\n.pc-run b { font-size: 17px; font-variant-numeric: tabular-nums; }\n#pcard .pc-run button { border-color: transparent; }\n.pc-todo { margin: -2px 0; padding: 0; list-style: none; }\n.pc-todo li + li { border-top: 1px solid rgba(58, 33, 24, 0.12); }\n#pcard .pc-todo button { width: 100%; justify-content: flex-start; gap: 8px; padding: 4px 2px; border: 0; border-radius: 4px; text-align: left; }\n.pc-todo button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.pc-todo .done span { color: var(--muted); text-decoration: line-through; }\n.pc-todo .box { flex: none; display: grid; place-items: center; width: 15px; height: 15px; border: 1.5px solid rgba(58, 33, 24, 0.5); border-radius: 4px; }\n.pc-todo .done .box { background: #5a9e5f; border-color: #5a9e5f; color: #fff; }\n#pcard .pc-quiet { justify-content: flex-start; margin: -2px -11px -9px; padding: 6px 12px; border: 0; border-top: 1px solid rgba(58, 33, 24, 0.14); border-radius: 0 0 3px 3px; color: var(--muted); }\n@media (prefers-reduced-motion: reduce) { #pcard { transition: none; } }\n","houseCss":":root {\n  --bg: #faf6ef;\n  --panel: #fffdf9;\n  --ink: #3a2118;\n  --muted: #8b6f60;\n  --line: #3a2118;\n  --soft: #efe4d6;\n  --accent: #d97757;\n  --accent-2: #e89a7c;\n  --accent-line: #7a3a24; /* 주 버튼 테두리 */\n  --accent-hover: #c9674a;\n  --top-tint: #f6e3d3; /* 맨 위 영역 그러데이션 */\n  --good: #3fa37a;\n  --gold: #e9b93a;\n  --shadow: rgba(58, 33, 24, 0.22);\n  /* 글꼴은 하나로 통일한다. --pixel 은 '조금 더 또렷하게 쓰는 자리'라는 뜻만 남았다 */\n  --pixel: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;\n  --body: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;\n  color-scheme: light;\n}\n\n/* 중국어: 프리텐다드에 없는 한자는 중국어 글꼴로 (맑은 고딕의 한자가 섞이거나 두부 글자가 나오지 않게) */\n:root:lang(zh) {\n  --pixel: 'Pretendard', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', 'Malgun Gothic', system-ui, sans-serif;\n  --body: 'Pretendard', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', 'Malgun Gothic', system-ui, sans-serif;\n}\n\n\n:root.dark {\n    --bg: #1e1814;\n    --panel: #29211c;\n    --ink: #f4e9df;\n    --muted: #b49c8d;\n    --line: #6a5446;\n    --soft: #3a2f28;\n    --shadow: rgba(0, 0, 0, 0.45);\n    --top-tint: #3a2a21;\n    color-scheme: dark;\n  }\n\n\n/* ---------- 테마 (8차 후속, settings.theme) ----------\n   house.js 의 applyTheme 이 <html data-theme> 를 단다. 크림이 기본(:root), 코코아는 위 :root.dark,\n   'auto' 는 윈도우가 다크면 코코아 · 아니면 크림. 아래 셋은 밝은 테마라 토큰만 바꾼다 */\n:root[data-theme='mint'] {\n  --bg: #eef7f2;\n  --panel: #fbfffd;\n  --ink: #1f3b33;\n  --muted: #5e7f74;\n  --line: #1f3b33;\n  --soft: #d8ece2;\n  --accent: #2f9e7e;\n  --accent-2: #6cc3a6;\n  --accent-line: #17604c;\n  --accent-hover: #278a6d;\n  --top-tint: #d6ede1;\n  --shadow: rgba(31, 59, 51, 0.2);\n}\n:root[data-theme='sakura'] {\n  --bg: #fdf2f4;\n  --panel: #fffafb;\n  --ink: #4a2330;\n  --muted: #9a6b79;\n  --line: #4a2330;\n  --soft: #f7dfe5;\n  --accent: #e0708c;\n  --accent-2: #f0a3b6;\n  --accent-line: #8e3550;\n  --accent-hover: #cf5f7b;\n  --top-tint: #f9dce3;\n  --shadow: rgba(74, 35, 48, 0.2);\n}\n:root[data-theme='choco'] {\n  --bg: #f3e7da;\n  --panel: #fbf4ec;\n  --ink: #3b2416;\n  --muted: #86664f;\n  --line: #3b2416;\n  --soft: #e4d0bb;\n  --accent: #8b4f2c;\n  --accent-2: #b57a52;\n  --accent-line: #4d2a14;\n  --accent-hover: #7a4424;\n  --top-tint: #e6cfb7;\n  --shadow: rgba(59, 36, 22, 0.25);\n}\n\n* {\n  box-sizing: border-box;\n}\n\nhtml,\nbody {\n  margin: 0;\n  background: var(--bg);\n  color: var(--ink);\n  font: 13px/1.55 var(--body);\n}\n\nbody {\n  display: flex;\n  flex-direction: column;\n  height: 100vh;\n}\n\n.pixel {\n  image-rendering: pixelated;\n}\n\n/* 도트 아이콘(PixelArt.svg). 글줄 가운데에 맞춰 앉힌다 */\n.pxi {\n  flex: none;\n  vertical-align: -0.18em;\n  shape-rendering: crispEdges;\n}\n.ico-row {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\nh2,\nh3,\n.pix {\n  font-family: var(--pixel);\n  font-weight: 400;\n}\n\nh2 {\n  font-size: 15px;\n  font-weight: 700;\n  margin: 18px 0 10px;\n}\nh2:first-child {\n  margin-top: 4px;\n}\nh3 {\n  font-size: 13px;\n  margin: 0 0 6px;\n}\n\nbutton {\n  font: inherit;\n  color: inherit;\n}\n\n.btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-family: var(--pixel);\n  font-size: 12px;\n  padding: 7px 12px;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  box-shadow: 2px 2px 0 var(--shadow);\n  cursor: pointer;\n}\n.btn:hover {\n  background: var(--soft);\n}\n.btn:active {\n  transform: translate(2px, 2px);\n  box-shadow: none;\n}\n.btn.primary {\n  background: var(--accent);\n  border-color: var(--accent-line);\n  color: #fff;\n}\n.btn.primary:hover {\n  background: var(--accent-hover);\n}\n/* 보조 버튼: 그림자 없이 옅은 실선 (예전 점선은 꺼진 버튼처럼 보였다) */\n.btn.ghost {\n  box-shadow: none;\n  border-width: 1.5px;\n  border-color: color-mix(in srgb, var(--line) 45%, transparent);\n}\n.btn.ghost:hover {\n  border-color: var(--line);\n}\n.btn:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n\n.panel {\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 4px;\n  box-shadow: 3px 3px 0 var(--shadow);\n  padding: 12px 14px;\n}\n\n/* ---------- 상단 ---------- */\n\n.top {\n  position: relative;\n  flex: none;\n  background: linear-gradient(180deg, var(--top-tint), var(--bg));\n  border-bottom: 2px solid var(--line);\n  padding: 14px 16px 0;\n}\n\n.hero {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n}\n#hero {\n  width: 96px;\n  height: 96px;\n  flex: none;\n  background: radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%);\n  border-radius: 8px;\n}\n.hero-info {\n  flex: 1;\n  min-width: 0;\n}\n.hero-name {\n  font-family: var(--pixel);\n  font-size: 18px;\n}\n.lv {\n  color: var(--accent);\n}\n/* 만렙 뒤 별 (house.js renderTop) */\n.lv-stars {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  font-family: var(--pixel);\n  vertical-align: -1px;\n}\n.mood {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  color: var(--muted);\n  font-size: 12px;\n  margin: 2px 0 6px;\n}\n.xp {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-family: var(--pixel);\n  font-size: 11px;\n  color: var(--muted);\n}\n.xp-bar,\n.bar {\n  position: relative;\n  flex: 1;\n  height: 10px;\n  background: var(--soft);\n  border: 2px solid var(--line);\n  border-radius: 2px;\n  overflow: hidden;\n}\n.xp-bar i,\n.bar i {\n  display: block;\n  height: 100%;\n  background: repeating-linear-gradient(90deg, var(--accent) 0 6px, var(--accent-2) 6px 8px);\n  transition: width 0.6s steps(12);\n}\n.bar.good i {\n  background: repeating-linear-gradient(90deg, var(--good) 0 6px, #5fc295 6px 8px);\n}\n.bar.gold i {\n  background: repeating-linear-gradient(90deg, var(--gold) 0 6px, #f3d271 6px 8px);\n}\n.hero-streak {\n  flex: none;\n  text-align: center;\n  font-family: var(--pixel);\n  font-size: 11px;\n  color: var(--muted);\n}\n.hero-streak b {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 3px;\n  font-size: 22px;\n  color: var(--accent);\n  font-weight: 400;\n}\n\n.tabs {\n  display: flex;\n  gap: 2px;\n  margin-top: 12px;\n  overflow-x: auto;\n  overflow-y: hidden;\n}\n.tabs::-webkit-scrollbar {\n  display: none;\n}\n.tabs button {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex: none;\n  font-family: var(--pixel);\n  font-size: 12px;\n  padding: 7px 8px 6px;\n  background: transparent;\n  border: 2px solid transparent;\n  border-bottom: none;\n  border-radius: 4px 4px 0 0;\n  color: var(--muted);\n  cursor: pointer;\n  margin-bottom: -2px;\n}\n.tabs button:hover {\n  color: var(--ink);\n}\n.tabs button.on {\n  background: var(--bg);\n  border-color: var(--line);\n  color: var(--ink);\n}\n.dot {\n  position: absolute;\n  top: 4px;\n  right: 3px;\n  width: 7px;\n  height: 7px;\n  background: #ff5a5a;\n  border: 1px solid var(--line);\n}\n\nmain {\n  flex: 1;\n  overflow-y: auto;\n  padding: 16px;\n}\n\n/* ---------- 홈 ---------- */\n\n.banner {\n  display: flex;\n  gap: 10px;\n  align-items: center;\n  padding: 10px 12px;\n  margin-bottom: 14px;\n  background: #fff1d6;\n  border: 2px dashed #c8912a;\n  border-radius: 4px;\n  color: #6b4a10;\n}\n\n:root.dark .banner {\n    background: #3b2f18;\n    color: #f2d9a4;\n  }\n\n.banner p {\n  flex: 1;\n  margin: 0;\n}\n.banner .pxi {\n  flex: none;\n}\n\n.cards {\n  display: grid;\n  /* 가장 좁은 창(460)에서도 네 칸이 한 줄에 (110 이면 3 + 1 로 하나가 혼자 떨어졌다) */\n  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));\n  gap: 10px;\n}\n.stat {\n  padding: 10px 12px;\n}\n.stat .k {\n  color: var(--muted);\n  font-size: 11px;\n}\n.stat .v {\n  font-family: var(--pixel);\n  font-size: 20px;\n}\n.stat .d {\n  font-size: 11px;\n  color: var(--muted);\n}\n\n.road {\n  display: flex;\n  gap: 6px;\n  align-items: flex-end;\n  justify-content: space-between;\n}\n.road .step {\n  flex: 1;\n  text-align: center;\n  font-family: var(--pixel);\n  font-size: 11px;\n  color: var(--muted);\n  opacity: 0.45;\n}\n.road .step.done {\n  opacity: 1;\n}\n.road .step.now {\n  opacity: 1;\n  color: var(--accent);\n}\n.road .step canvas {\n  width: 86px;\n  height: 86px;\n  display: block;\n  margin: 0 auto;\n}\n.road .step.locked canvas {\n  filter: brightness(0) opacity(0.35);\n}\n\n:root.dark .road .step.locked canvas {\n    filter: brightness(0) invert(1) opacity(0.25);\n  }\n\n\n/* 단계가 하나뿐일 때 로드맵 대신 들어가는 레벨 칸 */\n.levelnow {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n}\n.levelnow canvas {\n  width: 86px;\n  height: 86px;\n  flex: none;\n}\n.lvbig {\n  font-family: var(--pixel);\n  font-size: 26px;\n  color: var(--accent);\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.feed {\n  list-style: none;\n  padding: 0;\n  margin: 0;\n}\n.feed li {\n  display: flex;\n  justify-content: space-between;\n  padding: 5px 0;\n  border-bottom: 1px dashed var(--soft);\n}\n.feed li:last-child {\n  border: none;\n}\n.feed .xp-plus {\n  font-family: var(--pixel);\n  color: var(--good);\n}\n\n/* ---------- 퀘스트 ---------- */\n\n.quest {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  margin-bottom: 10px;\n}\n.quest .icon {\n  display: flex;\n  justify-content: center;\n  width: 36px;\n}\n.quest .body {\n  flex: 1;\n}\n.quest .row {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  margin-bottom: 5px;\n}\n.quest .reward {\n  font-family: var(--pixel);\n  color: var(--accent);\n  white-space: nowrap;\n}\n.quest.done {\n  background: #eaf7ef;\n}\n\n:root.dark .quest.done {\n    background: #1f3329;\n  }\n\n.quest.done .reward {\n  color: var(--good);\n}\n.quest.done .reward .pxi {\n  margin-right: 3px;\n}\n.allclear {\n  text-align: center;\n  font-family: var(--pixel);\n  padding: 14px;\n}\n.allclear.done {\n  background: #fff4c7;\n}\n\n:root.dark .allclear.done {\n    background: #3d3417;\n  }\n\n.muted {\n  color: var(--muted);\n}\n.center {\n  text-align: center;\n}\n\n/* ---------- 업적 ---------- */\n\n.badges {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));\n  gap: 10px;\n}\n.badge {\n  padding: 10px;\n  text-align: center;\n}\n.badge .ic {\n  display: flex;\n  justify-content: center;\n  height: 32px;\n  align-items: center;\n}\n.badge .nm {\n  font-family: var(--pixel);\n  margin: 4px 0 2px;\n}\n.badge .ds {\n  font-size: 11px;\n  color: var(--muted);\n  min-height: 2.9em;\n}\n.badge .when {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 3px;\n  font-size: 10px;\n  color: var(--good);\n  margin-top: 4px;\n}\n.badge.locked {\n  background: var(--soft);\n  box-shadow: none;\n  border-style: dashed;\n}\n.badge.locked .ic {\n  filter: grayscale(1);\n  opacity: 0.4;\n}\n.badge .bar {\n  height: 8px;\n  margin-top: 6px;\n}\n.badge .xpb {\n  font-family: var(--pixel);\n  font-size: 10px;\n  color: var(--accent);\n}\n\n/* ---------- 꾸미기 ---------- */\n\n.wardrobe {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));\n  gap: 10px;\n}\n.item {\n  padding: 8px;\n  text-align: center;\n  cursor: pointer;\n}\n.item canvas {\n  width: 96px;\n  height: 96px;\n  display: block;\n  margin: 0 auto;\n}\n.item .nm {\n  font-family: var(--pixel);\n  font-size: 12px;\n}\n.item .hint {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  align-items: center;\n  gap: 6px;\n  font-size: 10px;\n  color: var(--muted);\n}\n.item .hint:empty {\n  display: none;\n}\n\n.item.on {\n  border-color: var(--accent);\n  box-shadow: 3px 3px 0 var(--accent);\n}\n.item.locked {\n  cursor: default;\n  background: var(--soft);\n  box-shadow: none;\n  border-style: dashed;\n}\n.item.locked canvas,\ncanvas.lv-locked {\n  /* 10-10: 검은 실루엣 대신 반투명. 무엇인지는 보이되 아직 내 것이 아닌 느낌 (레벨이 되면 열릴 걸 미리 보고 갖고 싶어지게) */\n  filter: grayscale(0.4) opacity(0.42);\n}\n/* 별 카드는 짙은 보라 바탕이라 같은 값이면 너무 어둡다. 조금 덜 흐리게 */\n.panel.item.k-star.locked canvas {\n  filter: grayscale(0.25) opacity(0.62);\n}\n/* 잠긴 카드 오른쪽 위 자물쇠 딱지 (몇 레벨에 열리는지) */\n.lv-tag {\n  position: absolute;\n  top: 5px;\n  right: 5px;\n  z-index: 1;\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  font-size: 9px;\n  font-weight: 700;\n  padding: 1px 4px;\n  border-radius: 3px;\n  /* 자물쇠 그림의 고리가 짙은 색이라, 어두운 테마에서도 딱지는 밝게 둔다 */\n  border: 1px solid #3a2118;\n  background: #fffaf3;\n  color: #3a2118;\n}\n/* 설정의 모션 미리보기: 캔버스 바탕까지 그림자가 되지 않게, 바탕은 감싼 상자가 대신 깐다\n   [옵시디언] 옵시디언 리뷰에 맞춰 house.js 가 감싼 상자에 lv-locked-box 를 붙인다 */\n.medit-preview canvas.lv-locked,\n.motion-peek canvas.lv-locked {\n  background: transparent;\n}\n.medit-preview.lv-locked-box,\n.motion-peek.lv-locked-box {\n  background-image: linear-gradient(var(--soft), var(--soft));\n  background-repeat: no-repeat;\n  background-origin: content-box;\n  background-position: top center;\n}\n.medit-preview.lv-locked-box {\n  background-size: 108px 108px;\n}\n.motion-peek.lv-locked-box {\n  background-size: 144px 144px;\n}\n.item .new {\n  font-family: var(--pixel);\n  font-size: 10px;\n  color: #fff;\n  background: #ff5a5a;\n  padding: 0 4px;\n  border-radius: 2px;\n}\n\n/* 상점 맨 위 바로가기. 스크롤해도 위에 붙어 있다.\n   top 은 main 의 위 여백(16px)만큼 끌어올려서 탭 줄 바로 밑에 붙인다 (-1px 이면 그 여백만큼 틈이 생겨 뒤 카드가 비쳤다) */\n.shop-jump {\n  position: sticky;\n  top: -16px;\n  z-index: 5;\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  padding: 8px 0;\n  margin: 4px 0 6px;\n  background: var(--bg);\n}\n.jump-to {\n  scroll-margin-top: 96px;\n}\n/* 모션 카드의 상황 해시태그 */\n.item .tags {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 4px;\n  font-size: 11px;\n  color: var(--accent);\n  margin: 1px 0;\n}\n/* 코스튬·모션은 고양이 그림이 그림 칸을 꽉 채워서 이름이 바로 붙는다: 이름 위에 6px 띄운다\n   (먹이·장난감 그림은 칸보다 작아 원래 그만큼 떨어져 있다. 이름 칸은 모두 6px 더 크게 잡았다) */\n.shop-grid > .item.k-acc .nm,\n.shop-grid > .item.k-motion .nm,\n.inv-uni > .witem .nm {\n  padding-top: 6px;\n}\n/* 카드 정보 칸의 글줄은 조금 촘촘히 (카드 세로를 줄이려고) */\n.shop-grid > .item .fx,\n.inv-uni > .item .fx {\n  line-height: 1.25;\n}\n.shop-grid > .item .food-fx,\n.inv-uni > .item .food-fx {\n  line-height: 1.25;\n}\n/* 카드 규격 안에서: 해시태그는 최대 두 줄 (기록 줄이 있으면 한 줄). 넘치는 태그는 통째로 가린다 */\n.shop-grid > .item .tags,\n.inv-uni > .item .tags {\n  max-height: 32px;\n  overflow: hidden;\n}\n/* [옵시디언] 옵시디언 리뷰에 맞춰 house.js 가 기록·난이도 줄이 붙는 태그에 tags-1 을 붙인다 */\n.shop-grid > .item .tags.tags-1,\n.inv-uni > .item .tags.tags-1 {\n  max-height: 16px;\n}\n.inv-uni > .item .tug-lv {\n  flex-wrap: nowrap;\n  margin: 0;\n}\n.inv-uni > .item .tug-lv button {\n  padding: 1px 3px;\n  white-space: nowrap;\n}\n\n/* 홈: 한 줄 레벨 */\n.panel.lvline {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin-top: 14px;\n  padding: 10px 14px;\n}\n.lvline .lvtag {\n  color: var(--accent);\n  white-space: nowrap;\n}\n.lvline .bar {\n  flex: 1;\n  margin: 0;\n}\n.lvline .muted {\n  font-size: 12px;\n  white-space: nowrap;\n}\n\n/* 보물 공방 카드: 재료 이름이 잘리지 않게 상점 카드보다 넓게 (한 줄 3장) */\n.wardrobe.ws-grid {\n  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));\n}\n/* 보물 공방 카드: 재료 목록 (가진 개수 / 필요한 개수) */\n.ws-card .ws-mats {\n  list-style: none;\n  margin: 4px 0 2px;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  width: 100%;\n  font-size: 11px;\n}\n.ws-card .ws-mats li {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  color: var(--muted);\n}\n.ws-card .ws-mats li .nm {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  text-align: left;\n  font-size: 11px;\n}\n.ws-card .ws-mats li b {\n  font-weight: 700;\n}\n.ws-card .ws-mats li.ok {\n  color: var(--good);\n}\n.ws-card.ready {\n  border-color: var(--good);\n  box-shadow: 3px 3px 0 var(--good);\n}\n/* 한 번 주웠지만 공방 재료로 다 써서 0개인 보물 */\n.tcell.used {\n  opacity: 0.55;\n}\n\n/* 함께 하는 놀이 카드: 최고 기록 · 줄다리기 난이도 */\n.item .toy-rec {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  margin: 2px auto 0;\n  padding: 1px 7px;\n  font-size: 11px;\n  font-weight: 700;\n  color: var(--ink);\n  background: var(--soft);\n  border-radius: 999px;\n}\n.item .tug-lv {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: center;\n  gap: 3px;\n  margin: 4px 0 1px;\n  font-size: 11px;\n  color: var(--muted);\n}\n/* 하·중·상 버튼만 한 줄로 ('고양이 힘' 이름표는 마우스를 올리면. 카드 규격 안에 들어가게) */\n.item .tug-lv button {\n  min-width: 22px;\n  padding: 1px 4px;\n  font: inherit;\n  font-weight: 700;\n  color: var(--ink);\n  background: var(--panel);\n  border: 1.5px solid var(--line);\n  border-radius: 4px;\n  cursor: pointer;\n}\n.item .tug-lv button.on {\n  color: #fff;\n  background: var(--accent);\n  border-color: var(--accent);\n}\n\n/* 상점 먹이 묶음 제목 (밥 / 간식) */\nh3.sub {\n  margin: 12px 0 8px;\n}\nh3.sub small {\n  font-family: inherit;\n  font-size: 11px;\n  margin-left: 6px;\n}\n.item .btn.ghost.buy {\n  margin-left: 0;\n}\n\n/* ---------- 설정: 모션 고르기 ---------- */\n\n.field.motion-row {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n  text-align: left;\n}\n.chips {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: flex-start;\n  gap: 6px;\n}\n.chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 4px 9px;\n  font-family: var(--pixel);\n  font-size: 12px;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 4px;\n  cursor: pointer;\n}\n.chip:hover {\n  background: var(--soft);\n}\n.chip.on {\n  border-color: var(--accent);\n  box-shadow: 2px 2px 0 var(--accent);\n}\n.chip.locked {\n  border-style: dashed;\n  color: var(--muted);\n}\n.chip small {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  font-size: 10px;\n}\n\n/* 모션 칩을 우클릭하면 뜨는 미리보기 창 */\n.motion-peek {\n  position: fixed;\n  z-index: 50;\n  width: 170px;\n  padding: 8px 8px 10px;\n  text-align: center;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 6px;\n  box-shadow: 4px 4px 0 rgba(58, 33, 24, 0.25);\n  animation: peek-in 0.16s steps(3);\n  pointer-events: none;\n}\n.motion-peek canvas {\n  display: block;\n  width: 144px;\n  height: 144px;\n  margin: 0 auto;\n  image-rendering: pixelated;\n  background: var(--soft);\n  border-radius: 4px;\n}\n.motion-peek .nm {\n  margin-top: 6px;\n  font-family: var(--pixel);\n  font-size: 13px;\n}\n.motion-peek .st {\n  margin-top: 2px;\n  font-size: 11px;\n  color: var(--muted);\n}\n@keyframes peek-in {\n  from {\n    transform: scale(0.6);\n    opacity: 0;\n  }\n  to {\n    transform: scale(1);\n    opacity: 1;\n  }\n}\n\n/* ---------- 통계 ---------- */\n\n.chart {\n  display: flex;\n  align-items: flex-end;\n  gap: 4px;\n  height: 130px;\n  padding-top: 16px;\n}\n.chart .col {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: flex-end;\n  height: 100%;\n  min-width: 0;\n}\n.chart .b {\n  width: 100%;\n  max-width: 26px;\n  background: var(--accent);\n  border: 2px solid var(--line);\n  border-bottom: none;\n  min-height: 2px;\n  position: relative;\n}\n.chart .b.today {\n  background: var(--gold);\n}\n.chart .n {\n  font-family: var(--pixel);\n  font-size: 9px;\n  color: var(--muted);\n  margin-bottom: 2px;\n}\n.chart .lab {\n  font-size: 9px;\n  color: var(--muted);\n  margin-top: 3px;\n  border-top: 2px solid var(--line);\n  width: 100%;\n  text-align: center;\n  padding-top: 2px;\n}\n.chart.hours {\n  height: 90px;\n  gap: 2px;\n}\n.chart.hours .b {\n  border-width: 1px;\n}\n\n.table {\n  width: 100%;\n  border-collapse: collapse;\n}\n.table td {\n  padding: 6px 0;\n  border-bottom: 1px dashed var(--soft);\n}\n.table td:last-child {\n  text-align: right;\n  font-family: var(--pixel);\n}\n\n/* ---------- 설정 ---------- */\n\n.field {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 9px 0;\n  border-bottom: 1px dashed var(--soft);\n}\n.field:last-child {\n  border: none;\n}\n.field .lbl small {\n  display: block;\n  color: var(--muted);\n  font-size: 11px;\n}\n.field input[type='text'],\n.field input[type='time'],\n.field input[type='number'],\n.field select {\n  font: inherit;\n  color: inherit;\n  background: var(--bg);\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  padding: 4px 6px;\n}\n.field input[type='number'] {\n  width: 72px;\n}\n.field input[type='text'] {\n  width: 140px;\n}\n.inline {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  white-space: nowrap;\n}\n/* 이름표는 남는 폭을 쓰고, 오른쪽 조작부(값·스위치·버튼)는 줄지 않게. 안 그러면 '2 단계' 가 한 글자씩 세로로 꺾인다 */\n.field .lbl {\n  flex: 1;\n  min-width: 0;\n}\n.field > select,\n.field > .btn,\n.field > input {\n  flex: none;\n}\n.field.motion-row .lbl {\n  flex: none;\n}\n#scale-v {\n  white-space: nowrap;\n  flex: none;\n  min-width: 3.5em;\n}\n\n/* 도트 스위치 */\n.switch {\n  position: relative;\n  width: 40px;\n  height: 22px;\n  flex: none;\n}\n.switch input {\n  opacity: 0;\n  width: 0;\n  height: 0;\n}\n.switch span {\n  position: absolute;\n  inset: 0;\n  background: var(--soft);\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  cursor: pointer;\n}\n.switch span::after {\n  content: '';\n  position: absolute;\n  top: 2px;\n  left: 2px;\n  width: 14px;\n  height: 14px;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  transition: left 0.12s steps(3);\n}\n.switch input:checked + span {\n  background: var(--accent);\n}\n.switch input:checked + span::after {\n  left: 20px;\n}\n\n.radio {\n  display: block;\n  padding: 8px 10px;\n  margin-bottom: 6px;\n  border: 2px solid var(--soft);\n  border-radius: 4px;\n  cursor: pointer;\n}\n.radio small {\n  display: block;\n  color: var(--muted);\n  margin-left: 22px;\n}\n\n.status {\n  display: inline-block;\n  font-family: var(--pixel);\n  font-size: 11px;\n  padding: 1px 6px;\n  border: 2px solid currentColor;\n  border-radius: 3px;\n}\n.status.ok {\n  color: var(--good);\n}\n.status.no {\n  color: #c0533a;\n}\n\n.projects label {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px dashed var(--soft);\n  word-break: break-all;\n}\n.projects label span {\n  flex: 1;\n}\n.projects small {\n  color: var(--muted);\n  white-space: nowrap;\n}\n\ncode {\n  font-size: 11px;\n  background: var(--soft);\n  padding: 1px 4px;\n  border-radius: 3px;\n  word-break: break-all;\n}\n\n/* ---------- 첫 실행 ---------- */\n\n.welcome {\n  position: fixed;\n  inset: 0;\n  background: rgba(30, 18, 12, 0.55);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 20px;\n  z-index: 10;\n}\n.welcome .panel {\n  width: 100%;\n  max-width: 440px;\n  max-height: 100%;\n  overflow-y: auto;\n  padding: 20px;\n}\n.welcome canvas {\n  width: 144px;\n  height: 144px;\n  display: block;\n  margin: 0 auto 6px;\n}\n.welcome h2 {\n  text-align: center;\n  font-size: 17px;\n}\n.welcome .steps {\n  display: flex;\n  justify-content: center;\n  gap: 6px;\n  margin-bottom: 12px;\n}\n.welcome .steps i {\n  width: 10px;\n  height: 10px;\n  background: var(--soft);\n  border: 2px solid var(--line);\n}\n.welcome .steps i.on {\n  background: var(--accent);\n}\n.welcome .nav {\n  display: flex;\n  justify-content: space-between;\n  margin-top: 16px;\n}\n\n.toast {\n  position: fixed;\n  left: 50%;\n  bottom: 18px;\n  transform: translateX(-50%);\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  font-family: var(--pixel);\n  font-size: 12px;\n  background: var(--ink);\n  color: var(--bg);\n  padding: 8px 14px;\n  border-radius: 3px;\n  box-shadow: 3px 3px 0 var(--shadow);\n  z-index: 20;\n}\n\n/* [옵시디언] 강제 우선순위 없이 선택자를 세게 해서 hidden 이 늘 이긴다 (id 두 개 몫) */\n[hidden]:not(#kc-a):not(#kc-b) {\n  display: none;\n}\n\ninput {\n  accent-color: var(--accent);\n}\n\n.chart .b.zero {\n  border: none;\n  min-height: 0;\n}\n\n/* ---------- 상점 ---------- */\n\n.wallet {\n  text-align: center;\n  padding: 14px;\n}\n.wallet .coins {\n  font-family: var(--pixel);\n  font-size: 26px;\n  color: var(--accent);\n  margin-bottom: 2px;\n}\n/* 간식·장난감 미리보기. 악세사리는 고양이가 쓴 모습(canvas)으로 보여 준다 */\n.item .art {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  height: 82px;\n}\n.item .price {\n  font-family: var(--pixel);\n  font-size: 11px;\n  color: var(--muted);\n  margin-top: 2px;\n}\n.item .own {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  font-family: var(--pixel);\n  font-size: 11px;\n  font-weight: 700;\n  color: var(--accent);\n}\n.item .need {\n  font-size: 10px;\n  color: var(--muted);\n}\n.item .btn.buy {\n  font-size: 11px;\n  /* 사기 | 사용법 두 개가 좁은 카드에서도 한 줄에 들어가게 */\n  padding: 3px 8px;\n  margin-top: 2px;\n}\n\n/* ---------- 통계 도표 ---------- */\n\n/* 고양이가 읽어 주는 한 줄 */\n.insight {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 10px 14px;\n}\n.insight canvas {\n  /* 쓰고 있는 악세사리가 보일 만큼 크게.\n     고양이는 캔버스 아래쪽에 서 있어서(발이 44/48 줄) 그대로 두면 글보다 낮아 보인다. 몸 가운데가 상자 가운데에 오게 끌어올린다 */\n  /* 고양이 몸 가운데는 캔버스 위에서 80% 쯤. 바깥 여백으로 그 점이 글줄 가운데에 오게 한다 */\n  width: 104px;\n  height: 104px;\n  margin: -63px 0 -1px;\n  flex: none;\n  image-rendering: pixelated;\n}\n.insight p {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.5;\n}\n\n.stat .d .up {\n  color: #3f9d6a;\n}\n.stat .d .down {\n  color: #c0533a;\n}\n\n/* 요일 × 시간 히트맵 */\n.heat {\n  display: grid;\n  grid-template-columns: 22px repeat(24, 1fr);\n  gap: 2px;\n  align-items: center;\n}\n.heat .lab {\n  font-size: 9px;\n  color: var(--muted);\n  text-align: right;\n  padding-right: 3px;\n}\n.heat .cell {\n  aspect-ratio: 1;\n  border-radius: 2px;\n  background: color-mix(in srgb, var(--accent) calc(var(--a) * 100%), var(--line) 22%);\n}\n.heathours {\n  display: grid;\n  grid-template-columns: 22px repeat(24, 1fr);\n  gap: 2px;\n  margin-top: 4px;\n  font-size: 9px;\n  color: var(--muted);\n  text-align: center;\n}\n\n/* 집중 구간 분포 */\n.chart.focus {\n  height: 90px;\n}\n\n/* 코인 흐름 */\n.flow {\n  display: flex;\n  align-items: flex-end;\n  gap: 4px;\n  height: 90px;\n}\n.flow .fcol {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  height: 100%;\n}\n.flow .pair {\n  flex: 1;\n  width: 100%;\n  display: flex;\n  align-items: flex-end;\n  justify-content: center;\n  gap: 1px;\n}\n.flow .e,\n.flow .s {\n  width: 45%;\n  min-height: 1px;\n  border-radius: 2px 2px 0 0;\n}\n/* 번 코인은 파랑, 쓴 코인은 빨강. 나란히 서 있어도 한눈에 갈리게 */\n.flow .e {\n  background: #2f7de1;\n}\n.flow .s {\n  background: #e5383b;\n}\n.flow-legend {\n  display: flex;\n  gap: 12px;\n  margin-top: 8px;\n  font-size: 11px;\n  color: var(--muted);\n}\n.flow-legend i {\n  display: inline-block;\n  width: 10px;\n  height: 10px;\n  border-radius: 2px;\n  margin-right: 4px;\n  vertical-align: -1px;\n}\n.flow .lab {\n  font-size: 9px;\n  color: var(--muted);\n  margin-top: 3px;\n}\n\n\n/* 배부름·기운 게이지 */\n.gauge {\n  display: grid;\n  grid-template-columns: 96px 1fr 34px;\n  align-items: center;\n  gap: 10px;\n  margin: 4px 0;\n}\n.gauge .gl {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-weight: 600;\n}\n.gauge b {\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n.gauge.low .bar i {\n  background: #e5383b;\n}\n.gauge-note {\n  margin: 6px 0 0;\n  font-size: 12px;\n}\n\n/* 연결할 도구 고르기 (첫 안내·설정). 지금 모드는 눌린 버튼 */\n.tool-pick {\n  display: flex;\n  gap: 8px;\n  margin: 6px 0 10px;\n}\n.tool-pick .btn {\n  flex: 1;\n  justify-content: center;\n}\n.tool-pick .btn small {\n  opacity: 0.8;\n  font-weight: 400;\n}\n\n/* 첫 안내의 개인정보 안내 상자 */\n.privacy {\n  display: flex;\n  gap: 10px;\n  align-items: flex-start;\n  margin: 10px 0;\n  padding: 10px 12px;\n  background: #eef6ff;\n  border: 2px solid #2f7de1;\n  border-radius: 6px;\n  text-align: left;\n}\n.privacy p {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.55;\n}\n/* 하위 폴더 (1.6.0) */\n.projects .sub-toggle {\n  display: block;\n  margin: 2px 0 2px 26px;\n  padding: 2px 8px;\n  font-size: 11px;\n}\n.projects label.sub {\n  font-size: 12px;\n}\n.projects label.sub input:disabled + span {\n  color: var(--muted);\n}\n/* 프로젝트 더보기 */\n.projects .more {\n  margin-top: 6px;\n  width: 100%;\n}\n\n/* ---------- 통계: 대시보드 ---------- */\n.dash {\n  padding: 4px 14px;\n}\n.dash-row {\n  display: grid;\n  grid-template-columns: 76px 1fr 1fr;\n  align-items: center;\n  gap: 12px;\n  padding: 12px 0;\n  border-bottom: 1px dashed color-mix(in srgb, var(--line) 18%, transparent);\n}\n.dash-row:last-child {\n  border-bottom: 0;\n}\n.dash-when {\n  font-weight: 700;\n  font-size: 14px;\n}\n.dash-cell {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.dash-k {\n  font-size: 11px;\n  color: var(--muted);\n}\n.dash-v {\n  font-size: 20px;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n  letter-spacing: -0.3px;\n}\n\n/* ---------- 통계: 고양이의 가계부 (줄 공책) ---------- */\n.ledger {\n  background:\n    repeating-linear-gradient(180deg, transparent 0 27px, #eadfcd 27px 28px),\n    #fffdf7;\n  border-left: 6px double #e5a3a3;\n  padding: 12px 16px 14px 18px;\n}\n.ledger-cat + .ledger-cat {\n  margin-top: 12px;\n}\n.ledger-head {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 14px;\n}\n.ledger-head .muted {\n  font-size: 11px;\n}\n.ledger-sum {\n  margin-left: auto;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n}\n.ledger-sum::after {\n  content: ' C';\n  font-size: 11px;\n  color: var(--muted);\n}\n.ledger ul {\n  list-style: none;\n  margin: 4px 0 0;\n  padding: 0 0 0 24px;\n}\n.ledger li {\n  display: flex;\n  align-items: baseline;\n  gap: 6px;\n  line-height: 28px;\n  font-size: 13px;\n}\n.ledger-x {\n  color: var(--muted);\n  font-size: 12px;\n}\n.ledger-dots {\n  flex: 1;\n  border-bottom: 2px dotted #cdbda6;\n  transform: translateY(-4px);\n}\n.ledger-amt {\n  font-variant-numeric: tabular-nums;\n}\n.ledger-total {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin-top: 12px;\n  padding-top: 8px;\n  border-top: 3px double #3a2118;\n  font-size: 15px;\n}\n.ledger-total .muted {\n  font-size: 12px;\n}\n\n/* 상점 페이지 버튼 */\n.shop-jump .chip small {\n  margin-left: 4px;\n  font-size: 10px;\n  color: var(--muted);\n}\n.shop-jump .chip.on small {\n  color: inherit;\n}\n.shop-page-sub {\n  margin: 10px 0 8px;\n}\n\n/* 어두운 화면에서도 가계부·안내 상자가 읽히게 */\n\n:root.dark .ledger {\n    background:\n      repeating-linear-gradient(180deg, transparent 0 27px, #3a2f28 27px 28px),\n      var(--panel);\n    border-left-color: #8a4b4b;\n  }\n:root.dark .ledger-dots {\n    border-bottom-color: #5a4a3e;\n  }\n:root.dark .ledger-total {\n    border-top-color: var(--ink);\n  }\n:root.dark .privacy {\n    background: #1f2a38;\n    border-color: #5a8fd6;\n  }\n\n\n/* 장난감 미리보기 */\n.toy-peek {\n  width: 200px;\n}\n.toy-peek .stagebox {\n  position: relative;\n}\n.toy-peek .toyart {\n  position: absolute;\n  right: 14px;\n  bottom: 8px;\n  animation: toy-bob 0.7s steps(2) infinite;\n}\n@keyframes toy-bob {\n  50% {\n    transform: translateY(-5px);\n  }\n}\n\n/* ---------- 업적: 묶음·난이도·보상 ---------- */\n.ach-cat {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  margin: 18px 0 8px;\n  font-size: 15px;\n}\n.ach-cat .muted {\n  font-size: 12px;\n  font-weight: 400;\n}\n.badge {\n  position: relative;\n}\n.badge .tier {\n  position: absolute;\n  top: 6px;\n  left: 6px;\n  padding: 1px 5px;\n  font-size: 10px;\n  font-weight: 700;\n  border-radius: 3px;\n  background: var(--soft);\n  color: var(--muted);\n}\n.tier-normal .tier {\n  background: #e6f0fb;\n  color: #2f6fb8;\n}\n.tier-hard .tier {\n  background: #fde7e3;\n  color: #c0533a;\n}\n.tier-legend .tier {\n  background: #fff2c4;\n  color: #9a6b00;\n}\n.tier-legend:not(.locked) {\n  border-color: #e9b93a;\n  box-shadow: 3px 3px 0 #e9b93a;\n}\n.badge .reward {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  align-items: center;\n  gap: 3px;\n  margin: 4px 0 2px;\n  padding: 3px 4px;\n  font-size: 11px;\n  background: var(--soft);\n  border-radius: 4px;\n}\n.badge .reward small {\n  color: var(--muted);\n  font-size: 10px;\n}\n.badge .prog {\n  font-size: 10px;\n}\n.ach-filter {\n  margin-bottom: 4px;\n}\n\n/* ---------- 개발자 모드 버튼 (배포 전에 지운다) ---------- */\n\n.dev-toggle {\n  position: absolute;\n  top: 6px;\n  right: 8px;\n  z-index: 2;\n  font-family: var(--pixel);\n  font-size: 10px;\n  padding: 2px 7px;\n  background: var(--panel);\n  color: var(--muted);\n  border: 2px dashed var(--line);\n  border-radius: 3px;\n  cursor: pointer;\n  opacity: 0.7;\n}\n.dev-toggle:hover {\n  opacity: 1;\n}\n.dev-toggle.on {\n  opacity: 1;\n  color: #fff;\n  background: #6b4fd8;\n  border: 2px solid #3a2a86;\n}\n\n/* ---------- 통계: 위로 한마디 (누르면 다른 말) ---------- */\n\n.panel.insight {\n  cursor: pointer;\n}\n\n/* ---------- 설정: 초기화 ---------- */\n\n.panel.danger {\n  border-color: #c0533a;\n}\n.btn.danger {\n  background: #c0533a;\n  border-color: #7a2a1a;\n  color: #fff;\n}\n.btn.danger:hover {\n  background: #a8452f;\n}\n#reset-input {\n  width: 100%;\n  box-sizing: border-box;\n  border-color: #c0533a;\n}\n\n/* ---------- 퀘스트: 머리의 새로고침 버튼, 난이도 딱지 ---------- */\n\n.quest-head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px;\n}\n/* 새 퀘스트 버튼은 소제목과 같은 줄 높이에 */\n.quest-head .btn {\n  flex: none;\n  margin-top: 0;\n}\n.qtier {\n  display: inline-block;\n  font-family: var(--pixel);\n  font-size: 10px;\n  line-height: 1;\n  padding: 3px 5px;\n  margin-right: 6px;\n  border-radius: 3px;\n  color: #fff;\n  vertical-align: 1px;\n}\n.qtier-hard { background: #c0533a; }\n.qtier-normal { background: #d99a2b; }\n.qtier-easy { background: #4f9d6c; }\n\n/* ---------- 팝업 (가계부 자세히 보기·모션 설정하기) ---------- */\n\n.modal {\n  position: fixed;\n  inset: 0;\n  background: rgba(30, 18, 12, 0.55);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 16px;\n  z-index: 20;\n}\n.modal[hidden] {\n  display: none;\n}\n.modal-box {\n  width: 100%;\n  max-width: 500px;\n  max-height: 100%;\n  overflow-y: auto;\n  padding: 16px;\n}\n.modal-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  margin-bottom: 8px;\n}\n.modal-top h2 {\n  margin: 0;\n}\n.h2-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.btn.small {\n  padding: 3px 8px;\n  font-size: 11px;\n}\n.ledger li.ledger-more {\n  color: var(--muted);\n  font-size: 12px;\n  justify-content: flex-start;\n}\n\n.insight-txt p {\n  margin: 0;\n}\n.insight-txt .book-line {\n  font-weight: 700;\n  margin-bottom: 4px;\n}\n.insight-txt .book-line small {\n  display: block;\n  font-weight: 400;\n  color: var(--muted);\n  font-size: 11px;\n}\n\n/* ---------- 어려운 말 옆 (i) 와 설명 말풍선 ---------- */\n\n.info {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 13px;\n  height: 13px;\n  margin-left: 4px;\n  border: 1.5px solid var(--muted);\n  border-radius: 50%;\n  color: var(--muted);\n  font-family: Georgia, serif;\n  font-style: italic;\n  font-weight: 700;\n  font-size: 9px;\n  line-height: 1;\n  vertical-align: 1px;\n  cursor: help;\n}\n.info:hover,\n.info:focus {\n  border-color: var(--accent);\n  color: var(--accent);\n  outline: none;\n}\n.tip {\n  position: fixed;\n  z-index: 30;\n  max-width: 260px;\n  padding: 8px 10px;\n  background: var(--ink);\n  color: var(--bg);\n  font-size: 12px;\n  line-height: 1.5;\n  border-radius: 4px;\n  box-shadow: 2px 2px 0 var(--shadow);\n  pointer-events: none;\n}\n.tip[hidden] {\n  display: none;\n}\n\n/* ---------- 설정: 모션 카드 ---------- */\n\n.mcards {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));\n  gap: 10px;\n}\n.mcard {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 10px 12px;\n  min-width: 0;\n}\n.mcard-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.mcard small {\n  font-size: 11px;\n  line-height: 1.4;\n  min-height: 2.8em;\n}\n.mtag {\n  flex: none;\n  font-family: var(--pixel);\n  font-size: 10px;\n  padding: 2px 6px;\n  border-radius: 3px;\n  background: var(--soft);\n  color: var(--muted);\n}\n/* 여러 개 고르는 칸은 글씨만 강조 (진한 딱지는 카드 제목보다 튀었다) */\n.mcard.multi .mtag {\n  color: var(--accent);\n}\n/* 고른 모션들. 여러 개면 옆으로 넘겨 본다 */\n.mstrip {\n  display: flex;\n  justify-content: safe center; /* 하나뿐이면 가운데, 넘치면 처음부터 */\n  gap: 6px;\n  overflow-x: auto;\n  scroll-snap-type: x mandatory;\n  padding: 4px 0 6px;\n  min-height: 104px;\n}\n.mthumb {\n  flex: none;\n  width: 84px;\n  scroll-snap-align: start;\n  text-align: center;\n  font-size: 11px;\n  line-height: 1.3;\n  cursor: zoom-in;\n}\n.mthumb canvas {\n  display: block;\n  width: 72px;\n  height: 72px;\n  margin: 0 auto 2px;\n  image-rendering: pixelated;\n  background: var(--soft);\n  border-radius: 4px;\n}\n.mcard-empty {\n  margin: auto 0;\n  font-size: 12px;\n}\n.mcard-btn {\n  align-self: stretch;\n  justify-content: center;\n  margin-top: auto; /* 같은 줄 카드끼리 버튼 높이를 맞춘다 (모션 이름이 두 줄이어도) */\n}\n\n/* ---------- 모션 편집 창 ---------- */\n\n.modal-motion .modal-box {\n  max-width: 540px;\n}\n.medit-sub {\n  font-size: 12px;\n  margin: 0 0 10px;\n}\n.medit-top {\n  display: flex;\n  gap: 10px;\n  align-items: stretch;\n}\n.medit-preview {\n  flex: none;\n  width: 116px;\n  text-align: center;\n  font-size: 11px;\n}\n.medit-preview canvas {\n  display: block;\n  width: 108px;\n  height: 108px;\n  margin: 0 auto 4px;\n  image-rendering: pixelated;\n  background: var(--soft);\n  border-radius: 4px;\n}\n.mzone-wrap {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n}\n.mzone-lbl,\n.mpool-lbl {\n  font-family: var(--pixel);\n  font-size: 11px;\n  color: var(--muted);\n  margin-bottom: 4px;\n}\n.mzone {\n  flex: 1;\n  display: flex;\n  flex-wrap: wrap;\n  align-content: flex-start;\n  gap: 6px;\n  padding: 8px;\n  min-height: 90px;\n  border: 2px dashed var(--line);\n  border-radius: 4px;\n  background: var(--soft);\n}\n.mzone.over,\n.mpool.over {\n  border-color: var(--accent);\n  background: color-mix(in srgb, var(--accent) 12%, transparent);\n}\n.mzone-empty {\n  margin: auto;\n  color: var(--muted);\n  font-size: 12px;\n}\n.msearch {\n  width: 100%;\n  box-sizing: border-box;\n  margin: 10px 0 6px;\n}\n.mpool {\n  border: 2px dashed transparent;\n  border-radius: 4px;\n  padding: 2px;\n  max-height: 260px;\n  overflow-y: auto;\n}\n.mpool-lbl {\n  margin-top: 6px;\n}\n.mpool-row {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.mchip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 4px 8px;\n  font-size: 12px;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  cursor: grab;\n  user-select: none;\n}\n.mchip:hover {\n  border-color: var(--accent);\n}\n.mchip.picked {\n  opacity: 0.45;\n}\n.mchip.locked {\n  cursor: pointer;\n  border-style: dashed;\n  color: var(--muted);\n}\n.mchip.dragging {\n  opacity: 0.3;\n}\n.mchip small {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n}\n.mchip .mx {\n  font-style: normal;\n  color: var(--muted);\n  margin-left: 2px;\n}\n.modal-foot {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 12px;\n}\n\n/* ---------- 모든 탭: 소제목(섹션) 사이를 넉넉히 띄우고 점선으로 나눈다 (처음엔 통계·설정만 그랬다) ---------- */\n/* 탭 맨 위 제목은 빼고, 탭 바로 아래 소제목과 탭 안 묶음(section)의 첫 소제목에 건다 */\n#view > h2,\n#view > .h2-row,\n#view > section > h2:first-child,\n#view > section > .h2-row:first-child,\n#view > section > .quest-head:first-child,\n#view > .ach-cat {\n  margin-top: 30px;\n  padding-top: 18px;\n  border-top: 2px dashed var(--soft-line, rgba(58, 33, 24, 0.18));\n}\n#view > .h2-row h2,\n#view > section > .h2-row h2,\n#view > section > .quest-head h2 {\n  margin-top: 0;\n}\n/* 업적은 필터 바로 아래 첫 묶음 위에는 선을 긋지 않는다 */\n#view > .shop-jump + .ach-cat {\n  margin-top: 12px;\n  padding-top: 0;\n  border-top: none;\n}\n#view > h2:first-child,\n#view > .h2-row:first-child,\n#view > section:first-child > h2:first-child,\n#view > section:first-child > .h2-row:first-child {\n  margin-top: 4px;\n  padding-top: 0;\n  border-top: none;\n}\n\n:root.dark #view > h2,\n:root.dark #view > .h2-row,\n:root.dark #view > section > h2:first-child,\n:root.dark #view > section > .h2-row:first-child,\n:root.dark #view > section > .quest-head:first-child,\n:root.dark #view > .ach-cat {\n    border-top-color: rgba(244, 233, 223, 0.16);\n  }\n\n/* 소제목 줄: 제목은 왼쪽, 그 구역의 버튼(head-act)은 오른쪽 끝에 세로 가운데로 */\n.h2-row {\n  justify-content: space-between;\n  align-items: center;\n  margin-bottom: 10px;\n}\n.h2-row h2 {\n  margin-bottom: 0;\n}\n/* 소제목 옆 버튼: 제목보다 튀지 않게 작고 차분하게. 지금 눌러야 하는 것(밥이 모자람·퀘스트 새로 받기)만 alert 로 색을 준다 */\n.btn.head-act {\n  flex: none;\n  padding: 3px 9px;\n  font-size: 11px;\n  color: var(--ink);\n  background: var(--panel);\n  border-width: 1.5px;\n  border-color: color-mix(in srgb, var(--line) 45%, transparent);\n  box-shadow: none;\n}\n.btn.head-act:hover {\n  border-color: var(--line);\n  background: var(--soft);\n}\n.btn.head-act.alert {\n  color: #fff;\n  background: var(--accent);\n  border-color: var(--accent);\n}\n.btn.head-act.alert:hover {\n  background: var(--accent-hover);\n}\n\n/* ---------- 상점: 먹이 카드의 배부름·기운 ---------- */\n\n.panel.item {\n  position: relative;\n}\n.food-gain {\n  font-size: 11px;\n  color: var(--muted);\n  margin-top: 2px;\n}\n/* 프리미엄 먹이의 효과 한 줄 (배부름·기운 줄 밑) */\n.food-fx {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  font-size: 11px;\n  line-height: 1.35;\n  color: #b07a12;\n  margin-top: 1px;\n}\n/* 배부름·기운: 아이콘 + 숫자 한 줄 */\n.food-gain {\n  display: inline-flex;\n  gap: 8px;\n  white-space: nowrap;\n}\n.food-gain span {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n}\n.panel.item.premium {\n  box-shadow: inset 0 0 0 2px #f2cf63;\n}\n/* ---------- 알림: 누르면 스르륵 ---------- */\n\n.toast {\n  cursor: pointer;\n  transition: opacity 0.3s ease, translate 0.3s ease;\n}\n.toast.out {\n  opacity: 0;\n  translate: 0 10px;\n}\n\n/* ---------- 대시보드 맨 위: 전체 토큰 ---------- */\n\n.dash-total {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  padding-bottom: 10px;\n  margin-bottom: 4px;\n  border-bottom: 1px dashed var(--line);\n}\n.dash-total-v b {\n  font-size: 24px;\n}\n.dash-total-v .muted {\n  margin-left: 8px;\n  font-size: 13px;\n}\n\n/* ---------- 자랑 카드 ---------- */\n\n.modal-card .modal-box {\n  max-width: 820px;\n}\n/* 8차: 왼쪽 미리보기 · 오른쪽 고르기. 창이 좁으면 위아래로 */\n.card-edit {\n  display: grid;\n  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);\n  gap: 14px;\n  align-items: start;\n}\n@media (max-width: 720px) {\n  .card-edit { grid-template-columns: 1fr; }\n}\n.card-opts .copt { margin-bottom: 10px; }\n.card-opts .copt > b { display: block; font-size: 12px; margin-bottom: 4px; }\n.card-opts .chips { display: flex; flex-wrap: wrap; gap: 4px; }\n.card-opts .chip { font-size: 12px; }\n.card-opts .chip.swatch i { display: inline-block; width: 10px; height: 10px; border: 2px solid; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }\n.card-opts input[type='text'] { width: 100%; }\n.card-img {\n  display: block;\n  width: 100%;\n  border-radius: 4px;\n  box-shadow: 3px 3px 0 var(--shadow);\n}\n.card-actions {\n  flex-wrap: wrap;\n}\n\n/* ---------- 보물 상자 ---------- */\n\n.tbox {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));\n  gap: 8px;\n}\n.tcell {\n  position: relative;\n  text-align: center;\n  padding: 10px 6px 8px;\n}\n.tcell .pxi {\n  display: block;\n  margin: 4px auto 6px;\n}\n.tnm {\n  font-size: 11px;\n  line-height: 1.3;\n  word-break: keep-all;\n}\n.tcnt {\n  font-size: 11px;\n  color: var(--muted);\n}\n.tcell.unknown .pxi {\n  filter: brightness(0);\n  opacity: 0.18;\n}\n.tcell.unknown .tnm {\n  color: var(--muted);\n}\n.trar {\n  position: absolute;\n  top: 5px;\n  left: 5px;\n  font-size: 9px;\n  padding: 1px 4px;\n  border-radius: 3px;\n  color: #fff;\n  background: #9aa0aa;\n}\n.tr-rare .trar {\n  background: #3a6fb0;\n}\n.tr-legend .trar {\n  background: #e0a91e;\n}\n.tr-legend {\n  border-color: #e0a91e;\n}\n\n/* ---------- 동네 친구 도감 ---------- */\n\n/* 카드 크기를 모두 같게: 줄 높이를 똑같이(1fr) 두고, 부르기 칸은 카드 바닥에 붙인다.\n   TMI 를 펼친 카드만 두 줄을 차지한다 (dense 로 빈칸을 메운다) */\n.gbox {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));\n  grid-auto-rows: 1fr;\n  grid-auto-flow: row dense;\n  gap: 8px;\n}\n.gcell {\n  text-align: center;\n  padding: 8px 10px 10px;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  min-width: 0;\n}\n.gcell.open { grid-row: span 2; }\n.gcell.unknown { justify-content: center; }\n.gcell .fr-call { margin-top: auto; padding-top: 6px; }\n.fr-bar { width: 80%; height: 6px; margin: 3px 0 2px; background: var(--soft); border-radius: 3px; overflow: hidden; }\n.fr-bar i { display: block; height: 100%; background: var(--accent); }\n.gcell canvas {\n  display: block;\n  width: 96px;\n  height: 96px;\n  margin: -14px auto -4px;\n  image-rendering: pixelated;\n}\n.gcell.unknown canvas {\n  filter: brightness(0);\n  opacity: 0.16;\n}\n.gnm {\n  font-weight: 700;\n  font-size: 14px;\n}\n.glv {\n  font-size: 10px;\n  font-weight: 400;\n  padding: 1px 5px;\n  border-radius: 3px;\n  background: var(--soft);\n  color: var(--muted);\n  vertical-align: 1px;\n}\n.gsub {\n  font-size: 11px;\n  color: var(--muted);\n  line-height: 1.4;\n  margin-top: 2px;\n}\n.ghearts {\n  margin-top: 4px;\n}\n.ghearts span {\n  opacity: 0.2;\n  margin: 0 1px;\n}\n.ghearts span.on {\n  opacity: 1;\n}\n\n/* ---------- 오늘 기분 딱지 ---------- */\n\n.temper {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  font-size: 11px;\n  padding: 1px 6px 1px 4px;\n  margin-right: 6px;\n  border-radius: 3px;\n  background: var(--soft);\n  color: var(--ink);\n}\n.temper.t-playful {\n  background: #fff1c9;\n}\n.temper.t-grumpy {\n  background: #f9d9d2;\n}\n\n:root.dark .temper.t-playful,\n:root.dark .temper.t-grumpy {\n    color: #3a2118;\n  }\n\n\n/* ---------- 옷장: 왼쪽 고양이 · 오른쪽 인벤토리 ---------- */\n\n.closet {\n  display: grid;\n  grid-template-columns: 190px 1fr;\n  gap: 12px;\n  align-items: start;\n}\n/* 좁은 창(최소 460)에서도 두 칸을 유지한다. 한 칸으로 접으면 왼쪽 패널이 첫 화면을 다 차지해서 코스튬이 안 보였다 */\n@media (max-width: 540px) {\n  .closet {\n    grid-template-columns: 160px 1fr;\n    gap: 10px;\n  }\n  .closet-cat {\n    width: 144px;\n    height: 144px;\n  }\n}\n@media (max-width: 380px) {\n  .closet {\n    grid-template-columns: 1fr;\n  }\n}\n.closet-left {\n  position: sticky;\n  top: 0;\n  padding: 10px;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.closet-cat {\n  display: block;\n  width: 168px;\n  height: 168px;\n  margin: -20px auto -6px;\n  image-rendering: pixelated;\n}\n.wslots {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  font-size: 12px;\n}\n.wslot {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 3px 4px;\n  border-radius: 3px;\n}\n.wslot.on {\n  background: var(--soft);\n}\n.wslot-k {\n  flex: none;\n  width: 34px;\n  color: var(--muted);\n  font-size: 11px;\n}\n.wslot-v {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.wslot-v i {\n  color: var(--muted);\n  font-style: normal;\n  font-size: 11px;\n}\n.wslot-x {\n  flex: none;\n  border: none;\n  background: none;\n  color: var(--muted);\n  cursor: pointer;\n  font-size: 14px;\n  line-height: 1;\n  padding: 0 2px;\n}\n.wslot-x:hover {\n  color: var(--accent);\n}\n.btn.wide {\n  justify-content: center;\n}\n.wsaves-title {\n  font-size: 11px;\n  color: var(--muted);\n  /* 입은 칸 목록과 코디 저장을 점선으로 나눈다 (다른 탭 소제목과 같은 구분) */\n  margin-top: 10px;\n  padding-top: 10px;\n  border-top: 2px dashed var(--soft-line, rgba(58, 33, 24, 0.18));\n}\n.wsaves {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n.wsave {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  font-size: 12px;\n}\n/* 코디 지우기: 좁은 왼쪽 패널에 들어가게 × 한 글자짜리 */\n.wsave .wsave-del {\n  padding: 3px 6px;\n  color: var(--muted);\n}\n.wsave .wsave-del:not(:disabled):hover {\n  color: #c0533a;\n  border-color: #c0533a;\n}\n.wsave span {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  line-height: 1.2;\n}\n.wsave small {\n  color: var(--muted);\n  font-size: 10px;\n}\n.wsave .btn.small {\n  padding: 2px 6px;\n  font-size: 10px;\n}\n.closet-right {\n  min-width: 0;\n}\n.closet-right .wardrobe {\n  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));\n}\n.ward-tabs,\n.costume-tabs {\n  flex-wrap: wrap;\n  margin-bottom: 8px;\n}\n/* 인벤토리의 분류 줄(코스튬·밥… / 전체·세트·머리…)은 따라 붙지 않고 처음 자리에 둔다.\n   둘 다 붙으면 두 줄이 겹쳤고, 큰 분류 줄만 붙여도 따라 붙는 왼쪽 패널 아래쪽(코디 저장)이 창 밖으로 밀렸다 */\n.inv-pages,\n.closet-right .ward-tabs {\n  position: static;\n}\n.closet-right .ward-tabs {\n  padding-top: 0;\n  margin-top: 0;\n}\n/* 카드 왼쪽 위 칸 딱지 (머리·얼굴…) */\n.wtag {\n  position: absolute;\n  top: 5px;\n  left: 5px;\n  font-size: 9px;\n  padding: 1px 4px;\n  border-radius: 3px;\n  background: var(--soft);\n  color: var(--muted);\n  z-index: 1;\n}\n.witem {\n  position: relative;\n}\n/* 인벤토리 큰 분류 (코스튬 · 밥 · 간식 · 장난감 · 보물 재료) */\n.inv-pages {\n  flex-wrap: wrap;\n  margin-bottom: 10px;\n}\n/* 보물 공방 탭의 하위 메뉴 (보물 공방 · 보물 상자). 바로 밑 제목에는 점선을 긋지 않는다 */\n#view > .ws-pages {\n  margin-top: 0;\n}\n#view > .ws-pages + h2 {\n  margin-top: 8px;\n  padding-top: 0;\n  border-top: none;\n}\n/* 밥·간식·장난감 카드는 버튼이 두 개라 코스튬 카드보다 조금 넓게 */\n.closet-right .wardrobe.inv-grid {\n  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));\n}\n.inv-item {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  cursor: default;\n}\n.inv-item .hint {\n  margin-top: auto;\n  padding-top: 6px;\n}\n/* 인벤토리 카드(코스튬 · 밥 · 간식 · 장난감)도 상점처럼 한 규격: 그림 · 이름 · 정보 · 버튼 네 칸의 높이를 고정해\n   모든 카드가 같다 (2026-09-27. 탭마다 가장 큰 내용을 재서 정했다).\n   [옵시디언] 데스크톱판은 카드 안을 부모 그리드 칸에 맞추지만 옵시디언 리뷰에 맞춰 flex + 칸마다 고정 높이로 같은 규격을 만든다 */\n.wardrobe.inv-uni {\n  row-gap: 12px;\n}\n.inv-uni > .panel.item {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 4px;\n  padding: 10px 8px 12px;\n}\n.inv-uni > .item > * {\n  margin: 0;\n  flex: none;\n}\n/* 그림 96 (코스튬) · 이름 두 줄 · 정보 38 (줄다리기: 설명 + 난이도 한 줄) · 버튼 29 */\n.inv-uni > .item .pv {\n  height: 96px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.inv-uni > .item .nm {\n  height: 36px;\n}\n.inv-uni > .item .fx {\n  height: 38px;\n  overflow: hidden;\n}\n.inv-uni > .item .hint {\n  height: 29px;\n}\n/* 인벤토리 코스튬은 가운데 칸에 세트 전용 모션 버튼만, 아래 칸에 '착용 중' 글자만 들어가서 따로 더 낮게 */\n.inv-uni.inv-cos > .item .fx {\n  height: 22px;\n}\n.inv-uni.inv-cos > .item .hint {\n  height: 16px;\n  min-height: 0;\n}\n.inv-uni > .item .nm {\n  align-self: stretch;\n  text-align: center;\n  line-height: 1.25;\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n}\n.inv-uni > .item .fx {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 4px;\n  align-self: start;\n}\n.inv-uni > .item .fx > * {\n  margin: 0;\n}\n.inv-uni > .item .hint {\n  display: flex;\n  flex-wrap: nowrap;\n  justify-content: center;\n  align-items: center;\n  gap: 4px;\n  align-self: start;\n  min-height: 24px;\n  margin: 0;\n  padding: 0;\n}\n/* 왼쪽 좁은 패널의 배부름·기운 게이지: 이름 칸을 줄이고 줄마다 한 칸씩 */\n.inv-gauge .gauge {\n  grid-template-columns: 58px 1fr 26px;\n  gap: 6px;\n  font-size: 12px;\n}\n.inv-note {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.45;\n  word-break: keep-all;\n}\n\n/* 7차: 세트 전용 모션 · 장난감 시연 */\n.btn.setmo { margin: 4px auto 0; display: inline-flex; }\n.setmo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }\n.setmo-cell { background: var(--soft); border-radius: 10px; padding: 8px; text-align: center; }\n.setmo-cell canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; }\n.setmo-cell .nm { font-weight: 700; margin-top: 4px; font-size: 12px; }\n.setmo-cell.locked canvas { filter: grayscale(0.4) opacity(0.42); }\n/* 친구에게 선물하기 */\n.gift-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; max-height: 52vh; overflow: auto; }\n.gift-cell { position: relative; background: var(--soft); border: 2px solid transparent; border-radius: 10px; padding: 8px; text-align: center; cursor: pointer; font: inherit; color: inherit; }\n.gift-cell.on { border-color: var(--accent); }\n.gift-cell canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; }\n.gift-cell .nm { font-weight: 700; margin-top: 4px; font-size: 12px; }\n.gift-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }\n/* 장난감 사용법 (글로만 설명) */\n.toy-guide-head { display: flex; align-items: center; gap: 12px; margin: 10px 0 4px; }\n.toy-guide-head svg { flex: none; image-rendering: pixelated; }\n.toy-guide-head p { margin: 0; font-size: 12px; }\n.toy-guide { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }\n.toy-guide li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--soft); border-radius: 8px; }\n.toy-guide li svg { flex: none; margin-top: 2px; }\n.toy-guide b { display: block; font-size: 13px; }\n.toy-guide p { margin: 2px 0 0; font-size: 12px; line-height: 1.5; word-break: keep-all; }\n\n/* 7차 업적 카드의 팁 */\n.badge .ach-tip { display: flex; gap: 4px; align-items: flex-start; font-size: 11px; color: #8a6a3a; background: #fff6dc; border-radius: 6px; padding: 3px 6px; margin: 4px 0; text-align: left; line-height: 1.35; }\n.badge.locked .ach-tip { opacity: 0.9; }\n\n/* 7차: 털색 고르기 */\n.fur-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 10px; max-height: 60vh; overflow: auto; }\n.fur-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--panel); border: 2px solid color-mix(in srgb, var(--line) 20%, transparent); border-radius: 10px; padding: 6px; cursor: pointer; font: inherit; color: inherit; }\n/* 48칸 캔버스에서 고양이 둘레(가운데 아래 24칸)만 두 배로 보여 준다 */\n.fur-cell .fur-view { display: block; width: 100%; aspect-ratio: 1; overflow: hidden; }\n.fur-cell canvas { display: block; width: 200%; margin: -104% 0 0 -50%; image-rendering: pixelated; }\n.fur-cell.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }\n.fur-cell.locked { cursor: default; opacity: 0.55; filter: grayscale(0.6); }\n.fur-cell .nm { font-weight: 700; font-size: 12px; }\n.fur-cell .lv { font-size: 10px; color: var(--muted); display: inline-flex; gap: 2px; align-items: center; min-height: 12px; }\n/* 첫 실행 안내의 귀 고르기 (2026-10-10): 이름 칸 밑에 작게, 넘치면 안에서 스크롤 */\n/* 새로 생긴 것 (업데이트 뒤 처음 한 번, 2026-10-10) */\n.wn-list { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 6px; max-height: 58vh; overflow: auto; }\n.wn-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 8px; background: var(--soft); }\n.wn-row b { font-size: 13px; }\n.wn-ver { margin: 6px 2px 0; font-size: 12px; font-weight: 700; opacity: 0.75; }\n.wn-ver:first-child { margin-top: 0; }\n.wn-ver small { margin-left: 4px; font-weight: 400; opacity: 0.8; }\n.wn-row .muted { font-size: 11px; line-height: 1.4; word-break: keep-all; }\n.wn-row .btn { white-space: nowrap; }\n.star-modal .modal-box { max-width: 360px; }\n.star-ask { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 6px 0 14px; text-align: center; }\n.star-ask p { margin: 0; font-size: 13px; line-height: 1.5; word-break: keep-all; }\n.star-ask-btns { display: flex; gap: 8px; justify-content: center; }\n/* 코스튬 제안하기 (2.7.0): 상점·옷장 코스튬 칸 맨 아래, 별 안내 창 아래 */\n.cos-idea { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; font-size: 12px; color: var(--muted, #8a8a8a); text-align: center; word-break: keep-all; }\n.cos-idea > span { display: inline-flex; align-items: center; gap: 4px; }\n.star-modal .cos-idea { margin-top: 2px; padding-top: 10px; border-top: 1px dashed currentColor; border-top-color: rgba(128,128,128,.3); }\n.fur-grid.w-ears { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-top: 4px; max-height: 236px; }\n.w-ears .fur-cell { padding: 4px; }\n.w-ears .fur-cell .nm { font-size: 10px; line-height: 1.2; word-break: keep-all; }\n\n/* 7차: 동네 친구 */\n.gcell { cursor: pointer; }\n.gcell canvas.fart { display: block; width: 96px; height: 96px; margin: -14px auto -4px; image-rendering: pixelated; }\n.fr-nick { font-size: 11px; color: var(--muted); }\n.fr-tmi { text-align: left; font-size: 11px; margin: 6px 0 4px; padding-left: 16px; line-height: 1.45; }\n.fr-tmi li + li { margin-top: 3px; }\n/* 친구 좌우명: TMI 위에 옅은 상자로 */\n.fr-motto { align-self: stretch; margin: 8px 0 2px; padding: 6px 8px; background: var(--soft); border-radius: 6px; font-size: 12px; font-weight: 700; line-height: 1.4; word-break: keep-all; }\n.fr-motto small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); margin-bottom: 1px; }\n.fr-call { margin-top: 6px; }\n.fr-call .btn { display: inline-flex; gap: 4px; align-items: center; }\n.fr-now { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }\n\n/* ---------- UI 점검 (2026-09-24): 좁은 창·정렬·다크 모드·키보드 ---------- */\n\n/* 탭 일곱 개가 가장 좁은 창(460)에서도 다 보이게. 예전엔 '설정' 탭이 오른쪽으로 밀려 숨었다 */\n@media (max-width: 560px) {\n  .tabs {\n    gap: 0;\n  }\n  .tabs button {\n    gap: 3px;\n    padding: 7px 5px 6px;\n  }\n}\n/* 탭이 여덟 개(보물 공방 추가)라 아주 좁은 창에서는 아이콘을 빼고 글자만 */\n@media (max-width: 540px) {\n  .tabs button > svg,\n  .tabs button > .pxi {\n    display: none;\n  }\n}\n\n/* 키보드로 옮겨 다닐 때 지금 어디인지 보이게 */\n.btn:focus-visible,\n.chip:focus-visible,\n.tabs button:focus-visible,\n.mchip:focus-visible,\n.fur-cell:focus-visible,\n[role='button']:focus-visible,\nselect:focus-visible,\ninput:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n/* 0개인 칸 거르기 버튼은 흐리게 (눌러도 빈 목록) */\n.chip.empty {\n  color: var(--muted);\n  border-style: dashed;\n}\n\n/* 코스튬 카드: 48칸 캔버스에서 고양이와 옷이 있는 곳(가로 7~41, 세로 14~48)만 크게 보여 준다.\n   예전엔 고양이가 카드 아래쪽에 작게 앉아 있고 위가 비었다. 하늘을 덮는 효과 몇 개만 윗부분이 잘린다 */\n.acc-view {\n  display: block;\n  width: 96px;\n  height: 96px;\n  margin: 0 auto;\n  overflow: hidden;\n}\n.item .acc-view canvas {\n  width: 135.5px;\n  height: 135.5px;\n  margin: -39.5px 0 0 -19.8px;\n}\n\n/* 카드 안 가격·버튼을 바닥에 맞춘다 (이름이 한 줄·두 줄이어도 버튼 줄이 가지런하게) */\n.panel.item {\n  display: flex;\n  flex-direction: column;\n}\n.item .price {\n  align-self: center;\n  margin-top: auto;\n  padding-top: 2px;\n}\n@media (max-width: 540px) {\n  .stat {\n    padding: 8px 9px;\n  }\n}\n.witem .hint {\n  margin-top: auto;\n}\n.btn.setmo {\n  align-self: center;\n}\n\n/* 상점: 지갑은 한 줄로 */\n.panel.wallet {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  padding: 10px 14px;\n  text-align: left;\n}\n.wallet .coins {\n  flex: none;\n  margin: 0;\n}\n.wallet-meta {\n  min-width: 0;\n  color: var(--muted);\n  font-size: 12px;\n  line-height: 1.45;\n}\n.wallet-meta .small {\n  font-size: 11px;\n}\n/* 분류 버튼 + 칸 거르기는 한 덩어리로 따라 붙는다 (예전엔 둘 다 따로 붙어서 아래 줄이 위 줄을 덮었다) */\n.shop-sticky {\n  position: sticky;\n  top: -16px;\n  z-index: 5;\n  margin: 8px 0 0;\n  padding: 6px 0 4px;\n  background: var(--bg);\n  border-bottom: 1px dashed var(--soft);\n}\n.shop-sticky .shop-jump {\n  position: static;\n  margin: 0;\n  padding: 2px 0 4px;\n  align-items: center;\n}\n.shop-sticky .costume-tabs {\n  margin: 2px 0 2px;\n  padding: 0;\n}\n/* 상위 분류(밥·간식·코스튬·모션·장난감)와 그 아래 칸 거르기 사이 옅은 구분선 */\n.shop-sticky .shop-jump + .costume-tabs {\n  margin-top: 6px;\n  padding-top: 8px;\n  border-top: 1px solid color-mix(in srgb, var(--line) 28%, transparent);\n}\n.shop-sticky .costume-tabs .chip {\n  padding: 2px 7px;\n  font-size: 11px;\n}\n.jump-coins {\n  margin-left: auto;\n  font-family: var(--pixel);\n  font-size: 13px;\n  font-weight: 700;\n  color: var(--accent);\n}\n.modal .own {\n  font-family: var(--pixel);\n  font-size: 12px;\n  color: var(--accent);\n}\n.toy-modal .modal-foot {\n  align-items: center;\n}\n\n/* 업적: 거르기 줄 오른쪽의 '묶음으로 가기'. 묶음 제목이 따라 붙는 줄에 가려지지 않게 */\n.jump-select {\n  margin-left: auto;\n  max-width: 55%;\n  font: inherit;\n  font-size: 12px;\n  color: inherit;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  border-radius: 4px;\n  padding: 3px 6px;\n  cursor: pointer;\n}\n.ach-filter {\n  align-items: center;\n}\n.ach-cat {\n  scroll-margin-top: 52px;\n}\n\n/* 설정: 맨 위 섹션 바로 가기 */\n.set-toc {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 0 0 6px;\n}\n.set-toc .chip {\n  padding: 2px 8px;\n  font-size: 11px;\n}\n#view[data-tab='settings'] > .set-toc + h2 {\n  margin-top: 12px;\n  padding-top: 0;\n  border-top: none;\n}\n#view[data-tab='settings'] > h2 {\n  scroll-margin-top: 8px;\n}\n\n/* 모션 편집 창의 찾기 칸 */\n.msearch {\n  font: inherit;\n  color: inherit;\n  background: var(--bg);\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  padding: 5px 8px;\n}\n\n/* 상점 '새로 열림' 칩: 새로 열린 게 있을 때만 맨 앞에 뜬다 */\n.chip.chip-new {\n  border-color: #e0463a;\n  color: #e0463a;\n}\n.chip.chip-new.on {\n  background: #e0463a;\n  color: #fff;\n}\n\n/* 동네 친구 카드: 위쪽 빈칸을 줄이고, 누르면 펼쳐진다는 걸 보여 준다 */\n.gcell canvas,\n.gcell canvas.fart {\n  margin-top: -30px;\n}\n.fr-more {\n  margin-top: 4px;\n  font-size: 11px;\n  color: var(--accent);\n}\n.fr-more::after {\n  content: ' ▾';\n}\n.gcell.open .fr-more::after {\n  content: ' ▴';\n}\n\n/* 어두운 화면: 밝은 색을 박아 둔 곳들 */\n\n:root.dark .badge .ach-tip {\n    background: #3a3120;\n    color: #e8cf9a;\n  }\n:root.dark .fur-cell {\n    background: var(--panel);\n    border-color: var(--line);\n  }\n:root.dark .fur-cell.on {\n    background: #3d2a20;\n    border-color: var(--accent);\n  }\n:root.dark .fur-cell .lv {\n    color: var(--muted);\n  }\n:root.dark .setmo-cell {\n    background: var(--soft);\n  }\n:root.dark .dash-row {\n    border-bottom-color: var(--line);\n  }\n:root.dark .tier-normal .tier {\n    background: #1f3048;\n    color: #9cc3f0;\n  }\n:root.dark .tier-hard .tier {\n    background: #4a2620;\n    color: #f0a595;\n  }\n:root.dark .tier-legend .tier {\n    background: #43381a;\n    color: #f0cf6a;\n  }\n\n\n/* 상점 카드: 그림 · 이름 · 효과 · 가격 · 버튼 다섯 칸의 높이를 고정해 모든 카드가 같은 규격이다.\n   이름이 한 줄이든 두 줄이든, 효과가 있든 없든 가격·버튼 줄이 가지런하다.\n   [옵시디언] 데스크톱판은 카드 안을 부모 그리드 칸에 맞추지만 옵시디언 리뷰에 맞춰 flex + 칸마다 고정 높이로 같은 규격을 만든다 */\n.wardrobe.shop-grid {\n  row-gap: 12px;\n  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));\n}\n.shop-grid > .panel.item {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 4px;\n  padding: 10px 8px 14px; /* 아래는 더 넉넉히: 가격·버튼이 테두리에 붙지 않게 */\n}\n.shop-grid > .item > * {\n  margin: 0;\n  flex: none;\n}\n/* 모든 상점 카드(밥·간식·코스튬·모션·장난감)를 같은 규격으로: 다섯 칸 높이를 고정한다.\n   탭마다 가장 큰 내용을 재서 정했다 (2026-09-27: 그림 96 코스튬·모션 · 이름 두 줄 · 정보 두 줄 · 가격 · 버튼 한 줄).\n   정보가 두 줄에 들어가도록 배부름·기운은 아이콘 한 줄, 효과는 짧게, 줄다리기 난이도는 인벤토리에서만 */\n.shop-grid > .item .pv {\n  align-self: center;\n  height: 96px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n/* 이름은 칸 위쪽(그림 쪽)에 붙이고 최대 두 줄: 그림 → 이름 간격이 모든 카드에서 같다 */\n.shop-grid > .item .nm {\n  align-self: stretch;\n  height: 36px;\n  text-align: center;\n  line-height: 1.25;\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n}\n.shop-grid > .item .fx {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 4px;\n  height: 36px;\n  overflow: hidden;\n}\n.shop-grid > .item .fx > * {\n  margin: 0;\n}\n.shop-grid > .item .fx:empty {\n  display: block;\n}\n.shop-grid > .item .price {\n  height: 17px;\n  padding: 0;\n}\n.shop-grid > .item .hint,\n.shop-grid > .item .hint:empty {\n  display: flex;\n  flex-wrap: nowrap;\n  gap: 4px;\n  height: 27px;\n  min-height: 24px;\n}\n.shop-grid > .item .btn.buy {\n  margin: 0;\n}\n\n/* 보물 공방 카드: 그림 · 이름 · 재료 · 버튼을 세로로 쌓고, 버튼은 맨 아래로 밀어 같은 줄 카드끼리 맞춘다 (요소 사이 10px).\n   [옵시디언] flex 로 쌓는다 */\n.wardrobe.ws-grid {\n  row-gap: 14px;\n}\n.ws-grid > .panel.ws-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  /* 카드 너비를 넘지 않게 (줄바꿈 안 하는 재료 이름이 테두리 밖으로 삐져나가지 않게) */\n  min-width: 0;\n  gap: 10px;\n  padding: 12px 10px;\n}\n.ws-grid > .ws-card > * {\n  margin: 0;\n  min-width: 0;\n  max-width: 100%;\n}\n.ws-grid > .ws-card .pv {\n  align-self: center;\n}\n.ws-grid > .ws-card .nm {\n  line-height: 1.35;\n  text-align: center;\n  word-break: keep-all;\n  overflow-wrap: anywhere;\n}\n.ws-grid > .ws-card .ws-mats {\n  align-self: stretch;\n  margin: 0;\n  padding: 7px 8px;\n  gap: 5px;\n  background: var(--soft);\n  border-radius: 6px;\n  box-sizing: border-box;\n}\n.ws-grid > .ws-card .ws-mats li {\n  line-height: 1.3;\n}\n/* 재료 이름은 말줄임 대신 두 줄로 (어느 보물인지 다 보이게) */\n.ws-grid > .ws-card .ws-mats li .nm {\n  white-space: normal;\n  word-break: keep-all;\n  overflow-wrap: anywhere;\n}\n.ws-grid > .ws-card .ws-mats li .pxi,\n.ws-grid > .ws-card .ws-mats li b {\n  flex: none;\n}\n.ws-grid > .ws-card .hint {\n  display: flex;\n  margin-top: auto;\n  justify-content: center;\n  align-items: center;\n  gap: 6px;\n  min-height: 26px;\n}\n.ws-grid > .ws-card .btn.buy {\n  margin: 0;\n}\n\n/* 별 상점 (8차): Lv80 뒤 별로만 사는 한정품. 남색 판 · 금빛 테두리로 코인 상점과 구별한다 */\n.panel.star-wallet { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 14px; background: linear-gradient(135deg, #241c4a, #3b2a7a); color: #fff3c4; border-color: #c9a227; }\n.panel.star-wallet .pix { font-size: 20px; color: #ffd84a; }\n.panel.star-wallet .muted { color: #d8cff5; }\n.panel.item.k-star { border-color: #c9a227; background: linear-gradient(180deg, #fffaf0, #f3ecff); }\n.panel.item.k-star .pv { background: radial-gradient(circle at 50% 40%, #3b2a7a, #1a1338); border-radius: 8px; }\n.star-price { display: inline-flex; align-items: center; gap: 3px; color: #8a6a00; }\n.star-price b { font-weight: 800; }\n\n:root.dark .panel.item.k-star { background: linear-gradient(180deg, #2a2440, #1f1a33); }\n:root.dark .star-price { color: #ffd84a; }\n\n\n/* ---------- 정돈 (8차 후속): 굵은 선 · 도장 그림자를 덜어 내고, 큰 분류와 작은 거르기를 다르게 ----------\n   위 규칙은 그대로 두고 여기서 덮는다 (되돌리려면 이 묶음만 지우면 된다) */\n:root {\n  --edge: color-mix(in srgb, var(--line) 18%, transparent);\n  --edge-strong: color-mix(in srgb, var(--line) 34%, transparent);\n  --lift: 0 1px 0 color-mix(in srgb, var(--line) 6%, transparent), 0 6px 16px -10px var(--shadow);\n  --r: 12px;\n  --r-sm: 8px;\n}\n:root.dark {\n  --edge: rgba(244, 233, 223, 0.12);\n  --edge-strong: rgba(244, 233, 223, 0.24);\n}\n.panel {\n  border: 1px solid var(--edge);\n  border-radius: var(--r);\n  box-shadow: var(--lift);\n}\n.btn {\n  border: 1.5px solid var(--edge-strong);\n  border-radius: var(--r-sm);\n  box-shadow: none;\n}\n.btn:active {\n  transform: translateY(1px);\n}\n.btn.primary {\n  border-color: transparent;\n}\n.btn.ghost {\n  border-width: 1px;\n  border-color: var(--edge-strong);\n}\n.btn.ghost:hover,\n.btn.head-act:hover {\n  border-color: var(--edge-strong);\n}\n.xp-bar,\n.bar {\n  border: 0;\n  border-radius: 99px;\n  height: 8px;\n}\n.xp-bar i,\n.bar i {\n  border-radius: 99px;\n  background: var(--accent);\n}\n.bar.good i {\n  background: var(--good);\n}\n.bar.gold i {\n  background: var(--gold);\n}\n/* 맨 위: 탭 8개가 창 폭에 다 들어가게 그림 위 · 글씨 아래, 고른 탭은 밑줄 */\n.top {\n  border-bottom: 1px solid var(--edge);\n}\n.tabs {\n  gap: 0;\n  margin-top: 10px;\n}\n.tabs button {\n  flex: 1 1 0;\n  min-width: 50px;\n  flex-direction: column;\n  justify-content: center;\n  gap: 2px;\n  font-size: 11px;\n  padding: 5px 2px 7px;\n  border: 0;\n  border-radius: 0;\n  margin-bottom: 0;\n}\n.tabs button.on {\n  background: none;\n  color: var(--ink);\n  font-weight: 700;\n  box-shadow: inset 0 -2.5px 0 var(--accent);\n}\n.tabs .dot {\n  top: 3px;\n  right: calc(50% - 16px);\n  border-radius: 50%;\n  border: 0;\n}\n/* 칩: 작은 거르기는 알약, 고르면 진하게 */\n.chip {\n  border: 1px solid var(--edge-strong);\n  border-radius: 99px;\n  padding: 4px 10px;\n}\n.chip:hover {\n  background: var(--soft);\n}\n.chip.on {\n  background: var(--ink);\n  color: var(--bg);\n  border-color: var(--ink);\n  box-shadow: none;\n}\n.chip.on small {\n  color: inherit;\n  opacity: 0.7;\n}\n.chip.locked,\n.chip.empty {\n  border-style: dashed;\n}\n/* 큰 분류 줄(상점 · 인벤토리 · 업적)은 하나로 묶인 버튼 */\n.shop-jump:not(.costume-tabs):not(.ward-tabs) {\n  gap: 2px;\n}\n.shop-jump:not(.costume-tabs):not(.ward-tabs) > .chip {\n  border-color: transparent;\n  background: transparent;\n  border-radius: var(--r-sm);\n  padding: 5px 10px;\n}\n.shop-jump:not(.costume-tabs):not(.ward-tabs) > .chip:hover {\n  background: var(--soft);\n}\n.shop-jump:not(.costume-tabs):not(.ward-tabs) > .chip.on {\n  background: var(--panel);\n  color: var(--ink);\n  border-color: var(--edge);\n  box-shadow: 0 1px 4px var(--shadow);\n  font-weight: 700;\n}\n.shop-jump:not(.costume-tabs):not(.ward-tabs) > .chip.on small {\n  color: var(--muted);\n  opacity: 1;\n}\n.shop-sticky {\n  border-bottom: 1px solid var(--edge);\n}\n.shop-sticky .shop-jump + .costume-tabs {\n  border-top-color: var(--edge);\n}\n/* 카드 */\n.item.on {\n  border-color: var(--accent);\n  box-shadow: 0 0 0 1.5px var(--accent), var(--lift);\n}\n.item.locked {\n  border: 1px dashed var(--edge-strong);\n  box-shadow: none;\n}\n.item .new {\n  border-radius: 99px;\n  padding: 0 6px;\n}\n.ws-card.ready {\n  box-shadow: 0 0 0 1.5px var(--good), var(--lift);\n}\n.tier-legend:not(.locked) {\n  box-shadow: 0 0 0 1.5px var(--gold), var(--lift);\n}\n/* 입력 · 고르기 · 토글 */\n.field select,\n.jump-select,\n.msearch,\ninput[type='text'],\ninput[type='number'],\ninput[type='time'],\n.field input[type='text'],\n.field input[type='time'],\n.field input[type='number'] {\n  border: 1px solid var(--edge-strong);\n  border-radius: var(--r-sm);\n}\n.switch span {\n  border: 0;\n  border-radius: 99px;\n  background: var(--edge-strong);\n}\n.switch span::after {\n  top: 3px;\n  left: 3px;\n  width: 16px;\n  height: 16px;\n  border: 0;\n  border-radius: 50%;\n  background: #fff;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);\n  transition: left 0.15s ease;\n}\n.switch input:checked + span::after {\n  left: 21px;\n}\n.radio {\n  border: 1px solid var(--edge-strong);\n  border-radius: var(--r-sm);\n}\n.mchip {\n  border: 1px solid var(--edge-strong);\n  border-radius: 99px;\n}\n.mzone {\n  border: 1.5px dashed var(--edge-strong);\n  border-radius: var(--r-sm);\n}\n.motion-peek {\n  border: 1px solid var(--edge);\n  border-radius: var(--r);\n  box-shadow: 0 12px 30px -8px var(--shadow);\n}\n.toast,\n.tip,\n.card-img {\n  border-radius: var(--r-sm);\n  box-shadow: var(--lift);\n}\n.modal-box {\n  border-radius: var(--r);\n}\n.chart .b {\n  border: 0;\n  border-radius: 3px 3px 0 0;\n}\n.chart .lab {\n  border-top: 1px solid var(--edge-strong);\n}\n.welcome .steps i {\n  border: 1px solid var(--edge-strong);\n}\n.dev-toggle {\n  border-radius: var(--r-sm);\n}\n.banner {\n  border-radius: var(--r);\n}\n.fur-cell {\n  border-width: 1px;\n}\n/* 섹션 사이 구분선은 실선 한 줄로 */\n#view > h2,\n#view > .h2-row,\n#view > section > h2:first-child,\n#view > section > .h2-row:first-child,\n#view > section > .quest-head:first-child,\n#view > .ach-cat {\n  border-top: 1px solid var(--edge);\n}\n/* 설정: 테마 고르기 */\n.theme-field {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n}\n.theme-picks {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.theme-pick {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  padding: 4px 10px 4px 5px;\n  font-size: 12px;\n  background: var(--panel);\n  border: 1px solid var(--edge-strong);\n  border-radius: 99px;\n  cursor: pointer;\n}\n.theme-pick:hover {\n  background: var(--soft);\n}\n.theme-pick.on {\n  border-color: var(--accent);\n  box-shadow: 0 0 0 1.5px var(--accent);\n  font-weight: 700;\n}\n.theme-pick .sw {\n  position: relative;\n  width: 18px;\n  height: 18px;\n  border-radius: 50%;\n  border: 1px solid rgba(0, 0, 0, 0.18);\n  overflow: hidden;\n}\n.theme-pick .sw b {\n  position: absolute;\n  right: -1px;\n  bottom: -1px;\n  width: 10px;\n  height: 10px;\n  border-radius: 50% 0 0 0;\n}\n.theme-pick .sw-auto {\n  background: linear-gradient(135deg, #faf6ef 50%, #1e1814 50%);\n}\n/* 오늘 먹고 싶은 것 (홈) */\n.crave-row {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 8px;\n}\n.crave-cell {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 8px 10px;\n  background: var(--soft);\n  border-radius: var(--r-sm);\n  min-width: 0;\n}\n.crave-cell.done {\n  opacity: 0.7;\n}\n.crave-txt {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  line-height: 1.3;\n}\n.crave-txt small {\n  color: var(--muted);\n  font-size: 10.5px;\n}\n.crave-txt b {\n  font-size: 13px;\n  line-height: 1.25;\n  word-break: keep-all;\n  overflow-wrap: anywhere;\n}\n.crave-txt span {\n  color: var(--accent);\n  font-size: 11px;\n}\n.crave-done {\n  color: var(--good);\n  font-size: 12px;\n  font-weight: 700;\n}\n.crave-sub {\n  margin: 8px 0 0;\n}\n.wtag.crave-tag {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  background: var(--accent);\n  color: #fff;\n}\n@media (max-width: 500px) {\n  .crave-row {\n    grid-template-columns: 1fr;\n  }\n}\n\n/* 보물 교환소 · 공방 코스튬 이야기 */\n.ws-exchange {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 10px;\n}\n.ws-exchange select {\n  flex: 1 1 180px;\n  min-width: 0;\n  font: inherit;\n  font-size: 12px;\n  padding: 5px 8px;\n  color: var(--ink);\n  background: var(--panel);\n  border: 1px solid var(--edge-strong);\n  border-radius: var(--r-sm);\n}\n.ws-story {\n  font-size: 10.5px;\n  line-height: 1.35;\n  color: var(--muted);\n  margin: 2px 4px 4px;\n}\n.ws-fill {\n  margin-top: 4px;\n}\n.ws-stamp {\n  position: absolute;\n  top: 5px;\n  right: 5px;\n  font-size: 9px;\n  padding: 1px 5px;\n  border-radius: 99px;\n  color: var(--good);\n  border: 1px solid color-mix(in srgb, var(--good) 50%, transparent);\n}\n\n/* 오늘의 소식 (홈) */\n.news-list {\n  list-style: none;\n  margin: 0 0 4px;\n  padding: 0;\n}\n.news-list li {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  padding: 5px 2px;\n  font-size: 12px;\n  border-bottom: 1px solid var(--edge);\n}\n.news-list li:last-child {\n  border-bottom: 0;\n}\n.news-list li[data-news-link] {\n  cursor: pointer;\n}\n.news-list li[data-news-link]:hover .nx {\n  color: var(--accent);\n}\n.news-list .nt {\n  flex: none;\n  width: 58px;\n  font-size: 10.5px;\n  color: var(--muted);\n}\n.news-list .nx {\n  flex: 1;\n  min-width: 0;\n  line-height: 1.35;\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n}\n\n/* 설정: 모션 4묶음 */\n.mgroups {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.mgroup {\n  background: var(--panel);\n  border: 1px solid var(--edge);\n  border-radius: var(--r);\n  box-shadow: var(--lift);\n}\n.mgroup > summary {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 4px 10px;\n  padding: 11px 14px;\n  cursor: pointer;\n  list-style: none;\n}\n.mgroup > summary::-webkit-details-marker {\n  display: none;\n}\n.mgroup > summary::before {\n  content: '▸';\n  color: var(--muted);\n  font-size: 11px;\n  transition: transform 0.15s;\n}\n.mgroup[open] > summary::before {\n  transform: rotate(90deg);\n}\n.mgroup > summary .mtag {\n  margin-left: auto;\n}\n.mgroup > .mcards {\n  padding: 0 12px 12px;\n}\n\n/* 별 상점 카드 (2026-10-10): 그림 영역을 카드 위쪽 가장자리까지 꽉 채우고 3배(144px) 통째로 그린다.\n   날개 · 후광처럼 넓은 효과도 잘리지 않게. 카드가 좁으면(150px 미만) 2배로 */\n.shop-grid > .panel.item.k-star {\n  padding-top: 0;\n  overflow: hidden;\n  container-type: inline-size;\n}\n.panel.item.k-star .pv {\n  justify-self: stretch;\n  align-self: stretch;\n  margin: 0 -8px 4px;\n  height: 156px;\n  border-radius: 0;\n  display: flex;\n  align-items: flex-end;\n  justify-content: center;\n  overflow: hidden;\n}\n.panel.item.k-star .acc-view,\n.panel.item.k-star .acc-view canvas {\n  width: 144px;\n  height: 144px;\n  margin: 0;\n}\n.panel.item.k-star .wtag {\n  z-index: 1;\n  background: rgba(255, 255, 255, 0.85);\n  color: #3b2a7a;\n}\n@container (max-width: 150px) {\n  .panel.item.k-star .pv {\n    height: 108px;\n  }\n  .panel.item.k-star .acc-view,\n  .panel.item.k-star .acc-view canvas {\n    width: 96px;\n    height: 96px;\n  }\n}\n\n/* [옵시디언] 오른쪽 사이드바처럼 좁은 폭: 탭은 지금 탭만 이름을 보이고 나머지는 아이콘만, 머리의 상태 글은 줄을 바꾼다 */\n@media (max-width: 480px) {\n  .top {\n    padding: 10px 8px 0;\n  }\n  .hero {\n    gap: 8px;\n  }\n  #hero {\n    width: 72px;\n    height: 72px;\n  }\n  .mood {\n    flex-wrap: wrap;\n    row-gap: 2px;\n  }\n  .mood > * {\n    white-space: nowrap;\n  }\n  .tabs button {\n    padding: 7px 4px 6px;\n  }\n  /* 위의 540px 규칙은 아이콘을 빼고 글자만 남기는데, 여기서는 거꾸로 아이콘을 남긴다 */\n  .tabs button > svg,\n  .tabs button > .pxi {\n    display: block;\n    flex: none;\n    width: 15px;\n    height: 15px;\n  }\n  .tabs button:not(.on) .tx {\n    display: none;\n  }\n}\n\n/* ---------- [옵시디언 1.5.0] 오늘의 목표 + 집중 시간 (홈 맨 위) ---------- */\n.panel.goal-hero {\n  display: grid;\n  grid-template-columns: auto minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 14px;\n  padding: 14px 16px;\n  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel) 60%);\n}\n.panel.goal-hero.done {\n  background: linear-gradient(135deg, color-mix(in srgb, var(--good) 12%, var(--panel)), var(--panel) 60%);\n}\n.panel.goal-hero.off {\n  grid-template-columns: minmax(0, 1fr) auto;\n}\n.goal-ring {\n  --p: 0;\n  position: relative;\n  width: 64px;\n  height: 64px;\n  border-radius: 50%;\n  background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--soft) 0);\n  display: grid;\n  place-items: center;\n  flex: none;\n}\n.goal-hero.done .goal-ring {\n  background: conic-gradient(var(--good) 100%, var(--soft) 0);\n}\n.goal-ring::before {\n  content: '';\n  position: absolute;\n  inset: 7px;\n  border-radius: 50%;\n  background: var(--panel);\n}\n.goal-ring > span {\n  position: relative;\n  font-family: var(--pixel);\n  font-size: 14px;\n  font-weight: 700;\n  color: var(--ink);\n}\n.goal-hero.done .goal-ring > span {\n  color: var(--good);\n}\n.goal-main {\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n.goal-main p {\n  margin: 0;\n}\n.goal-main > .btn {\n  align-self: flex-start;\n}\n.goal-v {\n  font-size: 12px;\n}\n.goal-v b {\n  font-family: var(--pixel);\n  font-size: 22px;\n  line-height: 1.1;\n}\n.goal-sub {\n  font-size: 12px;\n  color: var(--muted);\n}\n.goal-hero.done .goal-sub {\n  color: var(--good);\n  font-weight: 700;\n}\n.goal-week {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  font-size: 11px;\n}\n.goal-week .dots {\n  display: inline-flex;\n  gap: 3px;\n}\n.goal-week .dots i {\n  width: 9px;\n  height: 9px;\n  border-radius: 2px;\n  background: var(--soft);\n}\n.goal-week .dots i.on {\n  background: var(--good);\n}\n.goal-week .dots i:last-child {\n  outline: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);\n  outline-offset: 1px;\n}\n.focus-box {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  gap: 5px;\n  max-width: 190px;\n  padding-left: 14px;\n  border-left: 1px dashed var(--edge-strong);\n  text-align: center;\n}\n.focus-box .btn {\n  justify-content: center;\n}\n.focus-box small {\n  font-size: 11px;\n  line-height: 1.35;\n}\n.focus-box.on .focus-k {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  font-family: var(--pixel);\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n  color: var(--accent);\n}\n.muted.small {\n  font-size: 12px;\n}\n\n/* 목표 고르기 창 · 첫 실행의 목표 칩 */\n.goal-pick {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  margin: 10px 0 14px;\n}\n.goal-pick .seg {\n  display: flex;\n  gap: 6px;\n}\n.goal-pick .chips,\n.chips.w-goal {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.goal-pick .chip small,\n.chips.w-goal .chip small {\n  margin-left: 4px;\n}\n.chips.w-goal {\n  margin: 4px 0 10px;\n}\n.goal-modal .nav {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n/* 좁은 폭(사이드바): 집중 칸은 아래 줄로 */\n@media (max-width: 520px) {\n  .panel.goal-hero {\n    grid-template-columns: auto minmax(0, 1fr);\n  }\n  .panel.goal-hero.off {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .focus-box {\n    grid-column: 1 / -1;\n    max-width: none;\n    padding: 10px 0 0;\n    border-left: 0;\n    border-top: 1px dashed var(--edge-strong);\n  }\n}\n\n/* ---------- [옵시디언 2.0.0] 홈: 칸 접기 · 집중 길이 · 쉬는 시간 · 할 일 · 노트 지도 · 최근 노트 · 오늘 숫자 ---------- */\n.hsec {\n  margin-bottom: 4px;\n}\n.hsec.folded {\n  margin-bottom: 0;\n}\n.hsec.folded > .h2-row {\n  margin-bottom: 6px;\n  opacity: 0.75;\n}\n.hsec-acts {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n}\n.btn.ghost.fold {\n  flex: none;\n  width: 24px;\n  height: 22px;\n  padding: 0;\n  justify-content: center;\n  font-family: var(--pixel);\n  font-size: 14px;\n  line-height: 1;\n}\n.focus-lens {\n  display: flex;\n  justify-content: center;\n  gap: 4px;\n}\n.focus-lens .chip {\n  padding: 2px 8px;\n  font-size: 11px;\n}\n.focus-breaks {\n  display: flex;\n  justify-content: center;\n  gap: 4px;\n  flex-wrap: wrap;\n}\n.focus-box.brk .focus-k {\n  color: var(--good);\n}\n\n/* 할 일 */\n.todo-panel {\n  padding: 12px 14px;\n}\n.todo-add {\n  display: flex;\n  gap: 6px;\n  margin-bottom: 8px;\n}\n.todo-add input {\n  flex: 1;\n  min-width: 0;\n}\n.todos {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n.todo {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 2px;\n  border-bottom: 1px dashed var(--edge);\n}\n.todo:last-child {\n  border-bottom: 0;\n}\n.todo-check {\n  flex: none;\n  display: inline-flex;\n  cursor: pointer;\n}\n.todo-check input {\n  position: absolute;\n  opacity: 0;\n  width: 0;\n  height: 0;\n}\n.todo-check .box {\n  width: 16px;\n  height: 16px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border: 2px solid var(--line);\n  border-radius: 3px;\n  background: var(--panel);\n}\n.todo-check input:focus-visible + .box {\n  outline: 2px solid var(--accent);\n  outline-offset: 1px;\n}\n.todo.done .todo-check .box {\n  background: var(--good);\n  border-color: var(--good);\n  color: #fff;\n}\n.todo-t {\n  flex: 1;\n  min-width: 0;\n  overflow-wrap: anywhere;\n  line-height: 1.4;\n  cursor: text;\n}\n.todo.done .todo-t {\n  color: var(--muted);\n  text-decoration: line-through;\n}\n.todo-acts {\n  flex: none;\n  display: inline-flex;\n  gap: 2px;\n  opacity: 0.35;\n}\n.todo:hover .todo-acts,\n.todo:focus-within .todo-acts {\n  opacity: 1;\n}\n.todo-acts .ic {\n  width: 20px;\n  height: 20px;\n  padding: 0;\n  border: 0;\n  border-radius: 3px;\n  background: transparent;\n  color: var(--ink);\n  font-size: 12px;\n  line-height: 1;\n  cursor: pointer;\n}\n.todo-acts .ic:hover {\n  background: var(--soft);\n}\n.todo-acts .ic:disabled {\n  opacity: 0.3;\n  cursor: default;\n}\n.todo.editing input {\n  flex: 1;\n  width: 100%;\n}\n.todo-empty {\n  margin: 4px 0 6px;\n}\n.todo-more {\n  margin-top: 6px;\n}\n.done-list {\n  margin-top: 4px;\n}\n.todo-note {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  margin: 8px 0 0;\n  font-size: 11px;\n}\n\n/* 퀘스트 카드의 '어떻게' 한 줄 · 외톨이 노트 바로 열기 */\n.quest-how {\n  display: flex;\n  align-items: flex-start;\n  gap: 4px;\n  margin-top: 5px;\n  font-size: 11px;\n  line-height: 1.4;\n  color: var(--muted);\n}\n.quest-how .pxi,\n.quest-how svg {\n  flex: none;\n  margin-top: 2px;\n}\n.quest-notes {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin-top: 6px;\n}\n.quest-notes .chip {\n  max-width: 100%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 11px;\n  padding: 2px 8px;\n}\n\n/* 2.9.0: 칸 크기 그대로 그린다(늘려 그리지 않음). 배경 없이 옵시디언 그래프 뷰처럼 */\n.mini-graph {\n  display: block;\n  max-width: 100%;\n  margin: 0 auto;\n  background: transparent;\n  border-radius: 4px;\n  overflow: hidden;\n}\n.mini-graph .ge line {\n  stroke: color-mix(in srgb, var(--ink) 22%, transparent);\n  stroke-width: 1;\n  vector-effect: non-scaling-stroke;\n}\n.mini-graph .gn {\n  cursor: pointer;\n}\n.mini-graph .gn circle {\n  fill: var(--muted);\n  stroke: var(--panel);\n  stroke-width: 1.5;\n  vector-effect: non-scaling-stroke;\n}\n.mini-graph .gn.h2 circle {\n  opacity: 0.75;\n}\n.mini-graph .gn.h0 circle {\n  fill: var(--accent);\n  stroke: var(--accent-line);\n}\n.mini-graph .gn:hover circle,\n.mini-graph .gn:focus circle {\n  fill: var(--accent);\n  stroke: var(--ink);\n}\n.mini-graph .gn:focus {\n  outline: none;\n}\n/* 이름: 노드 아래, 확대해도 화면에서 같은 크기 (--k = 지금 확대 배율) */\n.mini-graph text {\n  fill: var(--ink);\n  font-size: calc(11px / var(--k, 1));\n  text-anchor: middle;\n  dominant-baseline: hanging;\n  paint-order: stroke;\n  stroke: var(--panel);\n  stroke-width: calc(3px / var(--k, 1));\n  stroke-linejoin: round;\n  pointer-events: none;\n}\n\n/* 최근 노트 */\n.recent-panel {\n  padding: 6px 8px;\n}\n.recent {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n.recent-btn {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 6px;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--ink);\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.recent-btn:hover,\n.recent-btn:focus-visible {\n  background: var(--soft);\n}\n.recent-btn .nm {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.recent-sum {\n  margin: 4px 6px;\n}\n\n/* 오늘 숫자: 작은 칸 한 줄 */\n.panel.today-row {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));\n  gap: 6px;\n  padding: 10px 12px;\n}\n.tcell2 {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n.tcell2 .k {\n  font-size: 11px;\n  color: var(--muted);\n  white-space: nowrap;\n}\n.tcell2 b {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  font-family: var(--pixel);\n  font-size: 17px;\n}\n.cat-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.cat-panel .lvline {\n  margin: 0;\n}\n.cat-panel .gauge-note {\n  margin: 0;\n}\n\n/* 설정: 모션 켜고 끄기 */\n.switch.mini {\n  width: 34px;\n  height: 18px;\n}\n.switch.mini span::after {\n  top: 1px;\n  left: 1px;\n  width: 10px;\n  height: 10px;\n}\n.switch.mini input:checked + span::after {\n  left: 17px;\n}\n.mcard.off {\n  opacity: 0.7;\n}\n.mcard.off .mstrip {\n  min-height: 48px;\n}\n.mcard-foot {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  margin-top: auto;\n}\n.mcard-foot .mcard-btn {\n  flex: 1;\n  margin-top: 0;\n}\n.panel.mset-row {\n  margin-bottom: 10px;\n  padding: 10px 14px;\n}\n\n/* ---------- [옵시디언 2.0.1] 오늘의 목표 카드 · 집중 줄 ---------- */\n.panel.goal-card {\n  padding: 14px 16px;\n}\n.gc-row {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n}\n.gc-v {\n  display: flex;\n  align-items: baseline;\n  gap: 6px;\n  min-width: 0;\n  color: var(--muted);\n  font-size: 13px;\n}\n.gc-v b {\n  font-family: var(--pixel);\n  font-size: 28px;\n  line-height: 1;\n  color: var(--ink);\n  font-variant-numeric: tabular-nums;\n}\n.gc-pct {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font-family: var(--pixel);\n  font-size: 13px;\n  font-weight: 700;\n  color: var(--accent);\n}\n.gc.done .gc-pct {\n  color: var(--good);\n}\n.gc-bar {\n  height: 8px;\n  margin: 10px 0 8px;\n  border-radius: 4px;\n  background: var(--soft);\n  overflow: hidden;\n}\n.gc-bar > i {\n  display: block;\n  height: 100%;\n  border-radius: 4px;\n  background: var(--accent);\n  transition: width 0.4s ease;\n}\n.gc.done .gc-bar > i {\n  background: var(--good);\n}\n.gc-meta {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 6px 12px;\n  font-size: 12px;\n  color: var(--muted);\n}\n.gc.done .gc-meta > span:first-child {\n  color: var(--good);\n  font-weight: 700;\n}\n.gc-week {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n}\n.gc-week .dots {\n  display: inline-flex;\n  gap: 3px;\n}\n.gc-week .dots i {\n  width: 8px;\n  height: 8px;\n  border-radius: 2px;\n  background: var(--soft);\n}\n.gc-week .dots i.on {\n  background: var(--good);\n}\n.gc-week .dots i.today {\n  outline: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);\n  outline-offset: 1px;\n}\n.gc-streak {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  color: var(--accent);\n  font-weight: 700;\n}\n.gc-off {\n  margin: 0;\n}\n.gc-sep {\n  height: 1px;\n  margin: 12px -16px;\n  background: var(--edge);\n}\n.fz {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.fz-ic {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  border-radius: 50%;\n  background: var(--soft);\n}\n.fz.on .fz-ic {\n  background: color-mix(in srgb, var(--accent) 18%, var(--panel));\n}\n.fz.on.brk .fz-ic {\n  background: color-mix(in srgb, var(--good) 18%, var(--panel));\n}\n.fz-main {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.fz-top {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n}\n.fz-time {\n  font-family: var(--pixel);\n  font-size: 20px;\n  line-height: 1.1;\n  font-variant-numeric: tabular-nums;\n  color: var(--accent);\n}\n.fz.brk .fz-time {\n  color: var(--good);\n}\n.fz-bar {\n  height: 4px;\n  margin-top: 4px;\n  border-radius: 2px;\n  background: var(--soft);\n  overflow: hidden;\n}\n.fz-bar > i {\n  display: block;\n  height: 100%;\n  background: var(--accent);\n  transition: width 1s linear;\n}\n.fz.brk .fz-bar > i {\n  background: var(--good);\n}\n.fz-btns {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n/* 집중 길이: 붙어 있는 작은 단추 셋 */\n.seg-mini {\n  display: inline-flex;\n  border: 1.5px solid var(--edge-strong);\n  border-radius: 6px;\n  overflow: hidden;\n}\n.seg-mini button {\n  padding: 3px 8px;\n  border: 0;\n  border-right: 1px solid var(--edge);\n  background: var(--panel);\n  color: var(--muted);\n  font: inherit;\n  font-size: 11px;\n  cursor: pointer;\n}\n.seg-mini button:last-child {\n  border-right: 0;\n}\n.seg-mini button:hover {\n  color: var(--ink);\n}\n.seg-mini button.on {\n  background: var(--ink);\n  color: var(--panel);\n  font-weight: 700;\n}\n.fz-offer {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 10px 0 0 40px;\n  font-size: 12px;\n  color: var(--good);\n}\n.fz-offer > span {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  margin-right: 2px;\n}\n/* 좁은 폭(사이드바): 집중 단추는 아래 줄로 */\n@media (max-width: 420px) {\n  .fz {\n    flex-wrap: wrap;\n  }\n  .fz-btns {\n    width: 100%;\n    justify-content: flex-end;\n  }\n  .fz-offer {\n    margin-left: 0;\n  }\n}\n\n/* ---------- 할 일 끌기 · 홈 꾸미기 목록 ---------- */\n.todo-grip,\n.hl-row .grip {\n  flex: none;\n  width: 14px;\n  color: var(--muted);\n  font-size: 14px;\n  line-height: 1;\n  text-align: center;\n  cursor: grab;\n  user-select: none;\n  opacity: 0.45;\n}\n.todo:hover .todo-grip,\n.todo-grip:focus-visible,\n.hl-row .grip {\n  opacity: 1;\n}\n.todo-grip:focus-visible,\n.hl-row .grip:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n  border-radius: 2px;\n}\n.todo.dragging,\n.hl-row.dragging {\n  opacity: 0.4;\n}\n.todo.drop-before,\n.hl-row.drop-before {\n  box-shadow: 0 -2px 0 var(--accent);\n}\n.todo.drop-after,\n.hl-row.drop-after {\n  box-shadow: 0 2px 0 var(--accent);\n}\n.hl-modal .modal-box {\n  max-width: 420px;\n}\n.hl-list {\n  list-style: none;\n  margin: 10px 0 14px;\n  padding: 0;\n}\n.hl-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 9px 10px;\n  margin-bottom: 6px;\n  border: 1px solid var(--edge);\n  border-radius: 6px;\n  background: var(--panel);\n}\n.hl-row .nm {\n  flex: 1;\n  min-width: 0;\n}\n.hl-row.off .nm {\n  color: var(--muted);\n  text-decoration: line-through;\n}\n.home-foot {\n  display: flex;\n  justify-content: center;\n  margin: 18px 0 6px;\n}\n.quest-sub {\n  margin: -4px 0 10px;\n  font-size: 12px;\n}\n\n/* ---------- 움직이는 노트 지도 ---------- */\n.mini-graph-wrap {\n  position: relative;\n}\n.mini-graph {\n  touch-action: none;\n  cursor: grab;\n}\n.mini-graph.panning {\n  cursor: grabbing;\n}\n.mini-graph .ge line {\n  transition: stroke 0.15s, opacity 0.15s;\n}\n.mini-graph .ge line.hl {\n  stroke: var(--accent);\n  stroke-width: 1.4;\n}\n.mini-graph .ge line.dim {\n  opacity: 0.25;\n}\n.mini-graph .gn circle {\n  transition: fill 0.15s, opacity 0.15s;\n}\n/* 작게 보일 때는 이름이 흐려진다 (--ta, 옵시디언의 글자 흐려짐). 가운데 · 마우스를 올린 노드와 이웃은 늘 */\n.mini-graph .gn text {\n  opacity: var(--ta, 1);\n  transition: opacity 0.15s;\n}\n.mini-graph .gn.lbl text {\n  opacity: 1;\n}\n.mini-graph .gn.dim text {\n  opacity: calc(var(--ta, 1) * 0.25);\n}\n.mini-graph .gn.dim circle {\n  opacity: 0.3;\n}\n.mini-graph .gn.hl circle {\n  fill: var(--accent-2);\n}\n.mini-graph .gn.me circle {\n  fill: var(--accent);\n  stroke: var(--ink);\n}\n.mini-graph .gn.me text {\n  font-weight: 700;\n}\n\n/* ---------- [옵시디언 2.9.0] 홈 다듬기: 좁은 사이드바 · 방해 금지 자리 · 끝났을 때 반짝임 ---------- */\n/* 오늘 숫자 4칸: 넓으면 한 줄, 좁으면 2×2 (예전엔 5칸이 4+1 로 꺾였다) */\n.panel.today-row {\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n}\n@media (max-width: 360px) {\n  .panel.today-row {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    row-gap: 8px;\n  }\n}\n.tcell2 .k {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n/* 방해 금지: 집중 타이머 줄 끝의 종 하나 */\n.btn.fz-quiet {\n  padding-left: 6px;\n  padding-right: 6px;\n}\n.btn.fz-quiet.on {\n  color: var(--accent);\n  border-color: var(--accent);\n}\n/* 칸 제목은 한 줄로. 버튼이 안 들어가면 제목을 꺾지 말고 버튼을 아랫줄로 */\n.hsec > .h2-row {\n  flex-wrap: wrap;\n  row-gap: 4px;\n}\n.hsec > .h2-row h2 {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  min-width: 0;\n}\n.hsec > .h2-row .hsec-acts {\n  margin-left: auto;\n}\n/* 좁은 사이드바: 탭 8개가 다 들어가게 (예전엔 칸마다 50px 을 잡아 '설정'이 밖으로 밀렸다) */\n@media (max-width: 480px) {\n  .tabs button {\n    min-width: 0;\n    padding-left: 2px;\n    padding-right: 2px;\n  }\n  .tabs button.on .tx {\n    max-width: 100%;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n}\n@media (max-width: 340px) {\n  .tabs button.on .tx {\n    display: none;\n  }\n}\n/* 좁은 사이드바: 퀘스트 카드를 짧게 (아이콘을 빼고, '어떻게' 는 한 줄로 줄인다. 전체 글은 마우스를 올리면) */\n/* 카드 안 글이 길어도 카드 폭을 넘지 않게 (flex 자식은 min-width 0 이어야 줄어든다) */\n.quest .body {\n  min-width: 0;\n}\n.quest-notes {\n  flex-wrap: wrap;\n}\n@media (max-width: 420px) {\n  .quest {\n    gap: 8px;\n    margin-bottom: 6px;\n    padding: 9px 10px;\n  }\n  .quest .icon {\n    display: none;\n  }\n  .quest .row {\n    margin-bottom: 4px;\n    font-size: 12px;\n  }\n  .quest-how span {\n    white-space: nowrap;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    min-width: 0;\n  }\n  .panel.allclear {\n    padding: 8px 10px;\n    font-size: 12px;\n  }\n}\n/* 끝났을 때 한 번 반짝 (목표 채움 · 집중 마침 · 퀘스트 깸) */\n@keyframes kc-celebrate {\n  0% {\n    box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent);\n    transform: scale(1);\n  }\n  30% {\n    box-shadow: 0 0 0 6px color-mix(in srgb, var(--good) 25%, transparent);\n    transform: scale(1.015);\n  }\n  100% {\n    box-shadow: 0 0 0 12px transparent;\n    transform: scale(1);\n  }\n}\n.celebrate {\n  animation: kc-celebrate 0.9s ease-out 2;\n  border-radius: 8px;\n}\n/* 움직임 줄이기: 커지지 않고 테두리만 잠깐 */\n@keyframes kc-celebrate-still {\n  0%,\n  70% {\n    outline: 2px solid var(--good);\n  }\n  100% {\n    outline: 2px solid transparent;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .celebrate {\n    animation: kc-celebrate-still 1.6s linear 1;\n  }\n}\n\n/* ---------- LP 플레이어 (2.10.0) ---------- */\n.lp-art {\n  display: block;\n  width: 100%;\n  height: 100%;\n  image-rendering: pixelated;\n  pointer-events: none;\n}\n.lp-i {\n  width: 18px;\n  height: 18px;\n  fill: currentColor;\n}\n.lp-plus {\n  width: 12px;\n  height: 12px;\n  flex: 0 0 auto;\n}\n.lp-s {\n  width: 18px;\n  height: 18px;\n  fill: none;\n  stroke: currentColor;\n  stroke-width: 2;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n/* 한 줄 바 */\n.lp-bar {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  background: var(--panel);\n  border: 2px solid var(--line);\n  padding: 10px 12px 4px;\n}\n.lp-disc {\n  flex: 0 0 44px;\n  width: 44px;\n  height: 44px;\n}\n.lp-disc.spin .lp-art {\n  animation: lpSpin 3.6s linear infinite;\n}\n@keyframes lpSpin {\n  to {\n    transform: rotate(360deg);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .lp-disc.spin .lp-art {\n    animation-duration: 14s;\n  }\n}\n.lp-mid {\n  flex: 1;\n  min-width: 110px;\n}\n.lp-song {\n  font-weight: 700;\n  font-size: 14px;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.lp-album {\n  color: var(--muted);\n  font-size: 12px;\n  min-height: 16px;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.lp-album b {\n  color: var(--accent);\n}\n.lp-ctl {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n}\n.lp-ic {\n  width: 34px;\n  height: 34px;\n  border: 0;\n  border-radius: 50%;\n  background: transparent;\n  color: var(--ink);\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  padding: 0;\n  position: relative;\n}\n.lp-ic:hover:not(:disabled) {\n  background: var(--soft);\n}\n.lp-ic:disabled {\n  opacity: 0.4;\n  cursor: default;\n}\n.lp-ic:focus-visible,\n.lp-d:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 1px;\n}\n.lp-ic.main {\n  width: 40px;\n  height: 40px;\n  background: var(--accent);\n  color: #fff;\n}\n.lp-ic.main:hover:not(:disabled) {\n  background: var(--accent);\n  filter: brightness(1.08);\n}\n.lp-ic.rep {\n  color: var(--muted);\n}\n.lp-ic.rep.on {\n  color: var(--accent);\n  background: color-mix(in srgb, var(--accent) 14%, transparent);\n}\n.lp-ic.rep sub {\n  position: absolute;\n  right: 5px;\n  bottom: 4px;\n  font-size: 9px;\n  font-weight: 700;\n  line-height: 1;\n}\n.lp-prog {\n  flex: 1 0 100%;\n}\n.lp-line {\n  position: relative;\n  height: 14px;\n  cursor: pointer;\n}\n.lp-line::before {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 6px;\n  height: 3px;\n  background: var(--soft);\n  border-radius: 2px;\n}\n.lp-line i {\n  position: absolute;\n  left: 0;\n  top: 6px;\n  height: 3px;\n  width: 0;\n  background: var(--accent);\n  border-radius: 2px;\n}\n.lp-line.off {\n  opacity: 0.5;\n  cursor: default;\n}\n.lp-tm {\n  display: flex;\n  justify-content: space-between;\n  font-size: 11px;\n  color: var(--muted);\n  font-variant-numeric: tabular-nums;\n}\n/* LP 선반: 끌면 옆 판이 밀려난다 */\n.lp-shelf {\n  display: flex;\n  gap: 10px;\n  margin-top: 10px;\n  padding: 8px 4px 10px;\n  overflow-x: auto;\n}\n.lp-d {\n  flex: 0 0 auto;\n  width: 38px;\n  height: 38px;\n  border: 0;\n  background: none;\n  padding: 0;\n  cursor: pointer;\n  border-radius: 50%;\n  position: relative;\n  touch-action: none;\n}\n.lp-d .lp-art {\n  transition: transform 0.15s;\n}\n.lp-d:hover .lp-art {\n  transform: scale(1.06);\n}\n.lp-d.cur::after {\n  content: '';\n  position: absolute;\n  left: 50%;\n  bottom: -7px;\n  width: 5px;\n  height: 5px;\n  margin-left: -2.5px;\n  border-radius: 50%;\n  background: var(--accent);\n}\n.lp-slide {\n  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);\n}\n.lp-lift {\n  z-index: 5;\n  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.3));\n  transition: none;\n}\n.lp-settle {\n  transition: transform 0.17s ease-out;\n  z-index: 5;\n}\nbody.lp-grabbing {\n  user-select: none;\n}\nbody.lp-grabbing .lp-d,\nbody.lp-grabbing .lp-tl li,\nbody.lp-grabbing .lp-tl li .g {\n  cursor: grabbing;\n}\n.lp-hint {\n  margin: 0 2px;\n}\n/* 수록곡: 박스 없이 배경 위에, 곡 이름과 길이를 점선으로 잇는다 */\n.lp-lw {\n  margin-top: 10px;\n}\n.lp-lhead {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  padding-bottom: 8px;\n}\n.lp-lhead b {\n  font-size: 14px;\n  letter-spacing: 0.5px;\n}\n.lp-lhead span {\n  color: var(--muted);\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n.lp-tl {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n.lp-tl li {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 6px 2px 6px 16px;\n  font-size: 13px;\n  cursor: pointer;\n  position: relative;\n  border-radius: 6px;\n  touch-action: none;\n}\n.lp-tl li .g {\n  position: absolute;\n  left: 2px;\n  color: var(--muted);\n  font-size: 12px;\n  letter-spacing: -2px;\n  opacity: 0;\n  transition: opacity 0.12s;\n  cursor: grab;\n}\n.lp-tl li:hover .g {\n  opacity: 0.8;\n}\n.lp-tl li:hover {\n  background: color-mix(in srgb, var(--soft) 55%, transparent);\n}\n.lp-tl .n {\n  width: 16px;\n  text-align: right;\n  color: var(--muted);\n  font-size: 12px;\n}\n.lp-tl .t {\n  flex: 0 1 auto;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.lp-tl .ld {\n  flex: 1;\n  border-bottom: 2px dotted color-mix(in srgb, var(--muted) 45%, transparent);\n  height: 1px;\n  margin: 0 2px;\n  transform: translateY(3px);\n  min-width: 16px;\n}\n.lp-tl .m {\n  color: var(--muted);\n  font-variant-numeric: tabular-nums;\n  font-size: 12px;\n}\n.lp-tl li.on {\n  color: var(--accent);\n  font-weight: 700;\n}\n.lp-tl li.on .n,\n.lp-tl li.on .m {\n  color: var(--accent);\n}\n.lp-tl li.on .ld {\n  border-color: var(--accent);\n}\n.lp-tl li.lp-lift {\n  background: var(--panel);\n  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.4);\n}\n.lp-bars {\n  display: inline-flex;\n  gap: 2px;\n  align-items: flex-end;\n  height: 12px;\n  width: 14px;\n}\n.lp-bars i {\n  width: 3px;\n  background: var(--accent);\n  height: 4px;\n}\n.lp-tl.playing .lp-bars i {\n  animation: lpEq 0.8s ease-in-out infinite alternate;\n}\n.lp-bars i:nth-child(2) {\n  animation-delay: 0.2s;\n}\n.lp-bars i:nth-child(3) {\n  animation-delay: 0.4s;\n}\n@keyframes lpEq {\n  from {\n    height: 3px;\n  }\n  to {\n    height: 12px;\n  }\n}\n.lp-empty {\n  margin-top: 10px;\n  padding: 12px 14px;\n  border: 2px dashed var(--line);\n}\n.lp-empty p {\n  margin: 4px 0 0;\n}\n.lp-err {\n  color: #c0392b;\n  font-size: 12px;\n  margin: 6px 0 0;\n}\n.lp-foot {\n  margin: 8px 2px 0;\n}\n/* 창 안 */\n.lp-add .field,\n.lp-style .field {\n  display: block;\n  margin-bottom: 0;\n}\n.lp-add .field .lbl,\n.lp-style .field .lbl {\n  margin-bottom: 6px;\n  font-weight: 600;\n}\n.lp-style .field p {\n  margin: 6px 0 0;\n}\n.lp-add select,\n.lp-add input[type='text'],\n.lp-style input[type='text'],\n.lp-style input[type='range'] {\n  width: 100%;\n}\n.lp-drop {\n  border: 2px dashed var(--line);\n  padding: 12px;\n  text-align: center;\n}\n.lp-drop.over {\n  background: var(--soft);\n  border-color: var(--accent);\n}\n.lp-drop p {\n  margin: 4px 0 0;\n}\n.lp-picked {\n  font-weight: 700;\n  min-height: 18px;\n}\n.lp-msg {\n  color: #c0392b;\n  font-size: 12px;\n  margin: 6px 0 0;\n}\n.lp-seg {\n  display: flex;\n  border: 2px solid var(--line);\n  border-radius: 14px;\n  overflow: hidden;\n  margin-bottom: 8px;\n}\n.lp-seg button {\n  flex: 1;\n  border: 0;\n  background: transparent;\n  color: var(--muted);\n  font-family: inherit;\n  font-weight: 700;\n  font-size: 12px;\n  padding: 5px 8px;\n  cursor: pointer;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.lp-seg button.on {\n  background: var(--ink);\n  color: var(--panel);\n}\n.lp-style-prev {\n  display: flex;\n  justify-content: center;\n  margin: 8px 0 10px;\n}\n.lp-style-prev .lp-art.big {\n  width: 120px;\n  height: 120px;\n}\n.lp-dim {\n  opacity: 0.4;\n  pointer-events: none;\n}\n.lp-sws {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n.lp-sw {\n  width: 26px;\n  height: 26px;\n  border-radius: 50%;\n  border: 2px solid var(--line);\n  background: var(--sw);\n  cursor: pointer;\n  padding: 0;\n}\n.lp-sw.on {\n  outline: 3px solid var(--accent);\n  outline-offset: 2px;\n}\n.lp-pts {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n  max-height: 150px;\n  overflow: auto;\n  padding: 3px;\n}\n.lp-pt {\n  width: 38px;\n  height: 38px;\n  border: 0;\n  background: none;\n  padding: 0;\n  cursor: pointer;\n  border-radius: 50%;\n}\n.lp-pt.on {\n  outline: 3px solid var(--accent);\n  outline-offset: 1px;\n}\n.lp-sw.locked,\n.lp-pt.locked {\n  opacity: 0.35;\n}\n.lp-check {\n  display: flex;\n  gap: 8px;\n  align-items: center;\n  cursor: pointer;\n}\n.item.k-lp .art.lp-card-art {\n  width: 62px;\n  height: 62px;\n  margin: 0 auto;\n}\n.item.k-lp .art.lp-card-art canvas {\n  width: 100%;\n  height: 100%;\n  image-rendering: pixelated;\n}\n.lp-modal .modal-box {\n  max-width: 420px;\n  max-height: 90vh;\n  overflow: auto;\n}\n@media (max-width: 380px) {\n  .lp-bar {\n    justify-content: center;\n  }\n}\n\n/* ---------- [3.0 시안] 고양이 · 기록 탭 안의 작은 탭 ---------- */\n.subtabs {\n  display: flex;\n  gap: 4px;\n  margin: 0 0 16px;\n  padding: 3px;\n  border-radius: 10px;\n  background: color-mix(in srgb, var(--ink) 7%, transparent);\n}\n.subtabs button {\n  position: relative;\n  flex: 1 1 0;\n  min-width: 0;\n  padding: 7px 6px;\n  border: 0;\n  border-radius: 8px;\n  background: none;\n  color: var(--muted);\n  font: inherit;\n  font-size: 12.5px;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n.subtabs button:hover { color: var(--ink); }\n.subtabs button.on { background: var(--panel, var(--bg)); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }\n.subtabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }\n.subtabs .dot { top: 5px; right: 7px; border-radius: 50%; border: 0; }\n/* 탭이 넷뿐이라 좁은 사이드바에서도 이름을 다 보여 준다 */\n.tabs button .tx, .tabs button:not(.on) .tx, .tabs button.on .tx { display: block; }\n.tabs button { font-size: 12px; }\n/* 좁은 사이드바에서 집중 타이머 설명이 세 줄로 접히지 않게 */\n@media (max-width: 520px) {\n  .fz .fz-main .small { display: none; }\n}\n#view > .subtabs + .h2-row { margin-top: 0; padding-top: 0; border-top: 0; }\n/* 고양이 얼굴 그림은 한 색 윤곽선이라 어두운 테마에서는 밝게 뒤집는다 */\n:root.dark .tabs button[data-tab='cat'] > :first-child { filter: invert(0.88); }\n:root.dark .subtabs button.on { background: color-mix(in srgb, var(--ink) 20%, var(--bg)); }\n/* 사이드바 기본 너비(300px): 작은 탭 이름이 길면 단추 안에서 두 줄로 접고, 막대가 있는 설정은 설명을 한 줄 위로 올린다 */\n@media (max-width: 380px) {\n  .subtabs button { padding: 6px 4px; line-height: 1.25; white-space: normal; }\n  .field.wide { flex-wrap: wrap; }\n  .field.wide > .lbl { flex: 1 1 100%; }\n}\n\n/* ---------- [3.3] 정돈 타일: 홈 · 꾸미기 · 밥과 장난감 · 기록 · 설정이 같은 상자 · 같은 단추를 쓴다. 간격은 4 · 8 · 12 · 16 ---------- */\n/* 탭이 늘 맨 위다. 고양이 이름 · 레벨 · 배부름은 고양이가 앉아 있는 상자 안에 적는다 (머리에 따로 두지 않는다) */\n.top {\n  display: flex;\n  flex-direction: column;\n  padding-top: 0;\n}\n.top .tabs {\n  order: -1;\n  flex: none;\n  margin-top: 0;\n}\n.top .hero {\n  display: none;\n}\n/* 탭 그림: 폭과 상관없이 늘 이름 위에 */\n.top .tabs button > svg,\n.top .tabs button > .pxi {\n  display: block;\n  flex: none;\n  width: 18px;\n  height: 18px;\n}\n#view {\n  --go: color-mix(in srgb, var(--accent) 78%, #000);\n  --on-go: #fff;\n  --tint: color-mix(in srgb, var(--accent) 13%, var(--panel));\n  --track: color-mix(in srgb, var(--ink) 11%, var(--panel));\n  --good-ink: color-mix(in srgb, var(--good) 72%, #000);\n  --food: #cf8a2e;\n  container-type: inline-size;\n  padding: 10px 10px 32px;\n  font-size: 13px;\n  line-height: 1.45;\n}\n\n:root.dark #view {\n    --go: var(--accent);\n    --on-go: #24140d;\n    --good-ink: var(--good);\n  }\n\n#view p,\n#view dl {\n  margin: 0;\n}\n#view .say {\n  flex: none;\n  font-size: 12px;\n  font-weight: 400;\n  color: var(--muted);\n  white-space: nowrap;\n}\n#view .say .pxi,\n#view .say svg {\n  margin-right: 3px;\n  vertical-align: -2px;\n}\n#view h2 .say,\n#view h3 .say {\n  margin-left: 8px;\n}\n#view .good {\n  color: var(--good-ink);\n}\n.t-sub {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.45;\n  color: var(--muted);\n  overflow-wrap: anywhere;\n}\n.t-sub b {\n  color: var(--ink);\n}\n#view .new {\n  display: inline-block;\n  padding: 0 5px;\n  border-radius: 99px;\n  background: var(--go);\n  color: var(--on-go);\n  font-size: 10px;\n  font-weight: 700;\n  line-height: 15px;\n}\n/* › : 더 넓은 화면이 열린다는 표시 */\n.chev {\n  flex: none;\n  display: inline-block;\n  width: 6px;\n  height: 6px;\n  border: solid currentColor;\n  border-width: 1.5px 1.5px 0 0;\n  transform: rotate(45deg);\n}\n.btn.back .chev {\n  transform: rotate(-135deg);\n  margin-right: 2px;\n}\n\n/* 단추 */\n#view .btn {\n  justify-content: center;\n  min-height: 34px;\n  padding: 4px 12px;\n  border-width: 1px;\n  font-size: 13px;\n  font-weight: 700;\n  white-space: nowrap;\n}\n#view .btn.small {\n  min-height: 28px;\n  padding: 3px 9px;\n  font-size: 12px;\n}\n#view .btn.ghost {\n  border-color: transparent;\n  background: transparent;\n  color: var(--muted);\n}\n#view .btn.ghost:hover:not(:disabled) {\n  background: var(--tint);\n  color: var(--ink);\n}\n#view .btn.primary {\n  background: var(--go);\n  color: var(--on-go);\n}\n#view .btn.primary:hover {\n  background: color-mix(in srgb, var(--go) 88%, var(--ink));\n}\n#view .btn.tint {\n  background: var(--tint);\n  border-color: transparent;\n}\n#view .btn.danger {\n  background: transparent;\n  color: #b3372b;\n  border-color: var(--edge-strong);\n}\n\n:root.dark #view .btn.danger {\n    color: #ff9d8f;\n  }\n\n#view .btn.full {\n  width: 100%;\n}\n#view .btn.go {\n  flex: none;\n  gap: 7px;\n  margin-right: -8px;\n}\n#view .btn.back {\n  margin: 0 0 8px -6px;\n}\n#view .btn.two {\n  flex-direction: column;\n  gap: 0;\n  min-height: 46px;\n  padding: 5px 6px;\n  white-space: normal;\n  text-align: center;\n  line-height: 1.35;\n}\n#view .btn.two span {\n  font-size: 12px;\n  font-weight: 400;\n  color: var(--muted);\n}\n.row2 {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n.r4 .row2 {\n  gap: 4px;\n}\n#view .r4 .row2 .btn {\n  padding: 3px 2px;\n}\n.tf-seg {\n  display: grid;\n  grid-auto-flow: column;\n  grid-auto-columns: 1fr;\n  gap: 2px;\n  padding: 3px;\n  border-radius: 9px;\n  background: var(--track);\n}\n.tf-seg button {\n  min-width: 0;\n  min-height: 28px;\n  padding: 0 2px;\n  border: 0;\n  border-radius: 7px;\n  background: transparent;\n  color: var(--muted);\n  font: inherit;\n  font-size: 12.5px;\n  font-weight: 700;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.tf-seg button:hover {\n  color: var(--ink);\n}\n.tf-seg button[aria-pressed='true'] {\n  background: var(--panel);\n  color: var(--ink);\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);\n}\n\n:root.dark .tf-seg button[aria-pressed='true'] {\n    background: color-mix(in srgb, var(--ink) 22%, var(--bg));\n  }\n\n#view button:focus-visible,\n#view .todo-check input:focus-visible + .box {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n/* 막대 */\n.mbar {\n  display: block;\n  height: 8px;\n  border-radius: 99px;\n  background: var(--track);\n  overflow: hidden;\n}\n.mbar i {\n  display: block;\n  height: 100%;\n  border-radius: inherit;\n  background: var(--accent);\n  transition: width 0.3s;\n}\n.mbar.thin {\n  height: 5px;\n}\n.mbar.food i {\n  background: var(--food);\n}\n.mbar.good i {\n  background: var(--good);\n}\n\n/* 타일 */\n.calm {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 6px 5px 12px;\n  border-radius: var(--r);\n  background: var(--tint);\n}\n#view .calm {\n  margin: 0 0 8px;\n}\n.calm span {\n  flex: 1;\n}\n.tiles {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  gap: 8px;\n}\n.cell {\n  display: grid;\n  min-width: 0;\n}\n.tile,\n.page .box {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding: 10px 12px 12px;\n  border-radius: var(--r);\n  background: var(--panel);\n  border: 1px solid var(--edge);\n}\n.t-h {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 4px 8px;\n  min-height: 28px;\n}\n.t-h h2 {\n  min-width: 0;\n  margin: 0;\n  font-size: 14px;\n  font-weight: 700;\n  line-height: 1.35;\n}\n.t-goal .t-h,\n.page .t-h {\n  flex-wrap: wrap;\n}\n.tile.off .btn {\n  align-self: flex-start;\n}\n\n/* 오늘의 목표 */\n.tg-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: flex-end;\n  justify-content: space-between;\n  gap: 4px 8px;\n}\n.tg-v {\n  color: var(--muted);\n}\n.tg-v b {\n  font-size: 32px;\n  line-height: 1;\n  color: var(--ink);\n  letter-spacing: -0.02em;\n  font-variant-numeric: tabular-nums;\n}\n.tg-v span {\n  white-space: nowrap;\n}\n.tg-left {\n  font-weight: 700;\n}\n.week {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-height: 34px;\n  margin: -2px -6px -5px;\n  padding: 0 6px;\n  border: 0;\n  border-radius: 9px;\n  background: none;\n  color: inherit;\n  font: inherit;\n  cursor: pointer;\n}\n.week:hover {\n  background: var(--tint);\n}\n.wk {\n  display: flex;\n  gap: 3px;\n}\n.wk i {\n  display: grid;\n  place-items: center;\n  box-sizing: border-box;\n  width: 22px;\n  height: 22px;\n  border: 1px solid var(--edge-strong);\n  border-radius: 11px;\n  font-style: normal;\n  font-size: 11.5px;\n  color: var(--muted);\n  white-space: nowrap;\n}\n.wk i.on {\n  background: color-mix(in srgb, var(--good) 20%, var(--panel));\n  border-color: transparent;\n  color: var(--good-ink);\n  font-weight: 700;\n}\n.wk i.today {\n  color: var(--ink);\n  font-weight: 700;\n  border-color: var(--muted);\n}\n.wk i.today.on {\n  color: var(--good-ink);\n  border-color: var(--good);\n}\n.wk .wide {\n  display: none;\n}\n.wk-n {\n  display: inline-flex;\n  align-items: center;\n  gap: 7px;\n  font-size: 12px;\n  font-weight: 700;\n  color: var(--muted);\n  white-space: nowrap;\n}\n\n/* 집중과 고양이: 줄을 서로 맞춘다 (제목 · 그림 · 상태 · 단추 · 결과) */\n.pair {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  grid-template-rows: repeat(5, auto);\n  gap: 8px;\n}\n.pair > .five {\n  display: grid;\n  grid-row: span 5;\n  grid-template-rows: subgrid;\n}\n.five {\n  gap: 8px;\n  padding: 8px 10px 10px;\n}\n.five .t-h {\n  flex-wrap: nowrap;\n}\n.five .t-h h2 {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.t-focus .t-h {\n  flex-wrap: wrap;\n}\n.r {\n  display: grid;\n  align-items: center;\n  min-width: 0;\n}\n.r1 {\n  justify-items: center;\n  min-height: 84px;\n}\n.r4 {\n  text-align: center;\n  font-size: 12px;\n  color: var(--muted);\n}\n.clock {\n  font-size: 38px;\n  font-size: clamp(30px, 13cqi, 46px);\n  font-weight: 700;\n  line-height: 1;\n  letter-spacing: -0.03em;\n  font-variant-numeric: tabular-nums;\n}\n.cat-slot {\n  display: block;\n  padding: 0;\n  border: 0;\n  border-radius: 10px;\n  background: none;\n  overflow: hidden;\n  cursor: pointer;\n}\n.cat-slot:hover {\n  background: var(--tint);\n}\n/* 그림 48칸 가운데 위쪽은 비어 있다. 아래 칸만 보이게 잘라 앉힌다 */\n.cat-slot #hero {\n  display: block;\n  width: 120px;\n  height: 120px;\n  margin: -36px 0 0;\n  background: none;\n  pointer-events: none;\n}\n.cat-slot.big #hero,\n.try-cat {\n  display: block;\n  width: 144px;\n  height: 144px;\n  margin: -38px -12px 0;\n}\n.meters {\n  display: grid;\n  grid-template-columns: auto minmax(0, 1fr);\n  align-items: center;\n  gap: 2px 7px;\n  font-size: 12px;\n}\n.meters dt {\n  color: var(--muted);\n  white-space: nowrap;\n}\n.meters dd {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 5px;\n  margin: 0;\n}\n.meters .mbar {\n  height: 6px;\n}\n.meters b {\n  min-width: 30px;\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n#view .warn {\n  color: #b3372b;\n}\n\n:root.dark #view .warn {\n    color: #ff9d8f;\n  }\n\n.run {\n  display: grid;\n  gap: 6px;\n  text-align: center;\n  font-size: 12px;\n}\n/* 재는 동안에는 타일이 통째로 진해진다 */\n.t-focus.on {\n  background: var(--go);\n  border-color: var(--go);\n  color: var(--on-go);\n}\n.t-focus.brk {\n  --go: color-mix(in srgb, var(--good) 68%, #000);\n}\n\n:root.dark .t-focus.brk {\n    --go: var(--good);\n  }\n\n#view .t-focus.on .say,\n#view .t-focus.on .r4 {\n  color: inherit;\n}\n#view .t-focus.on .btn {\n  background: var(--panel);\n  border-color: transparent;\n  color: var(--ink);\n}\n#view .t-focus.on .btn.ghost {\n  background: transparent;\n  color: inherit;\n}\n#view .t-focus.on .btn.ghost:hover {\n  background: color-mix(in srgb, var(--on-go) 18%, transparent);\n  color: inherit;\n}\n.t-focus.on .mbar {\n  background: color-mix(in srgb, var(--on-go) 30%, transparent);\n}\n.t-focus.on .mbar i {\n  background: var(--on-go);\n  transition: width 1s linear;\n}\n\n/* 할 일 */\n#view .todo-add {\n  gap: 6px;\n  margin: 0;\n}\n.todo-add input[type='text'] {\n  min-width: 0;\n  height: 34px;\n  padding: 0 10px;\n  font: inherit;\n  font-size: 13px;\n  border: 1px solid var(--edge-strong);\n  border-radius: var(--r-sm);\n  background: var(--bg);\n  color: inherit;\n}\n.todo-add input[type='text']:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: -1px;\n}\n.todo-add.ph {\n  height: 34px;\n}\n#view .todos .todo {\n  gap: 8px;\n  padding: 0;\n  min-height: 36px;\n  border: 0;\n}\n#view .todos .todo + .todo {\n  border-top: 1px solid var(--edge);\n}\n.t-todo .todos {\n  margin-bottom: -6px;\n}\n.todo-line {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  min-width: 0;\n  min-height: 36px;\n  cursor: pointer;\n}\n.todo-line .todo-t {\n  cursor: pointer;\n}\n#view .todo-check .box {\n  box-sizing: border-box;\n  width: 18px;\n  height: 18px;\n  border: 1.5px solid color-mix(in srgb, var(--muted) 80%, transparent);\n  border-radius: 5px;\n}\n#view .todo.done .todo-check .box {\n  border-color: var(--good);\n}\n.todo-line:hover .box,\n.todo-check:hover .box {\n  border-color: var(--good);\n}\n\n/* 퀘스트 */\n.tq,\n.qcards,\n.rows,\n.items,\n.worn {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.tq {\n  display: grid;\n  gap: 11px;\n}\n.tq li {\n  display: grid;\n  grid-template-columns: auto minmax(0, 1fr) auto;\n  gap: 5px 8px;\n  align-items: baseline;\n}\n.tq .mbar {\n  grid-column: 1 / -1;\n}\n.tq-l {\n  font-size: 12px;\n  color: var(--muted);\n}\n.tq-t {\n  overflow-wrap: anywhere;\n}\n.tq-n {\n  color: var(--muted);\n  font-size: 12px;\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;\n}\n.tq li.done .tq-t,\n.qcards li.done .q-top b {\n  color: var(--muted);\n  text-decoration: line-through;\n}\n.qcards {\n  display: grid;\n  gap: 14px;\n}\n.qcards li {\n  display: grid;\n  gap: 6px;\n}\n.qcards li + li {\n  padding-top: 14px;\n  border-top: 1px solid var(--edge);\n}\n.q-top {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n}\n.q-top b {\n  flex: 1;\n}\n.q-how,\n.q-all {\n  display: flex;\n  align-items: flex-start;\n  gap: 7px;\n}\n.q-how {\n  color: var(--muted);\n}\n.q-how .pxi,\n.q-how svg,\n.q-all .pxi,\n.q-all svg {\n  flex: none;\n  margin-top: 2px;\n}\n.sheet .quest-notes {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin: 0;\n}\n\n/* 노트 지도 */\n.t-map .mini-graph-wrap {\n  border-radius: 9px;\n  background: color-mix(in srgb, var(--soft) 35%, var(--panel));\n  overflow: hidden;\n}\n.t-map .mini-graph {\n  border-radius: 0;\n}\n.t-map .t-h {\n  min-height: 20px;\n  margin-bottom: -6px;\n}\n#view .tm-none {\n  padding: 26px 20px;\n  border: 1px dashed var(--edge-strong);\n  border-radius: 9px;\n  text-align: center;\n  color: var(--muted);\n}\n\n/* LP */\n.t-lp {\n  padding: 8px 10px;\n}\n.tl-row {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.tl-row .lp-disc {\n  flex: 0 0 40px;\n  width: 40px;\n  height: 40px;\n}\n.tl-row .lp-ic {\n  flex: none;\n}\n.tl-t {\n  flex: 1;\n  display: grid;\n  gap: 3px;\n  min-width: 0;\n  margin: 0 6px;\n}\n.tl-t > b {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.tl-alb {\n  display: inline-flex;\n  align-items: center;\n  justify-self: start;\n  gap: 6px;\n  max-width: 100%;\n  padding: 0;\n  border: 0;\n  background: none;\n  color: var(--muted);\n  font: inherit;\n  font-size: 12px;\n  cursor: pointer;\n}\n.tl-alb:hover {\n  color: var(--ink);\n}\n.tl-alb span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.home-foot {\n  margin: 8px 0 0;\n  text-align: center;\n}\n\n/* 시트: 좁으면 아래에서 올라오고, 넓으면 가운데 아래에 같은 모양으로 뜬다 */\n.sheet-bg {\n  position: fixed;\n  inset: 0;\n  z-index: 14;\n  background: rgba(30, 18, 12, 0.45);\n}\n.sheet {\n  position: fixed;\n  left: 50%;\n  bottom: 0;\n  z-index: 15;\n  display: flex;\n  flex-direction: column;\n  width: min(100%, 560px);\n  max-height: 88%;\n  translate: -50% 0;\n  background: var(--panel);\n  border-radius: 16px 16px 0 0;\n  outline: none;\n}\n.sheet-h {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 6px 8px;\n  padding: 12px 12px 10px 16px;\n  border-bottom: 1px solid var(--edge);\n}\n.sheet-h h2 {\n  flex: 1 1 auto;\n  min-width: 0;\n  margin: 0;\n  font-size: 16px;\n}\n.sheet-h .hsec-acts {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  gap: 4px;\n}\n.sheet-b {\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding: 14px 16px 22px;\n}\n#hs-goal .sheet-b,\n#hs-todo .sheet-b,\n#hs-quests .sheet-b {\n  display: grid;\n  gap: 14px;\n  align-content: start;\n}\n.sheet h3 {\n  margin: 0;\n  font-size: 13.5px;\n}\n.sh-sub {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-height: 30px;\n}\n.sh-box {\n  display: grid;\n  gap: 9px;\n  justify-items: start;\n  padding: 12px;\n  border-radius: var(--r);\n  background: var(--bg);\n}\n.sh-box .tf-seg {\n  justify-self: stretch;\n}\n#view .sh-box .btn.go {\n  margin: -4px 0 -4px -8px;\n}\n.sheet.opening {\n  animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.sheet-bg.opening {\n  animation: sheet-dim 0.22s ease;\n}\n.sheet.closing {\n  animation: sheet-in 0.15s ease-in reverse forwards;\n}\n.sheet-bg.closing {\n  animation: sheet-dim 0.15s ease reverse forwards;\n}\n@keyframes sheet-in {\n  from {\n    translate: -50% 100%;\n  }\n}\n@keyframes sheet-dim {\n  from {\n    opacity: 0;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .sheet.opening,\n  .sheet-bg.opening {\n    animation: none;\n  }\n}\n/* 최근 7일: 막대마다 하루 목표 자리에 세로줄 */\n.gw {\n  display: grid;\n  gap: 10px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.gw li {\n  display: grid;\n  grid-template-columns: minmax(32px, auto) minmax(0, 1fr) minmax(44px, auto);\n  align-items: center;\n  gap: 8px;\n}\n.gw li b {\n  text-align: right;\n  font-weight: 400;\n  font-variant-numeric: tabular-nums;\n}\n.gw li.today > span:first-child {\n  font-weight: 700;\n}\n.gw li.on b {\n  font-weight: 700;\n  color: var(--good-ink);\n}\n.gw-track {\n  position: relative;\n}\n.gw-track em,\n.gw-key em {\n  width: 2px;\n  background: var(--ink);\n  opacity: 0.55;\n}\n.gw-track em {\n  position: absolute;\n  top: -4px;\n  bottom: -4px;\n  margin-left: -1px;\n}\n.gw-key {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n#view .gw-key {\n  margin-top: -6px;\n}\n.gw-key em {\n  height: 13px;\n}\n\n/* 쪽 공통 */\n.page {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  align-content: start;\n  gap: 8px;\n}\n#view .subtabs {\n  margin-bottom: 8px;\n}\n.page .t-h + .t-sub {\n  margin-top: -6px;\n}\n.page .chips {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin: 0;\n  padding: 4px 0;\n}\n.page .chips .chip {\n  min-height: 28px;\n  padding: 3px 10px;\n  font-size: 12px;\n  font-weight: 700;\n  color: var(--muted);\n  background: var(--panel);\n}\n.page .chips .chip:hover {\n  color: var(--ink);\n}\n.page .chips .chip.on {\n  background: var(--ink);\n  color: var(--bg);\n}\n.wallet-now {\n  font-size: 12px;\n  font-weight: 700;\n}\n.meta-row {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n}\n.meta-row span {\n  color: var(--muted);\n}\n/* 한 줄 = 그림 · 이름과 설명 · 단추 */\n.rows > li {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-height: 50px;\n  padding: 6px 0;\n}\n.rows > li + li {\n  border-top: 1px solid var(--edge);\n}\n.rows .art {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 34px;\n  min-height: 34px;\n}\n.rows .art .lp-art {\n  width: 34px;\n  height: 34px;\n  image-rendering: pixelated;\n}\n.f-t {\n  flex: 1;\n  display: grid;\n  justify-items: start;\n  gap: 2px;\n  min-width: 0;\n}\n.f-t > b {\n  overflow-wrap: anywhere;\n}\n.f-b {\n  flex: none;\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  gap: 2px;\n}\n.rows .tags,\n.rows .food-fx,\n.rows .toy-rec,\n.rows .tug-lv {\n  justify-content: flex-start;\n  margin: 0;\n  text-align: left;\n}\n\n/* 돌아가기 바로 아래 제목에는 구분선을 긋지 않는다 */\n#view .btn.back + h2,\n#view .btn.back + .h2-row,\n#view .btn.back + * > h2:first-child {\n  margin-top: 0;\n  padding-top: 0;\n  border-top: 0;\n}\n\n/* 꾸미기 */\n.dress,\n.closet-list {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  align-content: start;\n  gap: 8px;\n}\n.page .box.preview {\n  display: grid;\n  grid-template-columns: auto minmax(0, 1fr);\n  align-items: center;\n  gap: 12px;\n  padding: 10px 12px;\n}\n.page .box.preview.trying {\n  position: sticky;\n  top: -2px;\n  z-index: 5;\n  border-color: var(--accent);\n  box-shadow: 0 6px 18px var(--shadow);\n}\n.pv-cat {\n  width: 120px;\n  overflow: hidden;\n  border-radius: 10px;\n  background: var(--track);\n}\n.pv-side {\n  display: grid;\n  justify-items: start;\n  gap: 6px;\n  min-width: 0;\n}\n.pv-side h2 {\n  margin: 0;\n  font-size: 14px;\n}\n.pv-side .btn.setmo {\n  margin: 0;\n}\n#view .pv-side .btn.ghost {\n  margin-left: -8px;\n}\n.try-n {\n  overflow-wrap: anywhere;\n}\n.worn {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  gap: 4px;\n  width: 100%;\n}\n.worn li {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.worn li span {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n.worn .btn {\n  flex: none;\n}\n.items {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));\n  gap: 6px;\n}\n.items > li {\n  display: grid;\n  min-width: 0;\n}\n.it {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 3px;\n  min-width: 0;\n  padding: 6px 4px 7px;\n  border: 1px solid var(--edge);\n  border-radius: 10px;\n  background: none;\n  color: inherit;\n  font: inherit;\n  font-size: 12px;\n  line-height: 1.3;\n  text-align: center;\n  cursor: pointer;\n}\n.it:hover {\n  border-color: var(--accent);\n}\n.it > b {\n  flex: 1;\n  display: grid;\n  place-items: center;\n  font-weight: 400;\n  word-break: keep-all;\n  overflow-wrap: anywhere;\n}\n.it.on {\n  border-color: var(--accent);\n  background: var(--tint);\n  box-shadow: inset 0 0 0 1px var(--accent);\n}\n.it.on > b {\n  font-weight: 700;\n}\n/* 48칸 그림에서 고양이와 옷이 있는 곳만 */\n.it-art {\n  display: block;\n  flex: none;\n  width: 72px;\n  height: 64px;\n  overflow: hidden;\n}\n.it-art canvas {\n  display: block;\n  width: 96px;\n  height: 96px;\n  margin: -32px 0 0 -12px;\n}\n.it.shut .it-art {\n  opacity: 0.45;\n}\n.it-art.blank {\n  box-sizing: border-box;\n  width: 48px;\n  height: 48px;\n  margin: 4px 12px;\n  border: 1px dashed var(--edge-strong);\n  border-radius: 10px;\n}\n.it-s {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex-wrap: wrap;\n  gap: 2px 4px;\n  font-weight: 700;\n  color: var(--go);\n}\n.it-s:empty {\n  display: none;\n}\n.it.shut .it-s {\n  color: var(--muted);\n}\n#view .btn.more {\n  align-self: center;\n}\n.page .fur-grid {\n  max-height: none;\n  margin: 0;\n  overflow: visible;\n}\n.page .star-wallet,\n.page .panel.sup-row,\n.page .cos-idea {\n  margin: 0;\n}\n\n/* 밥과 장난감 */\n.two-col {\n  display: grid;\n  gap: 8px;\n}\n.page .box.feedbox {\n  display: grid;\n  grid-template-columns: auto minmax(0, 1fr);\n  align-items: center;\n  gap: 12px;\n}\n.feedbox > div {\n  display: grid;\n  gap: 6px;\n}\n.feedbox .cat-slot #hero {\n  width: 96px;\n  height: 96px;\n  margin-top: -29px;\n}\n.page .box.door {\n  display: grid;\n  grid-template-columns: auto minmax(0, 1fr);\n  align-items: center;\n  gap: 8px 12px;\n}\n.door h2 {\n  margin: 0;\n  font-size: 14px;\n}\n.door .btn {\n  grid-column: 2;\n  justify-self: start;\n}\n\n/* 기록 */\n.chart14 {\n  display: grid;\n  gap: 6px;\n  margin: 0;\n}\n.days {\n  position: relative;\n  display: flex;\n  align-items: flex-end;\n  gap: 4px;\n  height: 96px;\n  border-bottom: 1px solid var(--edge-strong);\n}\n.days i {\n  flex: 1;\n  min-height: 2px;\n  border-radius: 3px 3px 0 0;\n  background: color-mix(in srgb, var(--muted) 45%, var(--panel));\n}\n.days i.on {\n  background: var(--good);\n}\n.days em {\n  position: absolute;\n  left: 0;\n  right: 0;\n  border-top: 2px dashed var(--ink);\n  opacity: 0.4;\n}\n.axis {\n  display: flex;\n  justify-content: space-between;\n  gap: 6px;\n  font-size: 12px;\n  color: var(--muted);\n}\n.axis > span:first-child,\n.axis > span:last-child {\n  flex: none;\n}\n.ax-key {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n}\n.ax-key em {\n  width: 14px;\n  border-top: 2px dashed var(--ink);\n  opacity: 0.5;\n}\n.facts {\n  display: grid;\n  gap: 2px;\n}\n.facts div {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n}\n.facts dt,\n.nums dt {\n  color: var(--muted);\n}\n.facts dd,\n.nums dd {\n  margin: 0;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n}\n.facts dd {\n  text-align: right;\n}\n.nums {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px 14px;\n}\n.nums dt {\n  font-size: 12px;\n}\n.nums dd {\n  font-size: 18px;\n  letter-spacing: -0.01em;\n  overflow-wrap: anywhere;\n}\n.badges5 > li {\n  padding: 9px 0;\n}\n.badges5 .f-t {\n  justify-items: stretch;\n}\n.badges5 .todo-b > svg,\n.badges5 .todo-b > .pxi {\n  filter: grayscale(1);\n  opacity: 0.55;\n}\n.b-bar {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 8px;\n}\n.b-rw {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px;\n  font-size: 12px;\n}\n.b-rw small {\n  color: var(--muted);\n}\n.page button.box.insight {\n  display: flex;\n  flex-direction: row;\n  align-items: center;\n  margin: 0;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.dash3 th {\n  padding: 4px 0;\n  font-size: 12px;\n  font-weight: 400;\n  color: var(--muted);\n  text-align: right;\n}\n.dash3 td:nth-child(2) {\n  text-align: right;\n}\n\n/* 접힌 줄: 닫혀 있어도 지금 값이 보인다 */\n.acc {\n  display: grid;\n  gap: 8px;\n}\n.acc-i {\n  min-width: 0;\n  background: var(--panel);\n  border: 1px solid var(--edge);\n  border-radius: var(--r);\n  overflow: hidden;\n}\n.acc-i > h2 {\n  margin: 0;\n  font-weight: 400;\n}\n.acc-b {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 54px;\n  padding: 7px 16px 7px 12px;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n#view .acc-b:focus-visible {\n  outline-offset: -2px;\n}\n.acc-b:hover {\n  background: var(--tint);\n}\n.acc-t {\n  flex: 1;\n  display: grid;\n  min-width: 0;\n}\n.acc-t b {\n  font-size: 14px;\n}\n.acc-b .chev {\n  margin-top: -4px;\n  color: var(--muted);\n  transform: rotate(135deg);\n  transition: transform 0.15s;\n}\n.open > h2 .chev {\n  margin-top: 4px;\n  transform: rotate(-45deg);\n}\n.acc-p {\n  padding: 4px 12px 10px;\n  border-top: 1px solid var(--edge);\n}\n.acc-p > * + .t-sub,\n.acc-p > .t-sub + *,\n.acc-p > * + h3 {\n  margin-top: 8px;\n}\n.acc-p h3 {\n  margin: 14px 0 4px;\n  font-size: 13px;\n}\n#view .acc-p .field {\n  flex-wrap: wrap;\n  gap: 6px 12px;\n  min-height: 48px;\n  padding: 7px 0;\n  border: 0;\n}\n#view .acc-p .field + .field,\n#view .acc-p .fold + .field {\n  border-top: 1px solid var(--edge);\n}\n.acc-p .field .lbl {\n  flex: 1 1 120px;\n}\n.acc-p .field.wide .lbl,\n.acc-p .field.theme-field .lbl {\n  flex: 0 0 auto;\n}\n#view .acc-p .field.kid {\n  padding-left: 14px;\n}\n.acc-p .field.off .lbl {\n  opacity: 0.5;\n}\n.acc-p .field.off .switch {\n  opacity: 0.45;\n}\n.acc-p .field input[type='range'] {\n  width: 110px;\n}\n.acc-p .field .btn.small {\n  margin: 0;\n}\n.fold {\n  padding: 4px 0 12px;\n}\n.fold .projects {\n  margin-top: 8px;\n}\n.tile .btn,\n.page .btn {\n  margin-top: 0;\n}\n\n/* 넓으면 '오늘' 을 글자로 */\n@container (min-width: 330px) {\n  .wk .thin {\n    display: none;\n  }\n  .wk .wide {\n    display: inline;\n  }\n  .wk i.today {\n    width: auto;\n    padding: 0 7px;\n  }\n}\n/* 사이드바 기본 너비(300px): 단추 그림을 빼고 글자를 지킨다 */\n@container (max-width: 300px) {\n  .five .btn .pxi,\n  .five .btn svg {\n    display: none;\n  }\n  .wk {\n    gap: 2px;\n  }\n  .wk i {\n    width: 20px;\n    height: 20px;\n  }\n  .page .box.preview {\n    gap: 10px;\n  }\n  .pv-cat {\n    width: 96px;\n  }\n  .pv-cat .cat-slot.big #hero,\n  .pv-cat .try-cat {\n    margin-left: -24px;\n  }\n}\n@container (max-width: 262px) {\n  .pair {\n    gap: 6px;\n  }\n  .five {\n    padding: 8px 7px 9px;\n  }\n  .wk i {\n    width: 18px;\n    height: 18px;\n  }\n}\n/* 넓은 탭: 두 칸 */\n@container (min-width: 640px) {\n  .home {\n    max-width: 980px;\n    margin: 0 auto;\n  }\n  .tiles {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 12px;\n  }\n  .pair {\n    gap: 12px;\n  }\n  .cell.wide,\n  .wideall {\n    grid-column: 1 / -1;\n  }\n  .t-goal .tg-row {\n    margin-block: auto;\n  }\n  .t-goal .tg-v {\n    font-size: 15px;\n  }\n  .t-goal .tg-v b {\n    font-size: 52px;\n  }\n  .t-goal .mbar {\n    height: 11px;\n  }\n  .wk {\n    gap: 6px;\n  }\n  .wk i {\n    width: 28px;\n    height: 28px;\n    border-radius: 14px;\n  }\n  .clock {\n    font-size: 46px;\n  }\n  .page {\n    max-width: 900px;\n    margin: 0 auto;\n    gap: 12px;\n  }\n  #view .subtabs {\n    width: 520px;\n    max-width: 100%;\n    margin: 0 auto 12px;\n  }\n  .page.dress {\n    grid-template-columns: 250px minmax(0, 1fr);\n    align-items: start;\n  }\n  .closet-list,\n  .two-col,\n  .acc {\n    gap: 10px;\n  }\n  .page .box.preview,\n  .page .box.preview.trying {\n    position: sticky;\n    top: 0;\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .pv-cat {\n    display: grid;\n    justify-items: center;\n    width: auto;\n  }\n  .two-col {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    align-items: start;\n  }\n  .rec {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n  #view[data-tab='settings'] .page {\n    max-width: 640px;\n  }\n}\n/* 휴대폰: 손가락으로 누르기 좋게 */\nhtml.kc-mobile #view .btn,\nhtml.kc-mobile #view .chip,\nhtml.kc-mobile #view .tf-seg button,\nhtml.kc-mobile #view .todo-line,\nhtml.kc-mobile #view .week,\nhtml.kc-mobile #view .todo-add input {\n  min-height: 44px;\n}\nhtml.kc-mobile #view .lp-ic {\n  min-width: 40px;\n  min-height: 44px;\n}\n\n/* ---------- [3.0] 후원하고 별 코스튬 모두 열기 (별 상점) ---------- */\n.panel.sup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px 14px; }\n.sup-row .sup-tx { flex: 1 1 170px; display: flex; flex-direction: column; gap: 2px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }\n.sup-row .btn { flex: 0 0 auto; margin: 0; }\n.banner.sup-ask { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 8px 6px 10px 10px; margin: 0 0 8px; font-size: 12.5px; }\n.banner.sup-ask p { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }\n.banner.sup-ask .btn { grid-column: 2; justify-self: start; margin: 0; }\n.banner.sup-ask .btn.ghost { grid-row: 1; grid-column: 3; }\n@container (min-width: 640px) {\n  .banner.sup-ask { grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; padding-bottom: 8px; }\n  .banner.sup-ask .btn { grid-column: 3; }\n  .banner.sup-ask .btn.ghost { grid-column: 4; }\n}\n.sup-modal .modal-box { max-width: 400px; }\n.sup-modal h3 { margin: 16px 0 6px; font-size: 13px; }\n.sup-modal p { margin: 6px 0 0; word-break: keep-all; overflow-wrap: anywhere; }\n.sup-get { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }\n.sup-get li { display: flex; align-items: center; gap: 8px; }\n.sup-places { display: flex; flex-wrap: wrap; gap: 8px; }\n.sup-places .btn { flex: 1 1 140px; margin: 0; justify-content: center; text-align: center; }\n.sup-form { display: flex; flex-wrap: wrap; gap: 8px; }\n.sup-form input[type='text'] { flex: 1 1 180px; min-width: 0; width: auto; height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit; font-size: 13px; }\n.sup-form .btn { flex: 0 0 auto; margin: 0; }\n.sup-modal .sup-err:empty { display: none; }\n.sup-modal .sup-err { font-size: 12px; font-weight: 700; color: #b3372b; }\n\n:root.dark .sup-modal .sup-err { color: #ff9d8f; }\n\n\n/* 업데이트 안내 두 쪽 (3.0): 1쪽 후원으로 별 코스튬 열기, 2쪽 크리스마스 코스튬과 GitHub 별 부탁 */\n.upd-modal .modal-box { max-width: 336px; padding: 0; border-radius: 12px; border-width: 1.5px; font-size: 14px; line-height: 1.5; word-break: keep-all; overflow-wrap: break-word; }\n.upd-body { display: grid; gap: 12px; padding: 18px 18px 0; }\n.upd-body h2 { margin: 0; font-size: 21px; line-height: 1.3; letter-spacing: -0.02em; text-wrap: balance; outline: none; }\n.upd-body p { margin: 0; font-size: 13px; }\n.upd-cmp { border-radius: 10px; overflow: hidden; }\n.upd-cmp > div { display: grid; gap: 1px; padding: 10px 12px 12px; }\n.upd-cmp .k { font-size: 12.5px; opacity: 0.85; }\n.upd-old { background: var(--soft); }\n.upd-new { background: #28234a; color: #fff; }\n.upd-new b { font-size: 16px; line-height: 1.35; }\n.upd-cats { display: flex; justify-content: space-between; margin: 0 -6px 4px; }\n.upd-cats canvas { width: 25%; max-width: 68px; height: auto; aspect-ratio: 1; }\n.upd-old canvas { filter: brightness(0); opacity: 0.26; }\n.upd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; margin: 0; padding: 0; list-style: none; text-align: center; font-size: 12px; line-height: 1.3; }\n.upd-pic { display: block; position: relative; aspect-ratio: 48 / 39; margin-bottom: 4px; border-radius: 8px; overflow: hidden; background: var(--soft); }\n.upd-pic canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; aspect-ratio: 1; }\n.upd-pic.moonsleigh canvas { left: 10%; width: 80%; }\n.upd-btn { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 6px 14px; border: 0; border-radius: 8px; background: var(--soft); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }\n.upd-btn:hover { background: color-mix(in srgb, var(--soft) 88%, var(--ink)); }\n.upd-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }\n.upd-btn.main { background: color-mix(in srgb, var(--accent) 74%, #2a0f06); color: #fff; }\n.upd-btn.main:hover { background: color-mix(in srgb, var(--accent) 64%, #2a0f06); }\n.upd-btn.git { background: #24292f; color: #fff; }\n.upd-btn.git:hover { background: #3a4149; }\n.upd-star { display: grid; gap: 10px; margin: 2px -18px 0; padding: 14px 18px 16px; background: color-mix(in srgb, var(--soft) 55%, var(--panel)); }\n.upd-star p b, .upd-star p span { display: block; }\n.upd-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 18px 18px; }\n.upd-foot .muted { margin-right: auto; font-size: 13px; }\n\n:root.dark .upd-old canvas { filter: brightness(0) invert(1); opacity: 0.2; }\n:root.dark .upd-pic { background: #d8cbbd; }\n:root.dark .upd-btn.git { background: #f0e6dc; color: #231c18; }\n:root.dark .upd-btn.git:hover { background: #fff; }\n\n\n/* 모바일 옵시디언: 맨 아래 카드가 떠 있는 내비게이션 막대와 고양이에 가리지 않게 */\nhtml.kc-mobile main {\n  padding-bottom: 170px;\n}\n","frameCss":"/* iframe 안에만 더하는 스타일 (옵시디언판). 데스크톱판 pet.css · house.css 뒤에 붙는다 */\n\n/* 하우스는 옵시디언 탭 하나를 꽉 채운다. 데스크톱판은 창 크기(560×780)였다 */\nhtml.kc-house,\nhtml.kc-house body {\n  height: 100%;\n}\n\n/* 펫 무대는 투명하다 */\nhtml.kc-pet,\nhtml.kc-pet body {\n  background: transparent;\n}\n"};
 module.exports.run = function run(window, document, pet, kind, shared) {
   var module, exports, require;
   var globalThis = window, self = window;
@@ -49315,7 +50156,7 @@ bubbleEl.addEventListener('click', () => {
 });
 
 // ---------- 작은 카드 (3.0 시안) ----------
-// 고양이를 한 번 누르면 쓰다듬기와 함께 뜬다. 하우스를 열지 않고 목표를 보고, 집중을 켜고, 밥을 준다.
+// 고양이를 한 번 누르면 쓰다듬기와 함께 뜬다. 하우스를 열지 않고 목표를 보고, 밥을 주고, 집중을 켜고, 할 일을 체크한다.
 // 마우스가 고양이 · 카드에서 벗어나면 저절로 닫힌다. 떠 있는 동안 말풍선은 기다린다
 const cardEl = document.createElement('div');
 cardEl.id = 'pcard';
@@ -49326,29 +50167,40 @@ let cardTimer = null;
 let cardTick = null;
 const cardIcon = (k, px = 13) => PixelArt.svg(k, px);
 const escC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let cardIds = null; // 카드를 열 때 보여 준 할 일 (체크해도 카드를 닫을 때까지 그 자리에)
 function cardHtml(d) {
   const n = (v) => Number(v || 0).toLocaleString(T.locale);
+  const x = (k, v) => escC(T.t(k, v));
   const s = Math.max(0, Math.ceil((d.focus.end - Date.now()) / 1000));
   const left = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const bar = (p, cls) => `<span class="pc-bar ${cls}"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>`;
   const goal = d.goal.on
-    ? `<div class="pc-goal ${d.goal.done ? 'done' : ''}"><div class="pc-num"><b>${n(d.goal.value)}</b><span>${escC(T.t('home.goalSlash' + (d.goal.unit === 'words' ? 'W' : 'C'), { target: n(d.goal.target) }))}</span></div><div class="pc-bar"><i style="width:${Math.round(d.goal.pct * 100)}%"></i></div></div>`
+    ? `<div class="pc-m"><p><span>${x('card.goal')}</span><b>${n(d.goal.value)} ${x('home.goalSlash' + (d.goal.unit === 'words' ? 'W' : 'C'), { target: n(d.goal.target) })}</b></p>${bar(Math.round(d.goal.pct * 100), d.goal.done ? 'full' : '')}</div>`
     : '';
+  const food = `<div class="pc-m with"><div><p><span>${x('gauge.food')}</span><b>${d.food}%</b></p>${bar(d.food, 'food')}</div><button data-do="feed" class="${d.food < 25 ? 'hungry' : ''}">${x(d.meals ? 'card.feed' : 'card.buy')}</button></div>`;
   const focus = d.focus.on
-    ? `<button data-do="focusStop" class="on">${cardIcon('hourglass')}<b class="pc-left">${left}</b><span>${escC(T.t('card.stop'))}</span></button>`
-    : `<button data-do="focusStart" class="main">${cardIcon('hourglass')}<span>${escC(T.t('card.focus', { m: d.focus.min }))}</span></button>`;
-  return `<div class="pc-head"><b>${escC(d.name)}</b><span>Lv.${d.lv}</span><button data-do="house" class="pc-house">${escC(T.t('card.house'))}</button></div>${goal}
-    <div class="pc-btns">${focus}<button data-do="feed" class="${d.food < 25 ? 'hungry' : ''}">${cardIcon('ricebowl')}<span>${escC(T.t(d.meals ? 'card.feed' : 'card.buy'))}</span><em>${d.food}%</em></button></div>`;
+    ? `<div class="pc-run"><b>${left}</b><button data-do="focusStop">${x('home.focusStop')}</button></div>`
+    : `<button data-do="focusStart" class="main">${cardIcon('hourglass')}${x('card.focus', { m: d.focus.min })}</button>`;
+  const rows = d.todos.rows.map((r) => `<li><button data-do="todo" data-id="${escC(r.id)}" role="checkbox" aria-checked="${r.done}" class="${r.done ? 'done' : ''}"><i class="box">${r.done ? cardIcon('check', 10) : ''}</i><span>${escC(r.text)}</span></button></li>`).join('');
+  return `<div class="pc-head"><b>${escC(d.name)}</b><span>Lv.${d.lv}</span><button data-do="house" class="pc-house">${x('card.house')}<i class="chev"></i></button></div>${goal}${food}${focus}
+    ${rows ? `<ul class="pc-todo">${rows}</ul>` : ''}<button data-do="quiet" class="pc-quiet">${cardIcon(d.quiet ? 'bellOff' : 'bell')}${x(d.quiet ? 'card.talk' : 'card.quiet')}</button>`;
 }
 function paintCard(d) {
   if (!d || !cardEl) return;
   const html = cardHtml(d);
   if (cardEl.dataset.h === html) return;
   cardEl.dataset.h = html;
+  // 다시 그려도 누르고 있던 단추에 포커스가 남게
+  const f = cardEl.contains(document.activeElement) ? document.activeElement.dataset : null;
   cardEl.innerHTML = html;
+  const b = f && f.do && [...cardEl.querySelectorAll('[data-do]')].find((x) => x.dataset.do === f.do && x.dataset.id === f.id);
+  if (b) b.focus();
+  if (card) placeOverlays();
 }
 async function openCard() {
-  const d = await pet.card();
+  const d = await pet.card(card ? cardIds : null);
   if (!d || dragging) return;
+  cardIds = d.todos.rows.map((x) => x.id);
   // 떠 있던 말풍선은 치우고 카드만 보인다
   if (current) {
     clearTimeout(hideTimer);
@@ -49366,7 +50218,7 @@ async function openCard() {
   placeOverlays();
   requestAnimationFrame(() => cardEl.classList.add('show'));
   cardTick = setInterval(async () => {
-    const x = await pet.card();
+    const x = await pet.card(cardIds);
     if (card) paintCard(x);
   }, 1000);
   recheckHover();
@@ -49401,7 +50253,7 @@ cardEl.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
   const what = b.dataset.do;
-  const d = await pet.cardDo(what);
+  const d = await pet.cardDo(what, b.dataset.id || null, cardIds);
   if (what === 'house' || what === 'feed') return closeCard(); // 밥은 고양이가 걸어가 먹는 걸 보여 준다
   paintCard(d);
 });
@@ -57305,7 +58157,6 @@ const scaleStep = (v) => Math.max(1, Math.min(5, Math.round(Number(v) || 5)));
 // 아이콘은 전부 도트다 (renderer/pixelart.js). 이모지는 기기마다 모양이 달라서 안 쓴다
 const icon = (name, px = 16) => PixelArt.svg(name, px);
 // 먹이 카드의 배부름: 도트 아이콘 + 숫자 한 줄. 뜻은 마우스를 올리면
-const foodGain = (it) => `<div class="food-gain" title="${esc(t('shop.gainFood', { n: it.fill }))}"><span>${icon('ricebowl', 11)}+${it.fill}</span></div>`;
 // 먹었을 때 특별한 일이 있는 먹이(프리미엄)는 그 밑에 효과를 짧게 한 줄 (i18n 'foodFx.<키>', 긴 설명은 'foodFxTip.<키>'. 없으면 줄도 없다)
 const FOOD_FX_ICON = { otoroOmakase: 'lock', royalTable: 'lock', dragonKingFeast: 'lock', afternoonTea: 'lock', dragonCandy: 'lock', cloudMallow: 'sparkle', roomService: 'sparkle', goldMouseChoco: 'gem', fortuneCookie: 'star', mysteryBox: 'gift' };
 // 돌아온 두 기능을 켰나 (설정 friendsOn · workshopOn, 2.2.0). 꺼도 가진 것은 그대로고 화면에서만 숨는다
@@ -57348,16 +58199,17 @@ const hourName = (h) =>
   : T.lang === 'zh' ? (h === 0 ? '凌晨0点' : h === 12 ? '中午12点' : `${h < 6 ? '凌晨' : h < 12 ? '上午' : h < 18 ? '下午' : '晚上'}${h % 12}点`)
   : `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시`;
 const coins = (n, px = 14) => `${icon('coin', px)}<span>${t('shop.coin', { n: fmt(n) })}</span>`;
-// [옵시디언 2.0.0] 옵시디언 습관 퀘스트 (core/gamify.js 의 QUEST_POOL)
-const QUEST_ICON = { chars: 'scroll', links: 'pin', tags: 'pin', heads: 'scroll', daily: 'calendar', tasks: 'check', props: 'gear', embeds: 'eye', organize: 'home', orphans: 'paw', notes: 'map', focus: 'hourglass', todos: 'check', graph: 'map' };
 // 고양이가 한 마리뿐이면 단계 얘기(로드맵·시작 단계 고르기)를 통째로 숨긴다
 const oneStage = () => !D || !D.stages || D.stages.length < 2;
 const MOOD_ICON = { thinking: 'laptop', waiting: 'bang', active: 'eye', idle: 'leaf', sleepy: 'doze', sleeping: 'zzz', hungry: 'ricebowl' };
 
 let D = null;
 // [옵시디언] 처음 열 탭은 플러그인이 window.KC_TAB 으로 넣어 준다 (iframe 이라 주소 # 을 못 쓴다)
-// [3.0 시안] 위 탭은 넷. 나머지 화면은 그 안의 작은 탭이 된다. tab 은 지금처럼 속 화면 이름이라 말풍선 · 명령 링크가 그대로 통한다
-const GROUPS = { cat: ['wardrobe', 'shop', 'friends', 'workshop'], record: ['achievements', 'stats'] };
+// 위 탭은 넷. tab 은 속 화면 이름이라 말풍선 · 명령 링크가 그대로 통한다. 묶음의 첫 화면이 그 탭을 눌렀을 때 열린다
+const GROUPS = { cat: ['wardrobe', 'shop', 'more', 'friends', 'workshop'], record: ['stats', 'achievements'] };
+// 고양이 탭 맨 위의 작은 탭 셋. 친구와 공방 화면은 'more' 의 문으로 들어간다. 기록 탭은 한 화면이라 작은 탭이 없다
+const SUBTABS = { cat: ['wardrobe', 'shop', 'more'] };
+const SUB_OF = { friends: 'more', workshop: 'more' };
 const groupOf = (t) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(t)) || t;
 const groupLast = {};
 let tab = (window.KC_TAB ? '#' + window.KC_TAB : location.hash || '#home').slice(1) || 'home';
@@ -58281,37 +59133,22 @@ function achTip(id) {
 
 // ---------- 털색 고르기 ----------
 // 레벨이 닿은 털색만 고를 수 있다. 잠긴 건 '레벨 N에 열려요'
-function openFurPicker() {
+function furCells() {
   const lv = D.growth ? D.growth.level : 1;
   const now = D.settings.fur || 'cheese';
   const stage = D.growth ? D.growth.stageKey : 'cat';
-  const cells = (D.furs || [])
+  return (D.furs || [])
     .map((f) => {
       // 별 전용 털색은 별 상점에서 산 것만 (8차)
       const starRow = f.stars ? (D.shop.star || []).find((x) => x.key === 'fur_' + f.key) : null;
       const open = f.stars ? !!(starRow && starRow.owned) : lv >= f.level || D.settings.devMode;
-      return `<button class="fur-cell ${f.key === now ? 'on' : ''} ${open ? '' : 'locked'}" ${open ? `data-fur-pick="${f.key}"` : 'disabled'}>
+      return `<button class="fur-cell ${f.key === now ? 'on' : ''} ${open ? '' : 'locked'}" aria-pressed="${f.key === now}" ${open ? `data-fur-pick="${f.key}"` : 'disabled'}>
         <span class="fur-view"><canvas class="pixel" data-stage="${stage}" data-acc="none" data-furkey="${f.key}"></canvas></span>
         <span class="nm">${esc(t('fur.' + f.key))}</span>
-        <span class="lv">${f.key === now ? t('ward.wearing') : open ? '' : f.stars ? icon('star', 10) + t('ward.furStar', { n: f.stars }) : icon('lock', 10) + t('ward.furLocked', { n: f.level })}</span>
+        <span class="lv">${f.key === now ? t('dress.furNow') : open ? '' : f.stars ? icon('star', 10) + t('ward.furStar', { n: f.stars }) : icon('lock', 10) + t('ward.furLocked', { n: f.level })}</span>
       </button>`;
     })
     .join('');
-  const el = openModal(
-    `<div class="modal-top"><h2>${t('ward.fur')}</h2><button class="btn ghost small" data-close>${t('modal.close')}</button></div>
-    <p class="muted" style="margin-top:-4px">${t('ward.furSub')}</p>
-    <div class="fur-grid">${cells}</div>`,
-    'fur-modal',
-  );
-  minis.push(...$$('canvas[data-stage]', el).map(mini));
-  $$('[data-fur-pick]', el).forEach((b) =>
-    b.addEventListener('click', async () => {
-      await apply(await pet.set({ fur: b.dataset.furPick }));
-      closeModal();
-      renderView();
-      toast(t('toast.saved'));
-    }),
-  );
 }
 
 // ---------- 귀 모양 고르기 (2026-10-10) ----------
@@ -58325,50 +59162,18 @@ function earCells(now) {
       </button>`,
   ).join('');
 }
-function openEarPicker() {
-  const el = openModal(
-    `<div class="modal-top"><h2>${t('ward.ears')}</h2><button class="btn ghost small" data-close>${t('modal.close')}</button></div>
-    <p class="muted" style="margin-top:-4px">${t('ward.earsSub')}</p>
-    <div class="fur-grid">${earCells(D.settings.ears || 'perk')}</div>`,
-    'fur-modal',
-  );
-  minis.push(...$$('canvas[data-stage]', el).map(mini));
-  $$('[data-ear-pick]', el).forEach((b) =>
-    b.addEventListener('click', async () => {
-      await apply(await pet.set({ ears: b.dataset.earPick }));
-      closeModal();
-      renderView();
-      toast(t('toast.saved'));
-    }),
-  );
-}
 
 // ---------- 꼬리 고르기 (2.11.0, 이슈 #23) ----------
 // 귀 고르기와 같은 칸
-function openTailPicker() {
+function tailCells() {
   const now = D.settings.tail || 'long';
   const stage = D.growth ? D.growth.stageKey : 'cat';
-  const cells = PetSprite.TAIL_KEYS.map(
-    (k) => `<button class="fur-cell ${k === now ? 'on' : ''}" data-tail-pick="${k}">
+  return PetSprite.TAIL_KEYS.map(
+    (k) => `<button class="fur-cell ${k === now ? 'on' : ''}" data-tail-pick="${k}" aria-pressed="${k === now}">
         <span class="fur-view"><canvas class="pixel" data-stage="${stage}" data-acc="none" data-tail="${k}"></canvas></span>
         <span class="nm">${esc(t('tail.' + k))}</span>
       </button>`,
   ).join('');
-  const el = openModal(
-    `<div class="modal-top"><h2>${t('ward.tail')}</h2><button class="btn ghost small" data-close>${t('modal.close')}</button></div>
-    <p class="muted" style="margin-top:-4px">${t('ward.tailSub')}</p>
-    <div class="fur-grid">${cells}</div>`,
-    'fur-modal',
-  );
-  minis.push(...$$('canvas[data-stage]', el).map(mini));
-  $$('[data-tail-pick]', el).forEach((b) =>
-    b.addEventListener('click', async () => {
-      await apply(await pet.set({ tail: b.dataset.tailPick }));
-      closeModal();
-      renderView();
-      toast(t('toast.saved'));
-    }),
-  );
 }
 
 // ---------- 세트 전용 모션 ----------
@@ -58503,7 +59308,7 @@ function markUnlocksSeen(keys) {
   if (!keys.length) return;
   for (const k of keys) seenUnlocks.add(k);
   saveUnlocks();
-  $('#dot-shop').hidden = !newUnlocks().length;
+  renderTop();
 }
 
 let seenItems = new Set();
@@ -58637,30 +59442,17 @@ function renderTop() {
   });
 }
 
-const subDot = (k) => (k === 'wardrobe' ? D.game.items.some((it) => it.unlocked && !seenItems.has(it.key)) : k === 'shop' ? !!newUnlocks().length : false);
-// 고양이 · 기록 탭 맨 위의 작은 탭. 끈 기능(친구 · 공방)은 여기서도 빠진다
+const subDot = (k) => (k === 'wardrobe' ? D.game.items.some((it) => it.unlocked && !seenItems.has(it.key)) || newUnlocks().some((x) => x.slot) : k === 'shop' ? newUnlocks().some((x) => !x.slot) : false);
+// 고양이 탭 맨 위의 작은 탭
 function subNav() {
-  const g = GROUPS[groupOf(tab)];
+  const g = SUBTABS[groupOf(tab)];
   if (!g) return '';
-  const list = g.filter((k) => !tabHidden(k));
-  return `<nav class="subtabs${list.length > 3 ? ' four' : ''}" role="tablist">${list.map((k) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-sub="${k}">${esc(t('tab.' + k))}${subDot(k) ? '<span class="dot"></span>' : ''}</button>`).join('')}</nav>`;
+  const cur = SUB_OF[tab] || tab;
+  return `<nav class="subtabs" role="tablist">${g.filter((k) => !tabHidden(k)).map((k) => `<button role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" data-sub="${k}">${esc(t('seg.' + k))}${subDot(k) ? '<span class="dot"></span>' : ''}</button>`).join('')}</nav>`;
 }
 const tabHtml = () => (isTab(tab) ? subNav() + TABS[tab]() : '');
 
 // ---------- 탭 ----------
-
-// 배부름 게이지. 벌이 아니라 덤 (core/gauge.js)
-const gaugeRow = (key, v, ic) =>
-  `<div class="gauge ${v < 25 ? 'low' : ''}"><span class="gl">${icon(ic, 16)}${t('gauge.' + key)}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b></div>`;
-const gaugeNote = (g) => (g.full ? t('gauge.fullNote') : g.food < 25 ? t('gauge.hungryNote') : t('gauge.okNote'));
-function gaugePanel() {
-  const g = D.gauge || { food: 100, full: true };
-  const row = gaugeRow;
-  const note = gaugeNote(g);
-  // 배고프면 여기서 바로 밥을 준다 (창고에 밥이 없으면 act('feed') 가 상점 밥 페이지로 보낸다)
-  return `<div class="h2-row"><h2>${t('gauge.title')}</h2><button class="btn head-act ${g.food < 50 ? 'alert' : ''}" data-act="feed">${icon('ricebowl', 12)}${t('home.feed')}</button></div>
-      <div class="panel">${row('food', g.food, 'ricebowl')}<p class="muted gauge-note">${g.full ? icon('sparkle', 12) + ' ' : ''}${note}</p></div>`;
-}
 
 // [옵시디언 1.5.0] 오늘의 목표 + 집중 시간 (호스트의 D.goal · D.focus = core/goals.js)
 // 3.0: 목표와 집중 타이머가 저마다 타일이 되었다 (goalTile · focusTile)
@@ -58680,10 +59472,9 @@ setInterval(() => {
 }, 1000);
 // ---------- 홈 타일 (3.0) ----------
 // 홈은 스크롤 없이 한눈에 보이는 타일이다. 자주 하는 일(집중 시작 · 할 일 체크와 추가 · 밥 · 재생)은 타일에서 바로 하고,
-// 타일의 빈 곳을 누르면 자세한 내용이 아래에서 올라온다 (시트). 시트는 #view 안에 같이 그려서 누르는 동작 · 다시 그리기를 그대로 쓴다.
+// 타일의 › 단추를 누르면 자세한 내용이 아래에서 올라온다 (시트). 시트는 #view 안에 같이 그려서 누르는 동작 · 다시 그리기를 그대로 쓴다.
 // 순서 · 보이기는 설정 homeLayout = [{ id, on }]. 없으면 기본 순서
-const HOME_SECTIONS = ['goal', 'focus', 'cat', 'todo', 'quests', 'lp', 'map'];
-const HOME_FULL = ['goal', 'todo', 'map']; // 한 줄을 다 쓰는 타일. 나머지는 둘이 한 줄
+const HOME_SECTIONS = ['goal', 'focus', 'cat', 'todo', 'quests', 'map', 'lp'];
 const TODO_ROWS = 3; // 할 일 타일에 보이는 줄 수
 function homeLayout() {
   const raw = Array.isArray(D.settings.homeLayout) ? D.settings.homeLayout : [];
@@ -58728,7 +59519,7 @@ function closeSheet() {
   const done = () => {
     if (tab !== 'home' || sheet) return;
     renderView();
-    const b = $(`.t-open[data-sheet="${from}"]`);
+    const b = $(`.home [data-sheet="${from}"]`);
     if (b) b.focus({ preventScroll: true });
   };
   if (reduceMotion()) return done();
@@ -58840,139 +59631,166 @@ function dragList(ul, rowSel, onMove) {
   });
 }
 
+// ---------- 글과 자리의 약속 (3.3.0) ----------
+//  1) 제목은 상자 안에 있는 것만 말한다. 제목 옆 글은 센 것과 세는 말을 같이 쓴다 (4개 남음)
+//  2) › 가 붙은 단추는 더 넓은 화면을 연다. 단추 이름이 그 화면에 있는 것을 말한다
+//  3) 설명은 그 숫자나 단추 바로 옆에만 둔다
+//  4) 집중과 고양이는 같은 다섯 줄 (제목 · 그림 · 상태 · 단추 · 결과) 이라 가로로도 짝이 맞는다
+const CHEV = '<i class="chev" aria-hidden="true"></i>';
+const goBtn = (attrs, label, cls = '') => `<button class="btn ghost small go ${cls}" ${attrs}>${label}${CHEV}</button>`;
+const sayTxt = (txt) => `<span class="say">${txt}</span>`;
+const barHtml = (pct, cls = '') => `<span class="mbar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></span>`;
+const goalAmount = (n) => t(D.goal && D.goal.unit === 'words' ? 'goal.presetW' : 'goal.presetC', { n: fmt(n) }); // 1,000자 · 300단어
+
 // 시트 하나: 제목 줄(그 칸의 버튼 + 닫기) + 내용
 function homeSec(id, title, acts, body) {
   return `<section class="sheet ${sheetPainted === id ? '' : 'opening'}" id="hs-${id}" role="dialog" aria-modal="true" aria-labelledby="hs-t-${id}" tabindex="-1">
-    <div class="sheet-h"><h2 id="hs-t-${id}">${title}</h2><div class="hsec-acts">${acts}<button class="btn ghost sheet-x" data-sheet-close aria-label="${esc(t('modal.close'))}" title="${esc(t('modal.close'))}">×</button></div></div>
+    <div class="sheet-h"><h2 id="hs-t-${id}">${title}</h2><div class="hsec-acts">${acts}<button class="btn small" data-sheet-close>${t('modal.close')}</button></div></div>
     <div class="sheet-b">${body}</div>
   </section>`;
 }
-// 타일 하나. 제목 단추가 타일 전체로 늘어나 있어서(::after) 빈 곳 어디를 눌러도 시트가 열린다. 안의 단추 · 입력칸은 그 위에 있다
-const tile = (id, cls, title, right, body) => `<section class="tile t-${id} ${cls}">
-    <div class="t-h"><h2><button class="t-open" data-sheet="${id}" aria-haspopup="dialog">${title}</button></h2>${right}</div>${body}
+const tile = (id, title, right, body, cls = '') => `<section class="tile t-${id} ${cls}" aria-labelledby="th-${id}">
+    <div class="t-h"><h2 id="th-${id}">${title}</h2>${right}</div>${body}
   </section>`;
+// 다섯 줄짜리 타일 (집중 · 고양이)
+const tileFive = (id, title, right, rows, cls = '') => tile(id, title, right, rows.map((r, i) => `<div class="r r${i + 1}">${r}</div>`).join(''), 'five ' + cls);
 
-// 오늘의 목표: 숫자 · 최근 7일 · 남은 양. 목표를 껐으면 정하기 단추
+// 오늘의 목표: 숫자 → 막대 → 지난 이레. 목표를 껐으면 정하기 단추
 function goalWeek() {
   const g = D.goal;
   const key = g.unit === 'words' ? 'w' : 'c';
   const rows = (D.daily || []).slice(-7).map((d, i, a) => ({ day: d.day, today: i === a.length - 1, n: i === a.length - 1 ? g.value : d[key] || 0, done: !!(g.week[i] && g.week[i].done) }));
   const max = Math.max(g.target, ...rows.map((r) => r.n), 1);
-  return rows.map((r) => ({ ...r, pct: Math.round((r.n / max) * 100) }));
+  return { rows: rows.map((r) => ({ ...r, pct: Math.round((r.n / max) * 100) })), at: (g.target / max) * 100, hits: rows.filter((r) => r.done).length };
 }
+const dayName = (r, style) => (r.today ? t('dash.today') : new Intl.DateTimeFormat(T.locale, { weekday: style }).format(new Date(r.day + 'T12:00')));
 function goalTile() {
   const g = D.goal;
-  if (!g) return tile('goal', 'full', t('home.goalTitle'), '', '');
-  const st = D.game.streak;
-  const fire = st.current ? `<span class="t-fire" title="${esc(t('top.streakTitle'))}">${icon('fire', 14)}<b>${fmt(st.current)}</b></span>` : '';
-  if (!g.on)
-    return `<section class="tile t-goal full off"><div class="t-h"><h2>${t('home.goalOffTitle')}</h2>${fire}</div>
-      <p class="t-sub">${t('home.goalOffDesc', { coins: fmt(g.coins) })}</p><button class="btn primary small" data-act="goalEdit">${t('home.goalSet')}</button></section>`;
+  if (!g) return tile('goal', t('home.goalTitle'), '', `<p class="t-sub">${t('home.reading')}</p>`);
+  if (!g.on) return tile('goal', t('home.goalOffTitle'), '', `<p class="t-sub">${t('home.goalOffDesc', { coins: fmt(g.coins) })}</p><button class="btn" data-act="goalEdit">${t('home.goalSet')}</button>`, 'off');
+  const st = D.game.streak.current;
   const W = g.unit === 'words' ? 'W' : 'C';
   const pct = Math.round(g.pct * 100);
-  const bars = goalWeek().map((r) => `<i class="${r.done ? 'on' : ''} ${r.today ? 'today' : ''}" style="height:${Math.max(6, r.pct)}%"></i>`).join('');
-  return tile('goal', `full ${g.done ? 'done' : ''}`, t('home.goalTitle'), fire, `
-    <div class="tg-row"><p class="tg-v"><b>${fmt(g.value)}</b> <span>${t('home.goalSlash' + W, { target: fmt(g.target) })}</span></p><span class="tg-week" aria-hidden="true">${bars}</span></div>
-    <div class="gc-bar" role="progressbar" aria-label="${esc(t('home.goalTitle'))}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-    <p class="t-sub">${g.done ? icon('check', 12) + t('home.goalDone', { coins: fmt(g.coins) }) : t('home.goalLeft' + W, { n: fmt(g.left) })}</p>`);
+  const w = goalWeek();
+  const dots = w.rows.map((r) => `<i class="${r.done ? 'on' : ''} ${r.today ? 'today' : ''}">${r.today ? `<span class="wide">${t('dash.today')}</span><span class="thin">${esc(dayName({ day: r.day }, 'narrow'))}</span>` : esc(dayName(r, 'narrow'))}</i>`).join('');
+  const last = D.all && D.all.c
+    ? `<button class="week" data-sheet="goal" aria-haspopup="dialog" aria-label="${esc(t('week.open', { n: w.hits }))}"><span class="wk" aria-hidden="true">${dots}</span><span class="wk-n">${t('week.hits', { n: w.hits })}${CHEV}</span></button>`
+    : `<p class="t-sub">${t('tile.goalFresh', { coins: fmt(g.coins) })}</p>`;
+  return tile('goal', t('home.goalTitle'), st ? sayTxt(icon('fire', 14) + t('tile.streak', { n: fmt(st) })) : '', `
+    <div class="tg-row"><p class="tg-v"><b>${fmt(g.value)}</b> <span>${t('home.goalSlash' + W, { target: fmt(g.target) })}</span></p><p class="tg-left ${g.done ? 'good' : ''}">${g.done ? t('tile.goalFull') : t('home.goalLeft' + W, { n: fmt(g.left) })}</p></div>
+    <div class="mbar ${g.done ? 'good' : ''}" role="progressbar" aria-label="${esc(t('home.goalTitle'))}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    ${last}`);
 }
 function goalSheet() {
   const g = D.goal;
-  const W = g.unit === 'words' ? 'W' : 'C';
-  const pct = Math.round(g.pct * 100);
-  const wd = new Intl.DateTimeFormat(T.locale, { weekday: 'short' });
-  const rows = goalWeek()
-    .map((r) => `<li class="${r.done ? 'on' : ''} ${r.today ? 'today' : ''}"><span>${esc(wd.format(new Date(r.day + 'T12:00')))}</span><span class="gw-bar"><i style="width:${r.pct}%"></i></span><b>${fmt(r.n)}</b>${r.done ? icon('check', 12) : '<span></span>'}</li>`)
-    .join('');
-  const streak = [g.current ? `<span class="gc-streak">${icon('trophy', 12)}${t('home.goalStreak', { d: g.current })}</span>` : '', g.best ? `<span class="muted">${t('home.goalBest', { d: g.best })}</span>` : ''].join('');
-  return homeSec('goal', t('home.goalTitle'), `<button class="btn head-act" data-act="goalEdit">${icon('gear', 12)}${t('home.goalEdit')}</button>`, `
-    <div class="gc ${g.done ? 'done' : ''}">
-      <div class="gc-row"><div class="gc-v"><b>${fmt(g.value)}</b><span>${t('home.goalSlash' + W, { target: fmt(g.target) })}</span></div><span class="gc-pct">${g.done ? icon('check', 13) + t('home.goalDoneShort') : pct + '%'}</span></div>
-      <div class="gc-bar"><i style="width:${pct}%"></i></div>
-      <div class="gc-meta"><span>${g.done ? t('home.goalDone', { coins: fmt(g.coins) }) : t('home.goalLeft' + W, { n: fmt(g.left) })}</span></div>
-    </div>
-    <ul class="gw">${rows}</ul>${streak ? `<p class="gw-foot">${streak}</p>` : ''}`);
+  const w = goalWeek();
+  const rows = w.rows.map((r) => `<li class="${r.done ? 'on' : ''} ${r.today ? 'today' : ''}"><span>${esc(dayName(r, 'short'))}</span><span class="gw-track">${barHtml(r.pct, r.done ? 'good' : '')}<em style="left:${w.at}%"></em></span><b>${fmt(r.n)}</b></li>`).join('');
+  const streak = [g.current ? t('home.goalStreak', { d: g.current }) : '', g.best ? t('home.goalBest', { d: g.best }) : ''].filter(Boolean).join(', ');
+  return homeSec('goal', t('week.title'), '', `
+    <p class="sh-lead">${t('week.lead', { n: w.hits })}</p>
+    <ul class="gw">${rows}</ul>
+    <p class="t-sub gw-key"><em></em>${t('week.key', { n: goalAmount(g.target) })}</p>
+    ${streak ? `<p class="t-sub">${streak}</p>` : ''}
+    <section class="sh-box"><h3>${t('week.change')}${sayTxt(t('goal.unit.' + g.unit))}</h3>
+      <div class="tf-seg">${GOAL_PRESETS[g.unit].slice(0, 4).map((n) => `<button data-goal-pick="${n}" aria-pressed="${n === g.target}" aria-label="${esc(goalAmount(n))}">${fmt(n)}</button>`).join('')}</div>
+      ${goBtn('data-set-open="goal"', t('week.custom'))}</section>`);
 }
 
-// 집중 타이머: 길이를 고르고 시작 단추를 누른다 (타일의 빈 곳은 눌러도 시작하지 않는다). 하는 중에는 남은 시간과 그만하기
+// 집중 타이머: 길이를 고르고 시작 단추를 누른다. 시작하면 25:00 자리에서 그대로 시간이 준다
 function focusTile() {
   const f = D.focus || { on: false, min: 25 };
   const tot = f.total || {};
-  const qk = D.quiet ? 'home.quietOff' : 'home.quietOn';
-  const quiet = `<button class="t-ic ${D.quiet ? 'on' : ''}" data-act="quiet" aria-pressed="${!!D.quiet}" title="${esc(t(qk))}" aria-label="${esc(t(qk))}">${icon(D.quiet ? 'bellOff' : 'bell', 14)}</button>`;
-  const rnd = (n) => (n ? ` ${n}/${f.rounds || 4}` : ''); // 포모도로 몇 번째 판인지
-  const running = (cls, start, end, label, btns) => `<section class="tile t-focus ${cls}">
-      <div class="t-h"><h2>${label}</h2>${quiet}</div>
-      <p class="tf-time" data-left="${end}">${focusLeft(end)}</p>
-      <div class="tf-bar"><i data-span="${start}|${end}" style="width:${spanPct(start, end)}%"></i></div>
-      <div class="t-btns">${btns}</div></section>`;
-  if (f.on) return running('on', f.start, f.end, esc(t('tile.focusOn') + rnd(f.round)), `<button class="btn small" data-act="focusStop">${t('home.focusStop')}</button>`);
-  if (f.brk)
-    return running('on brk', f.brk.end - f.brk.min * 60_000, f.brk.end, esc(t('tile.breakOn') + rnd(f.brk.round)),
-      `<button class="btn small" data-act="focusStart">${t('home.focusAgain')}</button><button class="btn small" data-act="breakStop">${t('home.breakStop')}</button>`);
   const min = f.min || 25;
+  const rnd = (n) => (n ? sayTxt(t('tile.round', { n, of: f.rounds || 4 })) : ''); // 포모도로 몇 번째 판인지
+  const reward = (m) => `<p>${t('tile.focusReward', { coins: fmt(m * 2) })}</p>`;
+  const clock = (end) => `<p class="clock" data-left="${end}">${focusLeft(end)}</p>`;
+  const run = (start, end, m) => `<div class="run"><span class="mbar"><i data-span="${start}|${end}" style="width:${spanPct(start, end)}%"></i></span><p>${t('tile.leftOf', { m })}</p></div>`;
+  if (f.on) {
+    const m = Math.round((f.end - f.start) / 60_000);
+    return tileFive('focus', t('tile.focusOn'), rnd(f.round), [clock(f.end), run(f.start, f.end, m), `<button class="btn full" data-act="focusStop">${t('home.focusStop')}</button>`, reward(m)], 'on');
+  }
+  if (f.brk)
+    return tileFive('focus', t('tile.breakOn'), rnd(f.brk.round), [
+      clock(f.brk.end), run(f.brk.end - f.brk.min * 60_000, f.brk.end, f.brk.min),
+      `<button class="btn full" data-act="focusStart">${t('home.focusAgain')}</button>`,
+      `<button class="btn ghost small full" data-act="breakStop">${t('home.breakStop')}</button>`,
+    ], 'on brk');
   const offer = tot.lastAt && Date.now() - tot.lastAt < BREAK_OFFER_MS;
-  const seg = `<div class="tf-seg" role="group" aria-label="${esc(t('focus.setLen'))}">${(f.lengths || [15, 25, 50]).map((m) => `<button class="${m === min ? 'on' : ''}" data-focus-min="${m}" aria-pressed="${m === min}" aria-label="${esc(t('home.focusMin', { m }))}">${m}</button>`).join('')}</div>`;
-  const rest = offer ? `<div class="t-btns">${(f.breaks || [5, 10]).map((m) => `<button class="btn small" data-act="breakStart" data-min="${m}">${t('home.breakBtn', { m })}</button>`).join('')}</div>` : '';
-  const sub = tot.today ? t('home.focusToday', { n: fmt(tot.today), m: fmt(tot.todayMin || 0) }) : t('home.focusSub', { coins: fmt(min * 2) });
-  return `<section class="tile t-focus" title="${esc(sub)}">
-      <div class="t-h"><h2>${t('home.focusLabel')}</h2>${quiet}</div>
-      <div class="tf-main"><p class="tf-time">${icon('hourglass', 20)}${t('home.focusMin', { m: min })}</p>${seg}<button class="btn tf-go" data-act="focusStart">${t('tile.focusGo')}</button></div>${rest}</section>`;
+  const seg = `<div class="tf-seg" role="group" aria-label="${esc(t('focus.setLen'))}">${(f.lengths || [15, 25, 50]).map((m) => `<button data-focus-min="${m}" aria-pressed="${m === min}" aria-label="${esc(t('home.focusMin', { m }))}">${t('tile.min', { m })}</button>`).join('')}</div>`;
+  return tileFive('focus', t('tile.focus'), tot.today ? sayTxt(t('tile.focusToday', { m: fmt(tot.todayMin || 0) })) : '', [
+    `<p class="clock">${min}:00</p>`, seg,
+    `<button class="btn primary full" data-act="focusStart">${t('tile.focusGo')}</button>`,
+    offer ? `<div class="row2">${(f.breaks || [5, 10]).map((m) => `<button class="btn small" data-act="breakStart" data-min="${m}">${t('home.breakBtn', { m })}</button>`).join('')}</div>` : reward(min),
+  ]);
 }
 
-// 고양이: 머리에 있던 고양이가 홈에서는 이 타일에 앉는다 (paintView 가 #hero 를 옮긴다). 누르면 쓰다듬기
+// 고양이: 그림은 하나뿐인 #hero 를 이 자리로 옮겨 온다 (paintView). 누르면 쓰다듬기
+const mealCount = () => D.shop.food.reduce((n, x) => n + (x.group === 'meal' ? x.stock || 0 : 0), 0);
+const catSlot = (cls = '') => {
+  const label = esc(t('tile.petName', { name: D.settings.petName }));
+  return `<button class="cat-slot ${cls}" id="cat-slot" data-act="poke" title="${esc(t('mood.' + D.mood))}" aria-label="${label}"></button>`;
+};
+const gaugeNow = () => (D.gauge ? D.gauge.food : 100);
 function catTile() {
   const g = D.growth;
-  const gg = D.gauge || { food: 100, full: true };
-  return tile('cat', gg.food < 25 ? 'hungry' : '', `${esc(D.settings.petName)} ${g ? `<span class="lv">Lv.${g.level}</span>` : ''}`, '', `
-    <button class="tc-cat" id="cat-slot" data-act="poke" title="${esc(t('tile.pet'))}" aria-label="${esc(t('tile.pet'))}"></button>
-    <div class="tc-food"><span class="tc-bar" title="${esc(t('gauge.food'))} ${gg.food}"><i style="width:${gg.food}%"></i></span><button class="btn small ${gg.food < 50 ? 'primary' : ''}" data-act="feed">${icon('ricebowl', 12)}${t('home.feed')}</button></div>`);
-}
-function catSheet() {
-  const g = D.growth;
-  const gg = D.gauge || { food: 100, full: true };
-  let xp = '';
-  if (g) {
-    const into = g.xp - g.levelFloor;
-    const need = g.levelCeil - g.levelFloor;
-    const stars = Number(g.stars) > 0 ? Math.floor(Number(g.stars)) : 0;
-    xp = `<div class="gauge"><span class="gl">${icon('sparkle', 16)}Lv.${g.level}${stars ? ` <span class="lv-stars">${icon('star', 11)}${stars}</span>` : ''}</span><div class="bar"><i style="width:${need > 0 ? (into / need) * 100 : 100}%"></i></div><b class="cs-xp">${fmt(into)} / ${fmt(need)}</b></div>`;
-  }
-  const go = (k, ic) => `<button class="btn" data-go="${k}">${icon(ic, 14)}${t('tab.' + k)}</button>`;
-  return homeSec('cat', esc(D.settings.petName), '', `
-    <p class="cs-mood">${icon(MOOD_ICON[D.mood] || 'leaf', 14)}${esc(t('mood.' + D.mood))}</p>
-    ${xp}${gaugeRow('food', gg.food, 'ricebowl')}
-    <p class="muted gauge-note">${gaugeNote(gg)}</p>
-    <div class="cs-btns"><button class="btn ${gg.food < 50 ? 'primary' : ''}" data-act="feed">${icon('ricebowl', 14)}${t('home.feed')}</button>${go('wardrobe', 'ribbon')}${go('shop', 'coin')}</div>`);
+  const food = gaugeNow();
+  const n = mealCount();
+  const need = g ? g.levelCeil - g.levelFloor : 0;
+  const xp = g && need > 0 ? Math.floor(((g.xp - g.levelFloor) / need) * 100) : 100;
+  const stars = g && Number(g.stars) > 0 ? ` <span class="lv-stars">${icon('star', 11)}${Math.floor(g.stars)}</span>` : '';
+  const row = (k, v, cls, warn) => `<dt>${k}</dt><dd>${barHtml(v, cls)}<b class="${warn ? 'warn' : ''}">${v}%</b></dd>`;
+  return tileFive('cat', esc(D.settings.petName), goBtn('data-go="wardrobe"', t('seg.wardrobe')), [
+    catSlot(),
+    `<dl class="meters">${g ? row(`Lv.${g.level}${stars}`, xp, '') : ''}${row(t('gauge.food'), food, 'food', food < 25)}</dl>`,
+    n ? `<button class="btn full ${food < 50 ? 'tint' : ''}" data-act="feed">${icon('ricebowl', 14)}${t('home.feed')}</button>` : `<button class="btn full" data-shop-go="meal">${t('tray.noMeals')}</button>`,
+    `<p>${n ? t('tile.meals', { n: fmt(n) }) : t('tile.noMeals')}</p>`,
+  ]);
 }
 
-// 할 일: 타일에서 바로 체크하고 바로 적는다
+// 할 일: 타일에서 바로 적고 바로 체크한다. 방금 체크한 일은 다른 탭으로 갈 때까지 그 자리에 남는다 (잘못 눌러도 되돌리게)
+const todoKept = new Map(); // id → 체크할 때 있던 줄
+function todoShown() {
+  const T2 = D.todos || { open: [], done: [] };
+  const rows = [...T2.open];
+  const kept = T2.done.filter((x) => todoKept.has(x.id)).sort((a, b) => todoKept.get(a.id) - todoKept.get(b.id));
+  for (const x of kept) rows.splice(Math.min(todoKept.get(x.id), rows.length), 0, x);
+  return rows.slice(0, TODO_ROWS);
+}
+const todoForm = (T2) => {
+  const full = T2.open.length + T2.done.length >= (T2.max || 100);
+  return `<form class="todo-add" autocomplete="off"><input type="text" id="todo-new" maxlength="${T2.maxText || 200}" placeholder="${esc(t('todo.new'))}" ${full ? 'disabled' : ''} aria-label="${esc(t('todo.new'))}"><button class="btn" type="submit" ${full ? 'disabled' : ''}>${t('todo.add')}</button></form>`;
+};
+const todoCheck = (x, tag = 'label') => `<${tag} class="todo-check"><input type="checkbox" data-todo-toggle="${x.id}" ${x.done ? 'checked' : ''} aria-label="${esc(x.text)}"><span class="box">${x.done ? icon('check', 11) : ''}</span></${tag}>`;
 function todoTile() {
   const T2 = D.todos || { open: [], done: [] };
   const n = T2.open.length;
-  const rows = T2.open.slice(0, TODO_ROWS)
-    .map((x) => `<li class="todo"><label class="todo-check"><input type="checkbox" data-todo-toggle="${x.id}" aria-label="${esc(x.text)}"><span class="box"></span></label><span class="todo-t">${esc(x.text)}</span></li>`)
-    .join('');
-  const more = n > TODO_ROWS ? `<span class="t-n">${t('tile.more', { n: fmt(n - TODO_ROWS) })}</span>` : '';
-  const full = n + T2.done.length >= (T2.max || 100);
+  const rows = todoShown().map((x) => `<li class="todo ${x.done ? 'done' : ''}"><label class="todo-line">${todoCheck(x, 'span')}<span class="todo-t">${esc(x.text)}</span></label></li>`).join('');
+  const go = n > TODO_ROWS ? t('todo.all') : n || T2.done.length ? t('todo.tidy') : '';
   // 시트가 열려 있으면 거기에 같은 입력칸이 있어서 여기 것은 빼 둔다
-  const add = sheet === 'todo' ? '<div class="todo-add ph"></div>' : `<form class="todo-add" autocomplete="off"><input type="text" id="todo-new" maxlength="${T2.maxText || 200}" placeholder="${esc(t('todo.placeholder'))}" ${full ? 'disabled' : ''} aria-label="${esc(t('todo.placeholder'))}"></form>`;
-  return tile('todo', 'full', t('todo.title'), more, `${n ? `<ul class="todos">${rows}</ul>` : ''}${add}`);
+  return tile('todo', t('todo.title') + (n ? sayTxt(t('todo.left', { n: fmt(n) })) : ''), go ? goBtn('data-sheet="todo" aria-haspopup="dialog"', go) : '', `
+    ${sheet === 'todo' ? '<div class="todo-add ph"></div>' : todoForm(T2)}
+    ${rows ? `<ul class="todos">${rows}</ul>` : `<p class="t-sub">${T2.done.length ? t('todo.allDone', { n: fmt(T2.done.length) }) : t('todo.first')}</p>`}`);
 }
 
-// 퀘스트: 다음에 할 것 하나 (한 줄을 다 쓸 때는 셋 모두)
-function questTile(full) {
+// 퀘스트: 셋 모두. 안 끝낸 것 먼저
+const questWait = () => {
+  // 분 단위로 올림한 뒤 시·분으로 나눈다 ('1시간 60분' 이 안 나오게)
+  const mins = Math.max(1, Math.ceil(Math.max(0, ((D.game.questInfo || {}).nextAt || 0) - Date.now()) / 6e4));
+  return t('quest.wait', { t: mins < 60 ? t('quest.m', { m: mins }) : t('quest.hm', { h: Math.floor(mins / 60), m: mins % 60 }) });
+};
+function questTile() {
   const q = D.game.quests;
   const done = q.filter((x) => x.done).length;
   const qi = D.game.questInfo || {};
-  const row = (x) => `<li class="${x.done ? 'done' : ''}"><span class="tq-t">${esc(x.text)}</span><span class="tq-n">${x.done ? icon('check', 12) : `${fmt(x.value)} / ${fmt(x.target)}`}</span><span class="tq-bar"><i style="width:${Math.min(100, (x.value / x.target) * 100)}%"></i></span></li>`;
-  const list = full ? q : q.filter((x) => !x.done).slice(0, 1);
-  const fresh = qi.canRefresh && !qi.free ? `<div class="t-btns"><button class="btn primary small" data-act="questRefresh">${t('quests.refresh')}</button></div>` : '';
-  const body = !q.length ? `<p class="t-sub">${t('home.reading')}</p>` : `${list.length ? `<ul class="tq">${list.map(row).join('')}</ul>` : fresh ? '' : `<p class="t-sub good">${icon('sparkle', 13)}${t('tile.questsAll')}</p>`}${done === q.length || full ? fresh : ''}`;
-  return tile('quests', full ? 'full' : '', t('tile.quests'), `<span class="t-n">${done} / ${q.length}</span>`, body);
+  const all = !!q.length && done === q.length;
+  const fresh = qi.canRefresh && !qi.free; // 새 퀘스트를 받을 때가 됐다
+  const row = (x) => `<li class="${x.done ? 'done' : ''}"><span class="tq-l">${t('ach.tier.' + x.tier)}</span><span class="tq-t">${esc(x.text)}</span><span class="tq-n">${x.done ? icon('check', 13) : `${fmt(x.value)}/${fmt(x.target)}`}</span>${x.done ? '' : barHtml((x.value / x.target) * 100, 'thin')}</li>`;
+  return tile('quests', t('tray.quests') + (q.length ? sayTxt(all ? t('quest.allDone') : t('quest.count', { n: done, of: q.length })) : ''), q.length ? goBtn('data-sheet="quests" aria-haspopup="dialog"', t(all ? 'quest.reward' : 'quest.hints')) : '', `
+    ${q.length ? `<ul class="tq">${[...q].sort((a, b) => a.done - b.done).map(row).join('')}</ul>` : `<p class="t-sub">${t('home.reading')}</p>`}
+    ${fresh ? `<button class="btn full" data-act="questRefresh">${t('quest.get')}</button>` : all ? `<p class="t-sub">${questWait()}</p>` : ''}`);
 }
 
-// LP: 지금 곡과 재생 단추 (LP 플레이어를 산 사람만)
+// LP: 판 · 곡 · 진행 막대 · 단추가 한 줄 (LP 테이블을 산 사람만). 앨범 이름을 누르면 선반과 곡 목록이 열린다
 function lpTile() {
   const L = D.lp;
   const now = L.now;
@@ -58983,56 +59801,54 @@ function lpTile() {
   const label = esc(t(playing ? 'lp.pause' : 'lp.play'));
   // 아직 튼 적이 없으면 재생 단추가 첫 LP 의 첫 곡을 튼다. LP 가 하나도 없으면 시트를 연다
   const how = now ? 'data-lp-ctl="toggle"' : alb && alb.tracks.length ? `data-lp-album="${esc(alb.key)}"` : 'data-sheet="lp"';
-  return tile('lp', playing ? 'playing' : '', 'LP', '', `
-    <div class="tl-row"><div class="lp-disc ${playing ? 'spin' : ''}">${lpCanvas(st.hex, st.pat, alb ? alb.label : '#f2c14e')}</div>
-      <button class="lp-ic main" ${how} title="${label}" aria-label="${label}">${lpIcon(playing ? 'pause' : 'play')}</button></div>
-    <p class="tl-song">${esc(tr ? tr.title : alb ? lpAlbumName(alb) : t('lp.emptyTitle'))}</p>`);
+  const step = (k) => `<button class="lp-ic" data-lp-ctl="${k}" title="${esc(t('lp.' + k))}" aria-label="${esc(t('lp.' + k))}" ${now ? '' : 'disabled'}>${lpIcon(k)}</button>`;
+  const title = tr ? tr.title : alb ? t('lp.idle') : t('lp.emptyTitle');
+  return `<section class="tile t-lp ${playing ? 'playing' : ''}" aria-label="${esc(t('lp.title'))}"><div class="tl-row">
+      <div class="lp-disc ${playing ? 'spin' : ''}">${lpCanvas(st.hex, st.pat, alb ? alb.label : '#f2c14e')}</div>
+      <div class="tl-t"><b title="${esc(title)}">${esc(title)}</b><button class="tl-alb" data-sheet="lp" aria-haspopup="dialog"><span>${esc(alb ? lpAlbumName(alb) : t('lp.add'))}</span>${CHEV}</button><span class="mbar thin"><i data-lp-pos></i></span></div>
+      ${step('prev')}<button class="lp-ic main" ${how} title="${label}" aria-label="${label}">${lpIcon(playing ? 'pause' : 'play')}</button>${step('next')}</div></section>`;
 }
 
-// 노트 지도: 늘 한 줄을 다 쓰고, 그래프가 타일 안에서 바로 움직인다 (끌기 · 확대 · 노트 열기). 그래서 시트가 따로 없다
+// 노트 지도: 그래프가 타일 안에서 바로 움직인다 (끌기 · 확대 · 노트 열기). 볼트 전체 수는 전체를 여는 단추에 적는다
 // 그림은 mountGraph 가 그린다 (여기 글은 그래프가 바뀔 때만 달라져서, 데이터가 와도 다시 그리지 않는다)
 function mapTile() {
   const H = D.home;
   const G = H && H.graph;
-  const num = H ? `<span class="t-n">${t('tile.notes', { n: fmt(H.notes) })}, ${t('tile.links', { n: fmt(H.links) })}</span>` : '';
-  const body = G && G.nodes.length
-    ? `<div class="mini-graph-wrap" data-graph="${graphKey(G)}"><svg class="mini-graph" role="group" aria-label="${esc(t('home.mapTitle'))}"></svg></div>`
-    : `<p class="t-sub tm-none">${t(H ? 'home.mapNone' : 'home.reading')}</p>`;
-  return `<section class="tile t-map full wfill"><div class="t-h"><h2 title="${esc(t('map.hint'))}">${t('home.mapTitle')}</h2>${num}</div>${body}
-    <div class="t-btns"><button class="btn small" data-act="localGraph">${t('home.localGraph')}</button><button class="btn small" data-act="graph">${t('home.graphView')}</button></div></section>`;
+  const has = !!(G && G.nodes.length);
+  const mid = has && G.nodes.find((x) => x.path === G.center);
+  const body = has
+    ? `${mid ? `<p class="t-sub">${t('map.around', { name: `<b>${esc(mid.name)}</b>` })}</p>` : ''}
+      <div class="mini-graph-wrap" data-graph="${graphKey(G)}"><svg class="mini-graph" role="group" aria-label="${esc(t('home.mapTitle'))}"></svg></div>
+      <div class="row2"><button class="btn two" data-act="localGraph"><b>${t('home.localGraph')}</b><span>${t('map.local')}</span></button><button class="btn two" data-act="graph"><b>${t('home.graphView')}</b><span>${t('map.all', { n: fmt(H.notes) })}</span></button></div>`
+    : `<p class="tm-none">${t(H ? 'home.mapNone' : 'home.reading')}</p>`;
+  return tile('map', t('home.mapTitle'), '', body);
 }
 
 const TILES = { goal: goalTile, focus: focusTile, cat: catTile, todo: todoTile, quests: questTile, lp: lpTile, map: mapTile };
-const SHEETS = { goal: goalSheet, todo: () => todoPanel(), quests: () => TABS.__questsBody(), lp: () => lpPanel(), cat: catSheet };
-// 보이는 타일을 줄에 채운다: 짝이 없는 반쪽 타일은 한 줄로 넓히고, 넓은 화면(한 줄에 넷)에서 끝줄이 비면 마지막 타일을 넓힌다
+const SHEETS = { goal: goalSheet, todo: () => todoPanel(), quests: () => TABS.__questsBody(), lp: () => lpPanel() };
+// 집중과 고양이가 붙어 있으면 한 줄에 짝으로 놓는다. 넓은 탭(두 칸)에서 짝이 없는 칸은 한 줄로 넓힌다
+const HOME_WIDE = ['map', 'lp'];
 function homeGrid() {
   const ids = homeLayout().filter((x) => x.on && (x.id !== 'lp' || (D.lp && D.lp.owned))).map((x) => x.id);
-  const full = new Set(ids.filter((id) => HOME_FULL.includes(id)));
-  let half = null;
+  const units = [];
   for (const id of ids) {
-    if (!full.has(id)) half = half ? null : id;
-    else if (half) {
-      full.add(half);
-      half = null;
-    }
+    const prev = units[units.length - 1];
+    if (['focus', 'cat'].includes(id) && prev && prev.length === 1 && ['focus', 'cat'].includes(prev[0])) prev.push(id);
+    else units.push([id]);
   }
-  if (half) full.add(half);
-  // 노트 지도는 넓은 화면에서도 한 줄을 혼자 쓴다. 그래서 지도 앞뒤를 따로 채운다
-  const last = [];
-  const cut = ids.indexOf('map');
-  for (const part of cut < 0 ? [ids] : [ids.slice(0, cut), ids.slice(cut + 1)]) {
-    const units = part.reduce((n, id) => n + (full.has(id) ? 2 : 1), 0);
-    if (units % 4) last.push(...part.slice(full.has(part[part.length - 1]) ? -1 : -2));
-  }
-  return ids.map((id) => {
-    let h = TILES[id](full.has(id));
-    if (full.has(id) && !HOME_FULL.includes(id)) h = h.replace(`tile t-${id} `, `tile t-${id} full `).replace(`tile t-${id}"`, `tile t-${id} full"`);
-    return last.includes(id) ? h.replace('class="tile ', 'class="tile wfill ') : h;
-  }).join('');
+  let open = -1; // 옆자리가 빈 칸
+  const wide = units.map((u) => HOME_WIDE.includes(u[0]));
+  units.forEach((u, i) => {
+    if (HOME_WIDE.includes(u[0])) {
+      if (open >= 0) wide[open] = true;
+      open = -1;
+    } else open = open >= 0 ? -1 : i;
+  });
+  if (open >= 0) wide[open] = true;
+  return units.map((u, i) => `<div class="cell ${wide[i] ? 'wide' : ''} ${u.length > 1 ? 'pair' : ''}">${u.map((id) => TILES[id]()).join('')}</div>`).join('');
 }
 
-// 할 일: 플러그인 안에만 있는 목록. 노트를 만들지 않는다 (core/todos.js)
-let todoDoneOpen = false;
+// 할 일 시트: 플러그인 안에만 있는 목록. 노트를 만들지 않는다 (core/todos.js)
 let todoEditing = null; // 고치는 중인 할 일 id
 function todoPanel() {
   const T2 = D.todos || { open: [], done: [] };
@@ -59042,23 +59858,16 @@ function todoPanel() {
       ? `<li class="todo editing"><input type="text" class="todo-edit" data-todo-edit="${x.id}" value="${esc(x.text)}" maxlength="${T2.maxText || 200}" aria-label="${esc(t('todo.editLbl'))}"></li>`
       : `<li class="todo ${x.done ? 'done' : ''}" ${x.done ? '' : `data-todo-row="${x.id}"`}>
         ${x.done ? '' : `<span class="todo-grip" tabindex="0" role="button" data-todo-grip="${x.id}" data-i="${i}" aria-label="${esc(t('todo.dragHint'))}" title="${esc(t('todo.dragHint'))}">⠿</span>`}
-        <label class="todo-check"><input type="checkbox" data-todo-toggle="${x.id}" ${x.done ? 'checked' : ''}><span class="box">${x.done ? icon('check', 11) : ''}</span></label>
+        ${todoCheck(x)}
         <span class="todo-t" data-todo-text="${x.id}" title="${esc(t('todo.editHint'))}">${esc(x.text)}</span>
-        <span class="todo-acts"><button class="ic" data-todo-del="${x.id}" aria-label="${esc(t('todo.del'))}">×</button></span>
+        <span class="todo-acts"><button class="ic" data-todo-del="${x.id}" aria-label="${esc(t('todo.del'))}" title="${esc(t('todo.del'))}">×</button></span>
       </li>`;
-  const open = T2.open.length ? `<ul class="todos" id="todo-open">${T2.open.map((x, i) => row(x, i)).join('')}</ul>` : `<p class="muted small todo-empty">${t('todo.empty')}</p>`;
-  const done = T2.done.length
-    ? `<button class="btn ghost small todo-more" data-act="todoDoneOpen">${t(todoDoneOpen ? 'todo.doneHide' : 'todo.doneShow', { n: fmt(T2.done.length) })}</button>
-      ${todoDoneOpen ? `<ul class="todos done-list">${T2.done.map((x, i) => row(x, i)).join('')}</ul><button class="btn ghost small" data-act="todoClear">${t('todo.clear')}</button>` : ''}`
-    : '';
-  const full = T2.open.length + T2.done.length >= (T2.max || 100);
-  const body = `<div class="panel todo-panel">
-      <form class="todo-add" autocomplete="off"><input type="text" id="todo-new" maxlength="${T2.maxText || 200}" placeholder="${esc(t('todo.placeholder'))}" ${full ? 'disabled' : ''} aria-label="${esc(t('todo.placeholder'))}"><button class="btn primary small" type="submit" ${full ? 'disabled' : ''}>${t('todo.add')}</button></form>
-      ${open}${done}
-      <p class="muted todo-note">${icon('lock', 10)}${t('todo.note')}</p>
-    </div>`;
-  const n = T2.open.length;
-  return homeSec('todo', `${t('todo.title')}${n ? ` <span class="muted">${fmt(n)}</span>` : ''}`, '', body);
+  return homeSec('todo', t('todo.title'), '', `${todoForm(T2)}
+    <section><div class="sh-sub"><h3>${t('todo.openN', { n: fmt(T2.open.length) })}</h3></div>
+      ${T2.open.length ? `<ul class="todos" id="todo-open">${T2.open.map(row).join('')}</ul>` : `<p class="t-sub">${t('todo.none')}</p>`}</section>
+    ${T2.done.length ? `<section><div class="sh-sub"><h3>${t('todo.doneN', { n: fmt(T2.done.length) })}</h3><button class="btn ghost small" data-act="todoClear">${t('todo.clearAll')}</button></div>
+      <ul class="todos done-list">${T2.done.map(row).join('')}</ul></section>` : ''}
+    <p class="t-sub">${t('todo.where')}</p>`);
 }
 
 // ---------- 노트 지도 (2.0.1, 2.9.0 옵시디언 그래프 뷰처럼): 움직이는 그래프 ----------
@@ -59530,25 +60339,6 @@ function wakeGraph(a) {
   graphSim.alpha = Math.max(graphSim.alpha, a);
   startGraph();
 }
-// 최근 노트: 옵시디언이 기억하는 최근에 연 노트. 누르면 연다 (이미 있는 노트만)
-function ago(ms) {
-  const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
-  if (m < 1) return t('home.agoNow');
-  if (m < 60) return t('home.agoMin', { n: m });
-  const h = Math.round(m / 60);
-  if (h < 24) return t('home.agoHour', { n: h });
-  return new Date(ms).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
-}
-function recentPanel() {
-  const H = D.home;
-  const list = (H && H.recent) || [];
-  const rows = list.length
-    ? `<ul class="recent">${list.map((x) => `<li><button class="recent-btn" data-open-note="${esc(x.path)}">${icon(x.canvas ? 'map' : 'scroll', 13)}<span class="nm">${esc(x.name)}</span><span class="muted small">${esc(t('home.editedAgo', { t: ago(x.mtime) }))}</span></button></li>`).join('')}</ul>`
-    : `<p class="muted small">${t('home.recentNone')}</p>`;
-  const edited = H && H.editedToday ? `<p class="muted small recent-sum">${t('home.editedToday', { n: fmt(H.editedToday) })}</p>` : '';
-  return homeSec('recent', t('home.recentTitle'), '', `<div class="panel recent-panel">${rows}${edited}</div>`);
-}
-
 // 하루 목표 고르기 (홈의 '바꾸기' · '목표 정하기'). 단위 · 미리 정한 양 · 직접 입력 · 끄기
 const GOAL_PRESETS = { words: [100, 300, 500, 1000, 1667], chars: [300, 1000, 2000, 5000] };
 const GOAL_MAX = { words: 20000, chars: 100000 };
@@ -59617,17 +60407,71 @@ function openGoalPicker() {
 // 업적 탭 거르기 (all · todo · done)
 let achFilter = 'todo'; // 업적 탭은 아직 못 한 것부터 보여 준다
 
-// 상점에서 지금 보는 페이지 (meal · snack · acc · toy · star. 2.0.0: 모션은 상점에서 뺐다)
+// 밥과 장난감에서 지금 보는 칩. 코스튬과 별 상점은 꾸미기 탭에 있다 (3.3.0)
+const FEED_PAGES = ['meal', 'snack', 'toy', 'lp'];
 let shopPage = 'meal';
-let freshSnap = null; // '새로 열림' 페이지를 연 순간의 목록 (보는 동안 NEW 가 꺼져도 페이지에서 안 사라지게)
 // 코스튬 칸 (main/shop.js 의 COSTUME_TABS 와 같은 순서). 옷장 인벤토리 탭·상점 코스튬 분류가 쓴다
 const COSTUME_TABS = ['set', 'head', 'face', 'neck', 'back', 'hand', 'effect'];
-let wardTab = 'all';
-// 인벤토리 큰 분류. 코스튬 밑에만 칸 분류(wardTab)가 한 줄 더 붙는다
-// 보물(treasure)은 공방을 켰을 때만 (2.2.0. invPages)
-const INV_PAGES = ['costume', 'meal', 'snack', 'toy', 'treasure'];
-const invPages = () => INV_PAGES.filter((k) => k !== 'treasure' || wsOn());
-let invPage = 'costume';
+// 꾸미기의 칩. 옷을 입는 자리 일곱에 크리스마스 · 별 상점 · 털색 · 귀와 꼬리 · 저장한 코디
+const DRESS_TABS = ['all', ...COSTUME_TABS, 'xmas', 'star', 'fur', 'shape', 'saves'];
+const OWN_STEP = 6; // 처음에 보여 줄 가진 옷
+const NEW_STEP = 12; // 처음에 보여 줄 새 옷
+let dressTab = 'all';
+let ownShown = OWN_STEP;
+let newShown = NEW_STEP;
+let tryKey = null; // 사기 전에 입어 보는 옷
+// 그리는 순서 (core/shop.js 의 COSTUME_SLOTS)
+const WEAR_ORDER = ['effect', 'back', 'neck', 'face', 'set', 'head', 'hand'];
+const wearList = (o) => WEAR_ORDER.map((s) => o[s]).filter((k) => k && k !== 'none').join(',') || 'none';
+const shopName = (x) => (x.kind === 'fur' ? t('fur.' + x.fur) : t('item.' + x.key));
+// 입어 보는 옷: 별 코스튬 · 별 털색은 star 목록에만 있다
+function tryItem() {
+  const it = tryKey && [...D.shop.acc, ...(D.shop.star || [])].find((x) => x.key === tryKey);
+  if (!it || it.owned) tryKey = null;
+  return tryKey ? it : null;
+}
+function openDress(k) {
+  dressTab = k;
+  ownShown = OWN_STEP;
+  newShown = NEW_STEP;
+  setTab('wardrobe');
+}
+// 새로 열린 것: 화면에 보이고 잠깐 뒤 본 걸로 친다. 이 화면을 떠날 때까지는 NEW 를 그대로 둔다 (보는 동안 사라지지 않게)
+const freshHold = new Set();
+const freshKeys = () => new Set([...newUnlocks().map((x) => x.key), ...freshHold]);
+function markFresh(shown) {
+  const now = new Set(newUnlocks().map((x) => x.key));
+  const keys = shown.filter((x) => now.has(x.key) && !freshHold.has(x.key)).map((x) => x.key);
+  if (!keys.length) return;
+  keys.forEach((k) => freshHold.add(k));
+  setTimeout(() => markUnlocksSeen(keys), 1500);
+}
+// 지갑: 가진 코인과, 코인을 버는 법 (i)
+const coinRule = () => {
+  const w = D.shop.wallet;
+  return t('shop.rate', { a: fmt(w.rate.first), cap: fmt(w.rate.cap), b: fmt(w.rate.after), w: fmt(w.welcome) });
+};
+const walletHtml = () => `<span class="wallet-now ico-row" title="${esc(t('shop.balanceNow'))}">${coins(D.shop.wallet.balance, 13)}<span class="info" tabindex="0" data-tip="${esc(coinRule())}">i</span></span>`;
+// 앞 화면으로 돌아가는 단추
+const backBtn = (go, name) => `<button class="btn ghost small back" data-go="${go}"><i class="chev" aria-hidden="true"></i>${esc(t('nav.back', { name }))}</button>`;
+
+// 접힌 줄 (기록의 자세한 숫자 · 설정). 닫힌 줄에 지금 값을 한 줄로 적는다. 묶음마다 하나만 펼친다
+const accOpen = { set: null, rec: null };
+const accRow = (group, id, title, sum, body) => {
+  const on = accOpen[group] === id;
+  return `<section class="acc-i ${on ? 'open' : ''}" id="acc-${group}-${id}"><h2><button class="acc-b" data-fold-row="${group}:${id}" aria-expanded="${on}"><span class="acc-t"><b>${title}</b><span class="t-sub">${sum}</span></span>${CHEV}</button></h2>${on ? `<div class="acc-p">${body}</div>` : ''}</section>`;
+};
+const setFold = new Set(); // 설정 안에서 [고르기] 로 펼친 것 (motions · folders)
+// 설정의 한 묶음을 펼친 채로 연다
+function openSetting(id, fold) {
+  accOpen.set = id;
+  if (fold) setFold.add(fold);
+  setTab('settings');
+  const el = (fold && document.getElementById('set-' + (fold === 'folders' ? 'projects' : fold))) || document.getElementById('acc-set-' + id);
+  if (el) el.scrollIntoView({ block: 'start' });
+}
+let achTab = 'soon'; // 기록의 업적: 곧 받을 것(soon) · 받은 것(got)
+
 // 보물 공방 탭 안의 페이지: 공방(코스튬 만들기) · 보물 상자(주운 보물 도감)
 let wsPage = 'workshop';
 let exPick = null; // 보물 교환소에서 고른 보물
@@ -59640,10 +60484,6 @@ function wsStory(r) {
   const date = new Date(r.madeAt).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
   return t('workshop.story', { mats: parts.join(' · '), date });
 }
-let shopCostumeTab = 'set'; // 처음 열면 세트부터 (2026-09-29)
-let shopStarTab = 'set'; // 별 상점도 코스튬처럼 칸으로 거른다. 처음 열면 세트부터 (2026-10-09). 털색은 맨 끝 '털색' 칩
-
-
 // 설정의 '경험치에 넣을 프로젝트' 목록을 처음에 몇 줄만 보여 줄지
 const PROJECTS_SHOWN = 6;
 let projectsOpen = false;
@@ -59866,20 +60706,15 @@ function bindLp(view) {
 
 // 진행선 · 시간. 호스트가 알려 준 위치 + 지난 시간으로 어림한다 (다시 그리지 않고 글자와 선만 고친다)
 function lpTick() {
+  const n = D && D.lp && D.lp.now;
+  const pos = n ? Math.min(n.dur || 1e9, n.pos + (n.playing ? (Date.now() - n.at) / 1000 : 0)) : 0;
+  const w = (n && n.dur ? Math.min(100, (pos / n.dur) * 100) : 0).toFixed(1) + '%';
+  for (const el of $$('[data-lp-pos]')) el.style.width = w;
   const bar = $('#lp-bar');
   if (!bar) return;
-  const n = D && D.lp && D.lp.now;
-  const fill = bar.firstElementChild;
-  if (!n) {
-    fill.style.width = '0%';
-    $('#lp-pos').textContent = '0:00';
-    $('#lp-dur').textContent = '';
-    return;
-  }
-  const pos = Math.min(n.dur || 1e9, n.pos + (n.playing ? (Date.now() - n.at) / 1000 : 0));
-  fill.style.width = (n.dur ? Math.min(100, (pos / n.dur) * 100) : 0).toFixed(1) + '%';
+  bar.firstElementChild.style.width = w;
   $('#lp-pos').textContent = lpTime(pos);
-  $('#lp-dur').textContent = n.dur ? lpTime(n.dur) : '';
+  $('#lp-dur').textContent = n && n.dur ? lpTime(n.dur) : '';
 }
 setInterval(lpTick, 500);
 
@@ -60062,9 +60897,13 @@ const TABS = {
     const hook = D.petShown === false
       ? `<div class="banner">${icon('paw', 22)}<p><b>${t('obs.petOffTitle')}</b><br><span class="muted">${t('obs.petOffDesc')}</span></p><button class="btn primary" data-act="petOn">${t('obs.petOn')}</button></div>`
       : '';
+    // 방해 금지: 켠 사람이 어디서 끄는지 찾지 않게. 집중하는 동안의 조용함은 집중 타일이 말한다
+    const calm = D.quiet && !(D.focus && D.focus.on)
+      ? `<p class="calm">${icon('bellOff', 14)}<span>${t('calm.on', { name: esc(D.settings.petName) })}</span><button class="btn small" data-act="quiet">${t('calm.off')}</button></p>`
+      : '';
     const grid = homeGrid();
     return `<div class="home" ${sheet ? 'inert' : ''}>
-      ${hook}
+      ${hook}${calm}
       ${supportAskRow()}
       ${grid ? `<div class="tiles">${grid}</div>` : `<p class="muted center">${t('home.allHidden')}</p>`}
       <div class="home-foot"><button class="btn ghost small" data-act="homeLayout">${icon('gear', 12)}${t('home.customize')}</button></div>
@@ -60073,64 +60912,38 @@ const TABS = {
   // 퀘스트는 탭이 아니라 홈의 타일이다. 이 글은 퀘스트 시트에 들어간다
   __questsBody() {
     const q = D.game.quests;
-    const done = q.filter((x) => x.done).length;
-    // 새로고침은 받은 지 3시간이 지나야 된다. 시간이 지나도 저절로 바뀌지는 않고 버튼을 눌러야 바뀐다
+    const left = q.filter((x) => !x.done).length;
+    // 새 퀘스트는 받은 지 3시간이 지나야 받는다. 그 전이라도 하루 한 번은 못 끝낸 것만 바꿀 수 있다 (qi.free)
     const qi = D.game.questInfo || { canRefresh: false, nextAt: 0 };
-    // 분 단위로 올림한 뒤 시·분으로 나눈다 ('1시간 60분' 이 안 나오게). 한 시간이 안 남았으면 분만
-    const mins = Math.max(1, Math.ceil(Math.max(0, qi.nextAt - Date.now()) / 6e4));
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    // 2.0.1: 다른 홈 칸처럼 접을 수 있게 homeSec 으로
-    // 2.9.0: 3시간 전이라도 하루 한 번은 못 끝낸 퀘스트만 바꿀 수 있다 (qi.free). 그때는 색 없이 차분한 버튼
     const timeOk = qi.canRefresh && !qi.free;
-    const refresh = `<button class="btn head-act ${timeOk ? 'alert' : ''}" data-act="questRefresh" ${qi.canRefresh ? '' : 'disabled'}>${icon('hourglass', 12)}${t(qi.free ? 'quests.swap' : 'quests.refresh')}</button>`;
-    const wait = h ? t('quests.subWait', { h, m }) : t('quests.subWaitMin', { m });
-    return homeSec('quests', t('quests.title'), refresh, `
-      <p class="muted quest-sub">${timeOk ? t('quests.subReady') : qi.free ? t('quests.subFree') : wait}</p>
-      ${q
-        .map((x) => {
-          // 2.0.0: 처음 해 보는 사람을 위한 '어떻게' 한 줄 (core/skills.js 의 기술 이름표). 외톨이 노트 퀘스트는 그 노트들을 바로 열 수 있게
-          const howKey = x.skill ? 'skill.' + x.skill + '.how' : '';
-          const how = howKey && t(howKey) !== howKey ? `<div class="quest-how" title="${esc(t(howKey))}">${icon('bulb', 11)}<span>${esc(t(howKey))}</span></div>` : '';
-          const orphans = x.type === 'orphans' && !x.done && D.home && D.home.orphans && D.home.orphans.list.length
-            ? `<div class="quest-notes">${D.home.orphans.list.map((o) => `<button class="chip" data-open-note="${esc(o.path)}">${esc(o.name)}</button>`).join('')}</div>`
-            : '';
-          return `
-        <div class="panel quest ${x.done ? 'done' : ''}" data-qid="${esc(x.id)}">
-          <div class="icon">${icon(QUEST_ICON[x.type] || 'star', 26)}</div>
-          <div class="body">
-            <div class="row"><span><span class="qtier qtier-${x.tier}">${t('quests.tier.' + x.tier)}</span>${esc(x.text)}</span><span class="reward">${x.done ? icon('check', 11) : ''}+${x.xp} XP</span></div>
-            <div class="bar ${x.done ? 'good' : ''}"><i style="width:${(x.value / x.target) * 100}%"></i></div>
-            <div class="muted" style="font-size:11px;margin-top:3px">${fmt(x.value)} / ${fmt(x.target)}</div>
-            ${x.done ? '' : how}${orphans}
-          </div>
-        </div>`;
-        })
-        .join('')}
-      ${q.length ? '' : `<p class="muted center">${t('home.reading')}</p>`}
-      <div class="panel allclear ${q.length && done === q.length ? 'done' : ''}" ${q.length ? '' : 'hidden'}>
-        ${icon(done === q.length ? 'sparkle' : 'gift', 15)} ${done === q.length ? t('quests.allClearDone', { xp: D.game.allClearXp }) : t('quests.allClearTodo', { xp: D.game.allClearXp })}
-      </div>
-      <p class="muted ico-row" style="margin-top:14px;font-size:12px">${icon('bulb', 14)}<span>${t('quests.tip', { n: fmt(D.game.questsDone) })}</span></p>`);
+    const card = (x) => {
+      // 처음 해 보는 사람을 위한 '어떻게' 한 줄 (core/skills.js 의 기술 이름표). 외톨이 노트 퀘스트는 그 노트들을 바로 열 수 있게
+      const howKey = x.skill ? 'skill.' + x.skill + '.how' : '';
+      const how = !x.done && howKey && t(howKey) !== howKey ? `<p class="q-how">${icon('bulb', 14)}<span>${esc(t(howKey))}</span></p>` : '';
+      const orphans = x.type === 'orphans' && !x.done && D.home && D.home.orphans && D.home.orphans.list.length
+        ? `<div class="quest-notes">${D.home.orphans.list.map((o) => `<button class="chip" data-open-note="${esc(o.path)}">${esc(o.name)}</button>`).join('')}</div>`
+        : '';
+      return `<li class="${x.done ? 'done' : ''}" data-qid="${esc(x.id)}"><p class="q-top"><span class="tq-l">${t('ach.tier.' + x.tier)}</span><b>${esc(x.text)}</b><span class="tq-n">${x.done ? icon('check', 13) : `${fmt(x.value)}/${fmt(x.target)}`}</span></p>
+        ${x.done ? '' : barHtml((x.value / x.target) * 100, 'thin')}<p class="t-sub">${t(x.done ? 'quest.got' : 'quest.xp', { xp: x.xp })}</p>${how}${orphans}</li>`;
+    };
+    const swap = timeOk
+      ? `<section class="sh-box"><h3>${t('quest.newT')}</h3><p class="t-sub">${t('quest.newD')}</p><button class="btn" data-act="questRefresh">${t('quest.get')}</button></section>`
+      : qi.free && left
+        ? `<section class="sh-box"><h3>${t('quest.swapT')}</h3><p class="t-sub">${t('quest.swapD')}</p><button class="btn" data-act="questRefresh">${t('quest.swap', { n: left })}</button></section>`
+        : q.length ? `<p class="t-sub">${questWait()}</p>` : '';
+    return homeSec('quests', t('tray.quests'), '', `
+      ${q.length ? `<ul class="qcards">${q.map(card).join('')}</ul>
+      <p class="q-all ${left ? '' : 'good'}">${icon(left ? 'gift' : 'sparkle', 15)}<span>${t(left ? 'quests.allClearTodo' : 'quests.allClearDone', { xp: D.game.allClearXp })}</span></p>` : `<p class="t-sub">${t('home.reading')}</p>`}
+      ${swap}`);
   },
 
+  // 업적 전부 (기록 탭의 '업적 모두 보기' 나 업적 말풍선으로 온다)
   achievements() {
-    // Codex 모드에서는 Claude Code 에서만 되는 업적(claudeOnly)을 빼고 센다
-    const list = D.mode === 'codex' ? D.game.achievements.filter((a) => !a.claudeOnly) : D.game.achievements;
+    const list = D.game.achievements;
     const got = list.filter((a) => a.unlockedAt).length;
     const cats = D.game.achCats || [...new Set(list.map((a) => a.cat))];
     const TIER_ORDER = { easy: 0, normal: 1, hard: 2, legend: 3 };
     const show = (a) => (achFilter === 'done' ? !!a.unlockedAt : achFilter === 'todo' ? !a.unlockedAt : true);
-    // 보상 한 줄: 밥·간식은 "이름 ×개수", 악세사리·모션은 도트 아이콘과 이름
-    // noCoins = 예전 기록으로 소급 달성해서 코인 보상을 건너뛴 업적
-    const rewardOf = (r, noCoins) => {
-      if (!r) return '';
-      if (r.food) return Object.entries(r.food).map(([k, n]) => `${icon(k, 14)}<span>${esc(t('item.' + k))} ×${n}</span>`).join(' ');
-      if (r.coins && noCoins) return `${icon('coin', 14)}<span><s>${t('ach.coinsN', { n: fmt(r.coins) })}</s></span><small>${t('ach.coinsRetro')}</small>`;
-      if (r.coins) return `${icon('coin', 14)}<span>${t('ach.coinsN', { n: fmt(r.coins) })}</span>`;
-      const isMotion = D.shop.motion.some((m) => m.key === r.item);
-      return `${icon(isMotion ? 'sparkle' : PixelArt.has(r.item) ? r.item : 'ribbon', 14)}<span>${esc(t((isMotion ? 'motion.' : 'item.') + r.item))}</span><small>${t(isMotion ? 'shop.motion' : 'shop.acc')}</small>`;
-    };
     const card = (a) => {
       const p = a.progress;
       const bar = !a.unlockedAt && p ? `<div class="bar"><i style="width:${Math.min(100, (p[0] / Math.max(1, p[1])) * 100)}%"></i></div><div class="muted prog">${compact(p[0])} / ${compact(p[1])}</div>` : '';
@@ -60141,7 +60954,7 @@ const TABS = {
         <div class="nm">${esc(a.name)}</div>
         <div class="ds">${esc(a.desc)}</div>
         ${achTip(a.id)}
-        <div class="reward" title="${t('ach.reward')}">${rewardOf(a.reward, a.noCoins)}</div>
+        <div class="reward" title="${t('ach.reward')}">${achReward(a.reward, a.noCoins)}</div>
         <div class="xpb">+${fmt(a.xp)} XP</div>${bar}${when}
       </div>`;
     };
@@ -60164,7 +60977,7 @@ const TABS = {
         return `<option value="${cat}">${esc(t('ach.cat.' + cat))} (${all.filter((a) => a.unlockedAt).length}/${all.length})</option>`;
       })
       .join('');
-    return `
+    return `${backBtn('stats', t('tab.record'))}
       <h2>${t('ach.title', { got, total: list.length })}</h2>
       <div class="bar gold" style="margin-bottom:10px"><i style="width:${(got / list.length) * 100}%"></i></div>
       <nav class="shop-jump ach-filter">${chip('all')}${chip('todo')}${chip('done')}
@@ -60172,12 +60985,22 @@ const TABS = {
       ${groups}`;
   },
 
-  // 옷장: 왼쪽에 지금 입은 모습과 칸별 착용 목록·코디 저장, 오른쪽에 가진 코스튬 인벤토리 (분류 탭).
-  // 누르면 그 칸에 입고, 입은 걸 다시 누르면 벗는다. 칸마다 하나씩, 세트는 여러 칸을 한꺼번에 차지한다
-  // 동네 친구 · 보물 공방 (2.0.0 에 없앴다가 2.2.0 에 돌아왔다). 설정에서 끄면 탭이 숨는다 (isTab)
+  // 친구와 공방: 두 곳으로 들어가는 문. 설정에서 둘 다 끄면 이 칸이 숨는다 (isTab)
+  more() {
+    const F = D.friends;
+    const W = D.workshop;
+    const T5 = D.treasures;
+    const door = (go, ic, title, text, btn) => `<section class="box door">${icon(ic, 32)}<div><h2>${title}</h2><p class="t-sub">${text}</p></div><button class="btn" data-go="${go}">${btn}</button></section>`;
+    const met = F ? F.list.filter((f) => f.visits).length : 0;
+    return `<div class="page">
+      ${frOn() && F ? door('friends', 'paw', t('set.friendsOn'), `${F.now ? t('more.now', { name: esc(t('fr.' + F.now.id + '.name')) }) + ' ' : ''}${t('more.met', { n: met, of: F.list.length })}`, t('more.friends')) : ''}
+      ${wsOn() && W && T5 ? door('workshop', 'gem', t('tab.workshop'), t('more.workshop', { k: T5.kinds, kt: T5.total, m: W.made, mt: W.total }), t('more.toWorkshop')) : ''}
+      <p>${goBtn('data-set-open="extra"', t('more.switch'))}</p></div>`;
+  },
+
+  // 동네 친구들: 놀러 오는 동네 친구 도감
   friends() {
-    // 동네 친구들: 놀러 오는 동네 친구 도감 (보물 상자는 2026-09-24 에 '보물 공방' 탭으로 옮겼다)
-    return guestBox();
+    return backBtn('more', t('seg.more')) + guestBox();
   },
 
   // 보물 공방: 주운 보물을 재료로 공방 코스튬을 만든다 (core/workshop.js). 2.0.0 부터 상점에서도 파는 옷이라
@@ -60193,7 +61016,7 @@ const TABS = {
     ]
       .map(([k, n]) => `<button class="chip ${k === page ? 'on' : ''}" data-ws-page="${k}">${t(k === 'box' ? 'treasure.title' : 'workshop.title')}<small>${n}</small></button>`)
       .join('');
-    const nav = `<nav class="shop-jump ws-pages">${chips}</nav>`;
+    const nav = `${backBtn('more', t('seg.more'))}<nav class="shop-jump ws-pages">${chips}</nav>`;
     if (page === 'box') return `${nav}${treasureBox()}`;
     const tr = (k) => esc(t('treasure.' + k));
     const card = (r) => {
@@ -60249,558 +61072,329 @@ const TABS = {
       ${tier('easy')}${tier('normal')}${tier('hard')}`;
   },
 
+  // 꾸미기: 입은 모습 · 고르는 칩 · 가진 옷 · 새 옷이 한 화면에. 새 옷은 누르면 사기 전에 먼저 입어 본다
   wardrobe() {
-    const g = D.growth;
-    const stage = g ? g.stageKey : 'cat';
     const outfit = D.settings.outfit || {};
-    const worn = new Set(Object.values(outfit));
-    const mine = D.game.items.filter((it) => it.unlocked && it.key !== 'none');
-    const tab = COSTUME_TABS.includes(wardTab) ? wardTab : 'all';
-    const list = tab === 'all' ? mine : mine.filter((it) => it.slot === tab);
-    const setOn = outfit.set && D.game.items.find((x) => x.key === outfit.set);
-    // 칸별 착용 목록. 세트가 덮은 칸은 '세트가 차지함'
-    const slotRows = COSTUME_TABS.map((s) => {
-      const k = outfit[s];
-      const it = k && D.game.items.find((x) => x.key === k);
-      const covered = !it && setOn && (setOn.covers || []).includes(s);
-      return `<div class="wslot ${it ? 'on' : ''}"><span class="wslot-k">${t('cslot.' + s)}</span>
-        <span class="wslot-v" ${it ? `title="${esc(it.name)}"` : ''}>${it ? esc(it.name) : covered ? `<i>${t('ward.bySet')}</i>` : '-'}</span>
-        ${it ? `<button class="wslot-x" data-unwear="${s}" title="${esc(t('ward.takeOff'))}">×</button>` : ''}</div>`;
-    }).join('');
-    const saves = (D.settings.outfitSaves || [null, null, null])
-      .map((o, i) => {
-        const n = o ? Object.keys(o).length : 0;
-        return `<div class="wsave"><span>${t('ward.save', { n: i + 1 })}<small>${o ? t('ward.saveCount', { n }) : t('ward.saveEmpty')}</small></span>
-          <button class="btn small" data-outfit-load="${i}" ${o ? '' : 'disabled'}>${t('ward.load')}</button>
-          <button class="btn ghost small" data-outfit-save="${i}">${t('ward.store')}</button>
-          <button class="btn ghost small wsave-del" data-outfit-del="${i}" ${o ? '' : 'disabled'} title="${esc(t('ward.del'))}" aria-label="${esc(t('ward.del'))}">×</button></div>`;
-      })
-      .join('');
-    const chips = ['all', ...COSTUME_TABS]
-      .map((k) => {
-        const n = k === 'all' ? mine.length : mine.filter((it) => it.slot === k).length;
-        return `<button class="chip ${k === tab ? 'on' : ''} ${n ? '' : 'empty'}" data-ward-tab="${k}">${t(k === 'all' ? 'ward.all' : 'cslot.' + k)}<small>${n}</small></button>`;
-      })
-      .join('');
-    const cards = list
-      .map((it) => {
-        const on = worn.has(it.key);
-        const isNew = !seenItems.has(it.key);
-        return `<div class="panel item witem ${on ? 'on' : ''}" data-item="${it.key}" title="${esc(it.name)}">
-          <span class="wtag">${t('cslot.' + it.slot)}</span>${it.workshop ? `<span class="ws-stamp">${t('workshop.stamp')}</span>` : ''}
-          <div class="pv"><span class="acc-view"><canvas class="pixel" data-stage="${stage}" data-acc="${it.key}"></canvas></span></div>
-          <div class="nm">${esc(it.name)} ${isNew ? '<span class="new">NEW</span>' : ''}</div>
-          <div class="fx">${setMoBtn(it.key)}</div>
-          <div class="hint">${on ? t('ward.wearing') : ''}</div>
-        </div>`;
-      })
-      .join('');
-    // ---- 밥 · 간식 · 장난감 · 보물 재료: 지금 가진 것만. 다 먹거나 다 쓴 건 카드가 사라진다 ----
-    const pages = invPages();
-    const page = pages.includes(invPage) ? invPage : 'costume';
-    const pantry = (grp) => D.shop.food.filter((x) => x.group === grp && x.stock > 0);
-    const have = {
-      costume: mine,
-      meal: pantry('meal'),
-      snack: pantry('snack'),
-      toy: D.shop.toy.filter((x) => x.owned),
-      treasure: D.treasures ? D.treasures.list.filter((x) => x.count > 0) : [],
-    };
-    const pageChips = pages.map(
-      (k) => `<button class="chip ${k === page ? 'on' : ''} ${have[k].length ? '' : 'empty'}" data-inv-page="${k}">${t('inv.' + k)}<small>${have[k].length}</small></button>`,
-    ).join('');
-    const foodCard = (it) => `<div class="panel item inv-item">
-        <div class="pv">${foodArt(it.key, 62)}</div>
-        <div class="nm">${esc(t('item.' + it.key))}</div>
-        <div class="fx">${foodGain(it)}${foodFx(it.key)}</div>
-        <div class="hint"><span class="own">${t('shop.stock', { n: it.stock })}</span><button class="btn primary buy" data-give="${it.key}">${t('shop.give')}</button></div>
-      </div>`;
-    const toyCard = (it) => `<div class="panel item inv-item">
-        <div class="pv"><div class="art">${icon(it.key, 62)}</div></div>
-        <div class="nm">${esc(t('item.' + it.key))}</div>
-        <div class="fx">${toyTags(it)}</div>
-        <div class="hint"><button class="btn primary buy" data-play="${it.key}">${t('inv.play')}</button><button class="btn ghost buy" data-toy-demo="${it.key}">${t('shop.guide')}</button></div>
-      </div>`;
-    const treasureCard = (x) => `<div class="panel tcell tr-${x.rarity}" title="${esc(t('treasure.' + x.key))}">
-        <span class="trar">${t('rarity.' + x.rarity)}</span>${icon(x.key, 40)}
-        <div class="tnm">${esc(t('treasure.' + x.key))}</div><div class="tcnt">×${x.count}</div></div>`;
-    const cat = `<canvas class="pixel closet-cat" data-stage="${stage}" data-acc="${esc(D.settings.accessory || 'none')}" data-mood="active"></canvas>`;
-    // 왼쪽 패널: 코스튬은 입은 칸·코디 저장, 밥·간식·장난감은 배부름 게이지, 보물은 공방 가기
-    const gg = D.gauge || { food: 100, full: true };
-    const left =
-      page === 'costume'
-        ? `${cat}
-          <div class="wslots">${slotRows}</div>
-          <button class="btn small wide" data-act="furPick">${icon('paw', 12)}${t('ward.fur')} · ${esc(t('fur.' + (D.settings.fur || 'cheese')))}</button>
-          <button class="btn small wide" data-act="earPick">${icon('heart', 12)}${t('ward.ears')} · ${esc(t('ear.' + (D.settings.ears || 'perk')))}</button>
-          <button class="btn small wide" data-act="tailPick">${icon('paw', 12)}${t('ward.tail')} · ${esc(t('tail.' + (D.settings.tail || 'long')))}</button>
-          <button class="btn ghost small wide" data-act="undress" ${worn.size ? '' : 'disabled'}>${t('ward.undress')}</button>
-          <div class="wsaves-title">${t('ward.saves')}</div>
-          <div class="wsaves">${saves}</div>`
-        : page === 'treasure'
-          ? `${cat}<p class="muted inv-note">${t('inv.treasureNote')}</p>
-            <button class="btn small wide" data-act="toWorkshop">${icon('gem', 12)}${t('inv.toWorkshop')}</button>`
-          : `${cat}<div class="inv-gauge">${gaugeRow('food', gg.food, 'ricebowl')}</div>
-            <p class="muted inv-note">${gaugeNote(gg)}</p>`;
-    const right =
-      page === 'costume'
-        ? `<nav class="shop-jump ward-tabs">${chips}</nav>
-          ${list.length ? `<div class="wardrobe inv-grid inv-uni inv-cos">${cards}</div>` : `<p class="muted center">${t(mine.length ? 'ward.emptyTab' : 'ward.empty')}</p>`}
-          ${costumeIdeaRow()}`
-        : !have[page].length
-          ? `<p class="muted center">${t('inv.empty.' + page)}</p>`
-          : page === 'treasure'
-            ? `<div class="tbox">${have.treasure.map(treasureCard).join('')}</div>`
-            : `<div class="wardrobe inv-grid inv-uni">${have[page].map(page === 'toy' ? toyCard : foodCard).join('')}</div>`;
-    const html = `
-      <div class="h2-row"><h2>${t('ward.title')}</h2><button class="btn head-act" data-act="card">${icon('sparkle', 12)}${t('card.open')}</button></div>
-      <p class="muted" style="margin-top:-4px">${t(page === 'costume' ? 'ward.sub' : 'inv.sub.' + page)}</p>
-      <nav class="shop-jump inv-pages">${pageChips}</nav>
-      <div class="closet">
-        <div class="closet-left panel">${left}</div>
-        <div class="closet-right">${right}</div>
-      </div>
-`;
-    if (page === 'costume') setTimeout(markItemsSeen, 1500);
-    return html;
+    const items = D.game.items;
+    const nameOf = (k) => t('item.' + k);
+    const it = tryItem();
+    const wallet = D.shop.wallet;
+    const stars = wallet.stars || { balance: 0, maxed: false };
+
+    // ---- 미리보기 ----
+    let look = D.settings.accessory || 'none';
+    if (it && it.kind !== 'fur') {
+      const w = { ...outfit };
+      const set = w.set && [...D.shop.acc, ...(D.shop.star || [])].find((x) => x.key === w.set);
+      if (it.slot === 'set') for (const c of it.covers || []) delete w[c];
+      else if (set && (set.covers || []).includes(it.slot)) delete w.set;
+      w[it.slot] = it.key;
+      look = wearList(w);
+    }
+    const worn = COSTUME_TABS.filter((s) => outfit[s]);
+    let side;
+    if (it) {
+      const why = it.stars
+        ? !stars.maxed && !D.shop.dev ? t('dress.starLater', { n: it.stars }) : it.blocker === 'stars' ? t('dress.starShort', { n: it.stars - stars.balance }) : ''
+        : it.locked ? t('dress.lock', { n: it.level, lv: D.growth ? D.growth.level : 1 }) : it.blocker === 'coins' ? t('dress.short', { n: fmt(it.price - wallet.balance) }) : '';
+      const price = D.shop.dev ? t('dress.free') : it.stars ? t('dress.buyStar', { n: it.stars }) : t('dress.buy', { n: fmt(it.price) });
+      side = `<h2>${t('dress.trying')}</h2><p class="try-n">${esc(shopName(it))}</p>
+        ${why ? `<p class="t-sub">${why}</p>` : `<button class="btn primary" data-buy="${it.key}" data-buy-wear="1">${price}</button>`}
+        ${setMoBtn(it.key)}<button class="btn ghost small" data-try="">${t('dress.stop')}</button>`;
+    } else
+      side = `<h2>${t('dress.now')}</h2>${worn.length
+        ? `<ul class="worn">${worn.map((s) => `<li><span>${esc(nameOf(outfit[s]))}</span><button class="btn small" data-unwear="${s}" aria-label="${esc(t('dress.offName', { name: nameOf(outfit[s]) }))}">${t('shop.takeOff')}</button></li>`).join('')}</ul>${outfit.set ? setMoBtn(outfit.set) : ''}${worn.length > 1 ? `<button class="btn ghost small" data-act="undress">${t('ward.undress')}</button>` : ''}`
+        : `<p class="t-sub">${t('dress.nothing')}</p>`}`;
+    const cat = it
+      ? `<canvas class="pixel try-cat" data-stage="${stageNow()}" data-acc="${esc(look)}" data-mood="active" ${it.kind === 'fur' ? `data-furkey="${it.fur}"` : ''}></canvas>`
+      : catSlot('big');
+    const preview = `<section class="box preview ${it ? 'trying' : ''}"><div class="pv-cat">${cat}</div><div class="pv-side">${side}</div></section>`;
+
+    // ---- 고르는 칩 ----
+    const label = { all: 'ward.all', xmas: 'shop.xmas', star: 'shop.star', fur: 'ward.fur', shape: 'dress.shape', saves: 'dress.saves' };
+    const tabs = DRESS_TABS.filter((k) => k !== 'star' || (D.shop.star || []).length);
+    const cur = tabs.includes(dressTab) ? dressTab : 'all';
+    const chips = `<div class="chips" role="group" aria-label="${esc(t('dress.what'))}">${tabs.map((k) => `<button class="chip ${k === cur ? 'on' : ''}" data-dress-tab="${k}" aria-pressed="${k === cur}">${t(label[k] || 'cslot.' + k)}</button>`).join('')}</div>`;
+
+    // ---- 옷 목록 ----
+    const art = (x) => `<span class="it-art"><canvas class="pixel" data-stage="${stageNow()}" data-acc="${x.kind === 'fur' ? 'none' : x.key}" ${x.kind === 'fur' ? `data-furkey="${x.fur}"` : ''}></canvas></span>`;
+    let body;
+    if (cur === 'fur') body = `<section class="box"><div class="t-h"><h2>${t('ward.fur')}</h2></div><p class="t-sub">${t('dress.furSub')}</p><div class="fur-grid">${furCells()}</div></section>`;
+    else if (cur === 'shape')
+      body = `<section class="box"><div class="t-h"><h2>${t('ward.ears')}</h2></div><div class="fur-grid">${earCells(D.settings.ears || 'perk')}</div></section>
+        <section class="box"><div class="t-h"><h2>${t('ward.tail')}</h2></div><div class="fur-grid">${tailCells()}</div></section>`;
+    else if (cur === 'saves') {
+      const row = (o, i) => `<li>${o ? art({ key: wearList(o) }) : '<span class="it-art blank" aria-hidden="true"></span>'}<span class="f-t"><b>${t('ward.save', { n: i + 1 })}</b><span class="t-sub">${o ? t('ward.saveCount', { n: Object.keys(o).length }) : t('dress.empty')}</span></span>
+          <span class="f-b">${o ? `<button class="btn small" data-outfit-load="${i}">${t('ward.load')}</button>` : ''}<button class="btn ghost small" data-outfit-save="${i}">${t('dress.saveNow')}</button>${o ? `<button class="btn ghost small" data-outfit-del="${i}">${t('todo.del')}</button>` : ''}</span></li>`;
+      body = `<section class="box"><div class="t-h"><h2>${t('dress.saves')}</h2></div><p class="t-sub">${t('dress.savesSub')}</p><ul class="rows">${(D.settings.outfitSaves || [null, null, null]).map(row).join('')}</ul></section>`;
+    } else {
+      const starKeys = new Set((D.shop.star || []).map((x) => x.key));
+      const inTab = (x) => (cur === 'all' ? true : cur === 'xmas' ? XMAS_KEYS.includes(x.key) : cur === 'star' ? starKeys.has(x.key) : x.slot === cur);
+      const isOn = (x) => outfit[x.slot] === x.key;
+      const own = items.filter((x) => x.unlocked && x.key !== 'none' && inTab(x)).sort((a, b) => isOn(b) - isOn(a));
+      const fresh = freshKeys();
+      const rank = (x) => (fresh.has(x.key) ? 0 : x.locked ? 2 : 1);
+      const shop = cur === 'star'
+        ? D.shop.star.filter((x) => !x.owned)
+        : D.shop.acc.filter((x) => x.key !== 'none' && !x.owned && inTab(x)).sort((a, b) => rank(a) - rank(b) || (a.locked ? a.level - b.level : 0) || a.price - b.price);
+      const ownShow = own.slice(0, own.length - ownShown < 3 ? own.length : ownShown); // 한두 벌 남으면 '더 보기' 없이 다 보여 준다
+      const newShow = shop.slice(0, newShown);
+      const ownCell = (x) => `<li><button class="it ${isOn(x) ? 'on' : ''}" data-item="${x.key}" aria-pressed="${isOn(x)}">${art(x)}<b>${esc(x.name)}</b><span class="it-s">${isOn(x) ? t('dress.on') : !seenItems.has(x.key) ? '<span class="new">NEW</span>' : x.workshop ? t('workshop.stamp') : ''}</span></button></li>`;
+      const newCell = (x) => {
+        const name = shopName(x);
+        const lock = x.stars ? !stars.maxed && !D.shop.dev : x.locked;
+        const cost = D.shop.dev ? t('shop.free') : x.stars ? `${icon('star', 13)}${x.stars}` : lock ? `${icon('lock', 11)}Lv.${x.level}` : `${icon('coin', 13)}${fmt(x.price)}`;
+        const say = x.stars ? t('dress.starN', { n: x.stars }) : lock ? t('ward.furLocked', { n: x.level }) : t('dress.coinN', { n: fmt(x.price) });
+        const on = tryKey === x.key;
+        return `<li><button class="it ${on ? 'on' : ''} ${lock ? 'shut' : ''}" data-try="${x.key}" aria-pressed="${on}" aria-label="${esc(t('dress.tryName', { name }))}, ${esc(say)}">${art(x)}<b>${esc(name)}</b><span class="it-s">${cost}${fresh.has(x.key) ? '<span class="new">NEW</span>' : ''}</span></button></li>`;
+      };
+      markFresh(newShow, fresh);
+      if (own.some((x) => !seenItems.has(x.key))) setTimeout(markItemsSeen, 1500);
+      const moreRow = (left, act) => (left > 0 ? `<button class="btn small more" data-act="${act}">${t('dress.more', { n: fmt(left) })}</button>` : '');
+      const starHead = cur === 'star'
+        ? `<div class="panel star-wallet ico-row">${icon('star', 22)}<b class="pix">${fmt(stars.balance)}</b><span class="muted small">${stars.maxed ? t('dress.starHave', { next: fmt(D.growth ? D.growth.starNext : 0) }) : t('dress.starRoad', { lv: D.growth ? D.growth.level : 1 })}</span></div>${supportRow()}`
+        : '';
+      body = `${starHead}
+        <section class="box"><div class="t-h"><h2>${t('dress.own')}${own.length ? sayTxt(t('ward.saveCount', { n: own.length })) : ''}</h2></div>
+          ${own.length ? `<p class="t-sub">${t('dress.ownSub')}</p><ul class="items">${ownShow.map(ownCell).join('')}</ul>${moreRow(own.length - ownShow.length, 'ownMore')}` : `<p class="t-sub">${t('dress.ownNone')}</p>`}</section>
+        <section class="box"><div class="t-h"><h2>${t('dress.new')}${shop.length ? sayTxt(t('ward.saveCount', { n: shop.length })) : ''}</h2>${cur === 'star' ? '' : walletHtml()}</div>
+          ${shop.length ? `<p class="t-sub">${t('dress.newSub')}</p><ul class="items">${newShow.map(newCell).join('')}</ul>${moreRow(shop.length - newShown, 'newMore')}` : `<p class="t-sub">${t('dress.newNone')}</p>`}</section>
+        ${costumeIdeaRow()}`;
+    }
+    return `<div class="page dress">${preview}<div class="closet-list">${chips}${body}</div></div>`;
   },
 
+  // 밥과 장난감: 가지고 있는 것(주기 · 꺼내기 · 적용)과 사 오기
   shop() {
-    const w = D.shop.wallet;
-    const s = D.settings;
-
-    // 레벨이 올라 새로 열린 것. '새로 열림' 페이지에서는 연 순간의 목록을 그대로 보여 준다
-    const freshNow = newUnlocks();
-    if (shopPage === 'new' && !freshSnap) freshSnap = freshNow.map((x) => x.key);
-    if (shopPage !== 'new') freshSnap = null;
-    const freshKeys = new Set(freshNow.map((x) => x.key));
-    if (freshSnap) for (const k of freshSnap) freshKeys.add(k);
-
-    // 악세사리는 고양이가 쓴 모습으로, 먹이·장난감은 물건 도트 그대로 보여 준다
-    const stage = D.growth ? D.growth.stageKey : 'cat';
-    const card = (it) => {
-      const name = it.kind === 'fur' ? t('fur.' + it.fur) : t('item.' + it.key);
-      const fresh = freshKeys.has(it.key) ? '<span class="new">NEW</span>' : '';
-      const preview =
-        it.kind === 'acc'
-          ? `<span class="acc-view"><canvas class="pixel" data-stage="${stage}" data-acc="${it.key}"></canvas></span>`
-          : it.kind === 'fur'
-              ? `<span class="acc-view"><canvas class="pixel" data-stage="${stage}" data-acc="none" data-furkey="${it.fur}"></canvas></span>`
-              : it.kind === 'food'
-              ? foodArt(it.key, 62)
-              : it.kind === 'lp' && it.lpKind === 'player'
-                ? `<div class="art">${icon('lpplayer', 62)}</div>`
-              : it.kind === 'lp'
-                ? `<div class="art lp-card-art">${lpCanvas(it.lpKind === 'color' ? it.hex : D.lp.style.hex, it.lpKind === 'pattern' ? it.pat : D.lp.style.pat, '#f2c14e')}</div>`
-                : `<div class="art">${icon(it.key, 62)}</div>`;
-      let foot;
-      // 산 코스튬은 옷장까지 안 가도 여기서 바로 입고 벗는다
-      if (it.kind === 'lp') {
-        // LP: 산 색 · 무늬는 여기서 바로 적용. 색 · 무늬는 플레이어가 먼저 있어야 한다
-        if (it.owned && it.lpKind !== 'player') {
-          const on = it.lpKind === 'color' ? D.lp.style.color === it.key : D.lp.style.pattern === it.key;
-          foot = `<button class="btn ${on ? '' : 'primary'} buy" data-lp-apply="${it.key}" ${on ? 'disabled' : ''}>${t(on ? 'shop.lpOn' : 'shop.lpApply')}</button>`;
-        } else if (it.owned) foot = '';
-        else if (it.blocker === 'player') foot = `<span class="need">${t('shop.needPlayer')}</span>`;
-        else if (it.locked) foot = `<span class="need">${t('shop.needLevel', { n: it.level })}</span>`;
-        else if (it.blocker === 'coins') foot = `<span class="need">${t('shop.needCoins')}</span>`;
-        else foot = `<button class="btn buy" data-buy="${it.key}">${t('shop.buy')}</button>`;
-      } else if (it.kind === 'acc' && it.owned && it.slot) {
-        const on = (D.settings.outfit || {})[it.slot] === it.key;
-        foot = `<button class="btn ${on ? '' : 'primary'} buy" data-shop-wear="${it.key}">${t(on ? 'shop.takeOff' : 'shop.wear')}</button>`;
-      }
-      // 별 털색은 산 뒤 여기서 바로 입는다
-      else if (it.kind === 'fur' && it.owned) {
-        const on = (D.settings.fur || 'cheese') === it.fur;
-        foot = `<button class="btn ${on ? '' : 'primary'} buy" data-star-fur="${on ? 'cheese' : it.fur}">${t(on ? 'shop.takeOff' : 'shop.wear')}</button>`;
-      }
-      // 가진 건 가격 자리에 '가짐' 표시가 대신 들어간다 (아래 price)
-      else if (it.kind !== 'food' && it.owned) foot = '';
-      else if (it.blocker === 'stars') foot = `<span class="need">${t(D.shop.wallet.stars.maxed ? 'shop.needStars' : 'shop.needMax')}</span>`;
-      else if (it.locked) foot = `<span class="need">${t('shop.needLevel', { n: it.level })}</span>`;
-      else if (it.blocker === 'coins') foot = `<span class="need">${t('shop.needCoins')}</span>`;
-      else foot = `<button class="btn buy" data-buy="${it.key}">${t('shop.buy')}</button>`;
-      // 장난감은 사기 전에 사용법을 볼 수 있다 (글로 된 설명)
-      if (it.kind === 'toy') foot += ` <button class="btn ghost buy" data-toy-demo="${it.key}">${t('shop.guide')}</button>`;
-      // 먹이는 가진 만큼 바로 꺼내 줄 수도 있다
-      if (it.kind === 'food' && it.stock) foot += ` <button class="btn ghost buy" data-give="${it.key}">${t('shop.give')}</button>`;
-      const have = it.kind === 'food' && it.stock ? `<span class="own">${t('shop.stock', { n: it.stock })}</span>` : '';
-      // 장난감은 꺼내면 고양이가 뭘 하는지 한 줄로
-      const slot = it.kind === 'toy' ? toyTags(it, true) : it.kind === 'lp' ? `<span class="muted small">${t('lp.desc.' + it.lpKind)}</span>` : '';
-      // 먹이는 하나 먹으면 배부름이 얼마나 차는지
-      const gauge = it.kind === 'food'
-        ? `${foodGain(it)}${foodFx(it.key)}`
-        : '';
-      const slotTag = it.kind === 'acc' && it.slot ? `<span class="wtag">${t('cslot.' + it.slot)}</span>` : '';
-      // 이미 가진 물건(먹이 빼고)은 가격 대신 '가짐'. 버튼 줄은 한 줄로 (사기·입기·적용 | 사용법)
-      const price =
-        it.kind !== 'food' && it.owned
-          ? `<span class="own">${icon(it.byStar ? 'star' : 'check', 11)}${t(it.byStar ? 'sup.byStar' : 'shop.owned')}</span>`
-          : D.shop.dev
-            ? `${icon('coin', 13)}<span>${t('shop.free')}</span>`
-            : it.stars
-              ? `<span class="star-price">${icon('star', 13)}<b>${fmt(it.stars)}</b></span>`
-              : coins(it.price, 13);
-      // 업적 보상으로 레벨보다 먼저 받은 건 잠김 그림자로 보이지 않게 (가진 건 가진 것)
-      // 카드는 늘 다섯 줄 (그림 · 이름 · 효과 · 가격 · 버튼). 같은 줄의 카드끼리 줄 높이를 맞춰서 간격이 똑같다 (house.css .shop-grid)
-      // 아직 못 여는 것(레벨이 모자람 · Lv80 전의 별 물건)은 반투명 그림 + 자물쇠 딱지 (10-10)
-      const starShut = !!it.stars && !it.owned && !D.shop.dev && !(D.shop.wallet.stars || {}).maxed;
-      const shut = (it.locked && !it.owned) || starShut;
-      const lvTag = shut ? `<span class="lv-tag">${icon('lock', 9)}Lv.${starShut ? 80 : it.level}</span>` : '';
-      return `<div class="panel item k-${it.kind} ${it.stars ? 'k-star' : ''} ${it.owned || it.stock ? 'on' : ''} ${shut ? 'locked' : ''} ${it.premium ? 'premium' : ''}" ${it.kind === 'toy' ? `data-toy-card="${it.key}" title="${esc(t('shop.toyPeekHint'))}"` : ''}>
-        ${slotTag}${lvTag}<div class="pv">${preview}</div>
-        <div class="nm">${esc(name)} ${have}${fresh}</div>
-        <div class="fx">${slot}${gauge}${setMoBtn(it.key)}</div>
-        <div class="price ico-row">${price}</div>
-        <div class="hint">${foot}</div>
-      </div>`;
+    const page = FEED_PAGES.includes(shopPage) ? shopPage : 'meal';
+    const chips = `<div class="chips" role="group" aria-label="${esc(t('seg.shop'))}">${FEED_PAGES.map((k) => `<button class="chip ${k === page ? 'on' : ''}" data-shop-page="${k}" aria-pressed="${k === page}">${t(k === 'lp' ? 'feed.lp' : 'shop.' + k)}</button>`).join('')}</div>`;
+    const food = page === 'meal' || page === 'snack';
+    const LISTS = {
+      toy: [...D.shop.toy, ...(D.shop.lp || []).filter((x) => x.lpKind === 'player')],
+      lp: (D.shop.lp || []).filter((x) => x.lpKind !== 'player'),
     };
-
-    // 지금 살 수 있는 것(레벨이 되거나 이미 가진 것)부터 원래 순서대로, 레벨이 모자라 잠긴 것은 뒤로 필요 레벨 오름차순
-    const lockRank = (x) => (x.locked && !x.owned ? x.level || 0 : -1);
-    const ordered = (list) => list.map((x, i) => [x, i]).sort((a, b) => lockRank(a[0]) - lockRank(b[0]) || a[1] - b[1]).map(([x]) => x);
-    const grid = (list) => `<div class="wardrobe shop-grid">${ordered(list.filter((x) => x.key !== 'none')).map(card).join('')}</div>`;
-    // 상점은 밥·간식·악세사리·장난감을 한 페이지씩 따로 보여 준다 (다 이어 붙이면 너무 길다)
-    const pageList = { meal: D.shop.food.filter((x) => x.group === 'meal'), snack: D.shop.food.filter((x) => x.group === 'snack'), acc: D.shop.acc, toy: [...D.shop.toy, ...(D.shop.lp || []).filter((x) => x.lpKind === 'player')], lp: (D.shop.lp || []).filter((x) => x.lpKind !== 'player'), star: D.shop.star || [] }; // LP 테이블은 장난감 코너, 판 색 · 무늬는 LP 코너 (2.10.0)
-    if (freshSnap) pageList.new = [...D.shop.acc, ...D.shop.toy].filter((x) => freshSnap.includes(x.key));
-    const page = pageList[shopPage] ? shopPage : 'meal';
-    // 코스튬 페이지는 옷장과 같은 분류(세트·머리·얼굴·목·등·손·효과)로 거를 수 있다
-    const costumeTab = shopCostumeTab === 'xmas' || COSTUME_TABS.includes(shopCostumeTab) ? shopCostumeTab : 'all';
-    const accIn = (x, k) => (k === 'xmas' ? XMAS_KEYS.includes(x.key) : x.slot === k);
-    const costumeChips =
-      page === 'acc'
-        ? `<nav class="shop-jump costume-tabs">${['all', ...COSTUME_TABS, 'xmas']
-            .map((k) => `<button class="chip ${k === costumeTab ? 'on' : ''}" data-shop-costume="${k}">${t(k === 'all' ? 'ward.all' : k === 'xmas' ? 'shop.xmas' : 'cslot.' + k)}<small>${k === 'all' ? D.shop.acc.length - 1 : D.shop.acc.filter((x) => accIn(x, k)).length}</small></button>`)
-            .join('')}</nav>`
-        : '';
-    // 별 상점도 같은 칸으로 거른다. 털색은 맨 끝 '털색' 칩
-    const starList = pageList.star;
-    const STAR_TABS = [...COSTUME_TABS, 'fur'];
-    const starIn = (x, k) => (k === 'fur' ? x.kind === 'fur' : x.kind === 'acc' && x.slot === k);
-    const starTab = STAR_TABS.includes(shopStarTab) ? shopStarTab : 'all';
-    const starChips =
-      page === 'star'
-        ? `<nav class="shop-jump costume-tabs">${['all', ...STAR_TABS]
-            .map((k) => `<button class="chip ${k === starTab ? 'on' : ''}" data-shop-star="${k}">${t(k === 'all' ? 'ward.all' : k === 'fur' ? 'ward.fur' : 'cslot.' + k)}<small>${k === 'all' ? starList.length : starList.filter((x) => starIn(x, k)).length}</small></button>`)
-            .join('')}</nav>`
-        : '';
-    const pageItems =
-      page === 'acc' && costumeTab !== 'all' ? pageList.acc.filter((x) => accIn(x, costumeTab))
-      : page === 'star' && starTab !== 'all' ? starList.filter((x) => starIn(x, starTab))
-      : pageList[page];
-    // 별 상점: Lv80 뒤 별로만 산다. 별이 아직 없으면 무엇을 향해 가는지 보여 주는 진열장이 된다
-    const sw = w.stars || { total: 0, balance: 0, maxed: false };
-    const g = D.growth;
-    const starHead =
-      page === 'star'
-        ? `<div class="panel star-wallet ico-row">${icon('star', 22)}<b class="pix">${fmt(sw.balance)}</b>
-          <span class="muted small">${sw.maxed ? t('shop.starHave', { total: fmt(sw.total), next: fmt(g ? g.starNext : 0) }) : t('shop.starRoad', { lv: g ? g.level : 1 })}</span></div>`
-        : '';
-    const pageBody = `
-      <p class="muted shop-page-sub">${t(page === 'star' && D.support ? 'sup.starSub' : 'shop.' + page + 'Sub')}</p>
-      ${starHead}
-      ${page === 'star' ? supportRow() : ''}
-      ${grid(pageItems)}
-      ${page === 'acc' || page === 'star' ? costumeIdeaRow() : ''}`;
-
-    // 처음 만난 날. 코인은 이 순간부터 앞으로 일한 만큼만 쌓인다
-    const opened = w.since ? new Date(w.since) : null;
-    const isToday = opened && opened.toDateString() === new Date().toDateString();
-    const sinceNote = !opened
-      ? ''
-      : isToday
-        ? t('shop.walletSinceToday')
-        : t('shop.walletSince', { date: opened.toLocaleDateString(locale()) });
-
-    // 맨 위 페이지 버튼 (스크롤해도 따라 붙는다). 개수도 같이
-    const count = (k) => (k === 'new' ? (freshSnap ? freshSnap.length : freshNow.length) : pageList[k].filter((x) => x.key !== 'none').length);
-    // '새로 열림' 은 새로 열린 게 있을 때만 맨 앞에
-    const jumps = [...(freshNow.length || page === 'new' ? ['new'] : []), 'meal', 'snack', 'acc', 'toy', 'lp', ...(pageList.star.length ? ['star'] : [])]
-      .map((k) => `<button class="chip ${k === page ? 'on' : ''} ${k === 'new' ? 'chip-new' : ''}" data-shop-page="${k}">${t('shop.' + k)}<small>${count(k)}</small></button>`)
-      .join('');
-    // 이 페이지에 보인 새로 열린 것은 잠깐 뒤 본 걸로 (다음에 그릴 때 NEW 가 꺼진다)
-    const seenNow = pageItems.filter((x) => freshKeys.has(x.key)).map((x) => x.key);
-    if (seenNow.length) setTimeout(() => markUnlocksSeen(seenNow), 1500);
-    // 지갑은 맨 위에 한 줄로, 분류 버튼과 칸 거르기는 한 덩어리로 묶어 스크롤해도 따라 붙게 한다.
-    // (예전엔 지갑 상자가 분류 버튼과 물건 사이에 끼어 있어서 첫 화면에 물건이 거의 안 보였고,
-    //  칸 거르기 줄이 분류 버튼 줄 위를 덮었다). 따라 붙는 줄 오른쪽에 지금 가진 코인
-    return `
-      <h2>${t('shop.title')}</h2>
-      <p class="muted" style="margin-top:-4px">${t('shop.sub')}</p>
-      <div class="panel wallet">
-        <div class="coins ico-row">${coins(w.balance, 24)}</div>
-        <div class="wallet-meta">
-          <div>${t('shop.earned')} ${fmt(w.earned)} · ${t('shop.spent')} ${fmt(w.spent)}</div>
-          <div class="small">${t('shop.rate', { a: fmt(w.rate.first), cap: fmt(w.rate.cap), b: fmt(w.rate.after), w: fmt(w.welcome) })}</div>
-          ${sinceNote ? `<div class="small">${esc(sinceNote)}</div>` : ''}
-        </div>
-      </div>
-      <div class="shop-sticky">
-        <nav class="shop-jump">${jumps}<span class="jump-coins ico-row" title="${esc(t('shop.balanceNow'))}">${coins(w.balance, 13)}</span></nav>
-        ${costumeChips}${starChips}
-      </div>
-
-      ${pageBody}`;
+    const all = food ? D.shop.food.filter((x) => x.group === page) : LISTS[page];
+    const have = all.filter((x) => (food ? x.stock > 0 : x.owned));
+    const rank = (x) => (x.locked ? x.level || 0 : -1);
+    const buy = all.filter((x) => food || !x.owned).sort((a, b) => rank(a) - rank(b) || a.price - b.price);
+    const fresh = freshKeys();
+    markFresh(buy, fresh);
+    const st = D.lp ? D.lp.style : { hex: '#d97757', pat: null };
+    const art = (x) => (food ? foodArt(x.key, 32) : `<span class="art">${x.lpKind && x.lpKind !== 'player' ? lpCanvas(x.lpKind === 'color' ? x.hex : st.hex, x.lpKind === 'pattern' ? x.pat : st.pat, '#f2c14e') : icon(x.key, 32)}</span>`);
+    const what = (x) => (x.lpKind ? `<span class="t-sub">${t('lp.desc.' + x.lpKind)}</span>` : '');
+    const toy = (x) => !food && !x.lpKind;
+    const row = (x, sub, btns) => `<li ${toy(x) ? `data-toy-card="${x.key}"` : ''}>${art(x)}<span class="f-t"><b>${esc(t('item.' + x.key))}</b>${sub}</span><span class="f-b">${btns}</span></li>`;
+    const guide = (x) => (toy(x) ? `<button class="btn ghost small" data-toy-demo="${x.key}">${t('shop.guide')}</button>` : '');
+    const haveRow = (x) => {
+      const name = t('item.' + x.key);
+      if (food) return row(x, `<span class="t-sub">${t('feed.stock', { n: x.stock, f: x.fill })}</span>${foodFx(x.key)}`, `<button class="btn small" data-give="${x.key}" aria-label="${esc(t('feed.giveName', { name }))}">${t('shop.give')}</button>`);
+      if (toy(x)) return row(x, toyTags(x), `<button class="btn small" data-play="${x.key}" aria-label="${esc(name)} ${esc(t('inv.play'))}">${t('inv.play')}</button>${guide(x)}`);
+      if (x.lpKind === 'player') return row(x, what(x), goBtn('data-act="openLp"', t('feed.toLp')));
+      const on = x.lpKind === 'color' ? st.color === x.key : st.pattern === x.key;
+      return row(x, what(x), `<button class="btn small" data-lp-apply="${x.key}" ${on ? 'disabled' : ''}>${t(on ? 'shop.lpOn' : 'shop.lpApply')}</button>`);
+    };
+    const buyRow = (x) => {
+      const why = x.blocker === 'player' ? t('shop.needPlayer') : x.locked ? t('shop.needLevel', { n: x.level }) : x.blocker === 'coins' ? t('shop.needCoins') : '';
+      const price = D.shop.dev ? t('shop.free') : `${icon('coin', 13)}${fmt(x.price)}`;
+      const sub = food ? `<span class="t-sub">${t('feed.gain', { f: x.fill })}</span>${foodFx(x.key)}` : toy(x) ? toyTags(x, true) : what(x);
+      return row(x, `${fresh.has(x.key) ? '<span class="new">NEW</span>' : ''}${sub}${why ? `<span class="t-sub why">${why}</span>` : ''}`, `<button class="btn small price" data-buy="${x.key}" ${why ? 'disabled' : ''} aria-label="${esc(t('feed.buyName', { name: t('item.' + x.key), n: fmt(x.price) }))}">${price} ${t('shop.buy')}</button>${guide(x)}`);
+    };
+    const g = gaugeNow();
+    const feed = food
+      ? `<section class="box feedbox">${catSlot()}<div><p class="meta-row"><span>${t('gauge.food')}</span><b>${g}%</b></p>${barHtml(g, 'food')}<p class="t-sub">${t(g >= 90 ? 'feed.w4' : g >= 50 ? 'feed.w3' : g >= 25 ? 'feed.w2' : 'feed.w1')} ${t('feed.note')}</p></div></section>`
+      : '';
+    return `<div class="page">${feed}${chips}<div class="two-col">
+      <section class="box"><div class="t-h"><h2>${t('feed.have')}${have.length ? sayTxt(t('feed.kinds', { n: have.length })) : ''}</h2></div>${have.length ? `<ul class="rows">${have.map(haveRow).join('')}</ul>` : `<p class="t-sub">${t('feed.none')}</p>`}</section>
+      <section class="box"><div class="t-h"><h2>${t('feed.buy')}</h2>${walletHtml()}</div>${buy.length ? `<ul class="rows">${buy.map(buyRow).join('')}</ul>` : `<p class="t-sub">${t('feed.allBought')}</p>`}</section></div></div>`;
   },
 
+  // 기록: 최근 14일 → 지금까지 → 업적 → 자세한 숫자 (접힌 줄)
   stats() {
     const g = D.growth;
     const S = D.stats;
+    const goal = D.goal || { on: false, unit: 'chars', target: 0, hits: [] };
+    const key = goal.unit === 'words' ? 'w' : 'c';
+    const days = (D.daily || []).map((d, i, a) => ({ day: d.day, n: i === a.length - 1 && D.goal ? goal.value : d[key] || 0 }));
+    const sum = days.reduce((n, d) => n + d.n, 0);
+    const best = days.reduce((m, d) => (!m || d.n > m.n ? d : m), null);
+    const max = Math.max(goal.on ? goal.target : 0, best ? best.n : 0, 1);
+    const dateOf = (d) => new Date(d.day + 'T12:00').toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
+    const hit = (d) => goal.on && goal.hits.includes(d.day); // 홈의 '최근 7일' 과 같은 기록
+    const facts = (rows) => `<dl class="facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+    const recent = `<section class="box"><div class="t-h"><h2>${t('rec.recent')}</h2>${sum ? sayTxt(t('rec.sum', { n: goalAmount(sum) })) : ''}</div>
+      ${sum ? `<figure class="chart14" role="img" aria-label="${esc(t('rec.chart', { d: dateOf(best), n: goalAmount(best.n) }))}"><div class="days">${days.map((d) => `<i class="${hit(d) ? 'on' : ''}" style="height:${(d.n / max) * 100}%" title="${esc(`${dateOf(d)}, ${goalAmount(d.n)}`)}"></i>`).join('')}${goal.on ? `<em style="bottom:${(goal.target / max) * 100}%"></em>` : ''}</div>
+        <p class="axis"><span>${esc(dateOf(days[0]))}</span>${goal.on ? `<span class="ax-key"><em></em>${t('rec.line', { n: goalAmount(goal.target) })}</span>` : ''}<span>${t('dash.today')}</span></p></figure>
+        ${facts([...(goal.on ? [[t('rec.hit'), t('rec.days', { n: days.filter(hit).length })]] : []), [t('rec.avg'), goalAmount(Math.round(sum / days.length))], [t('rec.best'), `${esc(dateOf(best))}, ${goalAmount(best.n)}`]])}`
+        : `<p class="t-sub">${t('rec.none')}</p>`}</section>`;
+
+    const V = D.vault;
+    const tot = (D.focus && D.focus.total) || {};
+    const nums = [[t('dash.tokens'), t('rec.chars', { n: fmt(V.written) })], [t('rec.links'), t('rec.count', { n: fmt(V.links) })], [t('rec.notes'), t('rec.count', { n: fmt(V.newNotes) })], [t('rec.focus'), t('rec.times', { n: fmt(tot.sessions || 0) })], [t('rec.tasks'), t('rec.count', { n: fmt(D.all.k || 0) })], [t('top.streakTitle'), t('rec.days', { n: fmt(D.game.streak.current) })]];
+    const total = `<section class="box"><div class="t-h"><h2>${t('dash.all')}</h2><button class="btn small" data-act="card">${t('card.title')}</button></div>
+      <dl class="nums">${nums.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      ${D.all.c ? `<p class="t-sub">${esc(bookLine || (bookLine = bookCompare(D.all.c)))}</p>` : ''}</section>`;
+
+    // 업적: 곧 받을 것 · 받은 것 다섯 개씩
+    const list = D.game.achievements;
+    const got = list.filter((a) => a.unlockedAt);
+    const showGot = achTab === 'got';
+    const five = showGot ? [...got].sort((a, b) => b.unlockedAt - a.unlockedAt).slice(0, 5) : list.filter((a) => !a.unlockedAt && a.progress).sort((a, b) => progressOf(b) - progressOf(a)).slice(0, 5);
+    const achRow = (a) => `<li class="${showGot ? '' : 'todo-b'}">${icon(a.icon, 26)}<span class="f-t"><b>${esc(a.name)}</b><span class="t-sub">${esc(a.desc)}</span>${showGot
+      ? `<span class="t-sub">${new Date(a.unlockedAt).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' })}</span>`
+      : `<span class="b-bar">${barHtml(progressOf(a) * 100, 'thin')}<span class="t-sub">${compact(a.progress[0])}/${compact(a.progress[1])}</span></span><span class="b-rw">${achReward(a.reward, a.noCoins)}</span>`}</span></li>`;
+    const ach = `<section class="box wideall"><div class="t-h"><h2>${t('tab.achievements')}${sayTxt(t('rec.achN', { n: got.length, of: list.length }))}</h2>${goBtn('data-go="achievements"', t('rec.achAll'))}</div>
+      <div class="tf-seg" role="group" aria-label="${esc(t('tab.achievements'))}">${[['soon', 'rec.soon'], ['got', 'rec.got']].map(([k, l]) => `<button data-ach-tab="${k}" aria-pressed="${(k === 'got') === showGot}">${t(l)}</button>`).join('')}</div>
+      ${five.length ? `<ul class="rows badges5">${five.map(achRow).join('')}</ul>` : `<p class="t-sub">${t(showGot ? 'rec.gotNone' : 'rec.soonNone')}</p>`}</section>`;
+
+    // ---- 자세한 숫자: 닫힌 줄에 답 하나, 펼치면 전부 ----
     const wd = (i) => t('weekday.' + i);
-
-    // 대시보드: 처음 만난 뒤로 지금까지·이번 달·오늘의 출력 토큰과 번 코인
     const dash = S.dash;
-    const dashRow = (key, v) => `
-        <div class="dash-row">
-          <div class="dash-when">${t('dash.' + key)}</div>
-          <div class="dash-cell"><span class="dash-k">${t('dash.tokens')}${info('chars')}</span><span class="dash-v" title="${fmt(v.o)}">${fmt(v.o)}</span></div>
-          <div class="dash-cell"><span class="dash-k">${t('dash.coins')}</span><span class="dash-v coin ico-row">${coins(v.coins, 18)}</span></div>
-        </div>`;
+    const table = (rows) => `<table class="table">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+    const dashBody = `<table class="table dash3"><tr><th></th><th>${t('dash.tokens')}${info('chars')}</th><th>${t('dash.coins')}</th></tr>${['today', 'month', 'all'].map((k) => `<tr><td>${t('dash.' + k)}</td><td>${fmt(dash[k].o)}</td><td>${fmt(dash[k].coins)}</td></tr>`).join('')}</table><p class="t-sub">${coinRule()}</p>`;
+    const vaultBody = table([[t('vc.notes') + info('vaultNotes'), fmt(V.notes)], [t('vc.vaultChars') + info('vaultChars'), fmt(V.vaultChars)], [t('vc.vaultLinks'), fmt(V.vaultLinks)], [t('cc.days'), t('rec.days', { n: fmt(V.activeDays) })], [t('cc.peak'), hourName(V.peakHour)], [t('vc.folder'), esc(V.favFolder || '-')]]);
 
-    // 고양이의 가계부: 식비 · 품위 유지비 · 유흥비 (· 기타)
+    const heat = S.heat;
+    const heatBody = heat.max
+      ? `<p class="t-sub">${t('stats.heatmapSub')}</p><div class="heat">${heat.grid.map((row, w) => `<div class="lab">${wd(w)}</div>` + row.map((n, h) => `<div class="cell" style="--a:${(n ? 0.15 + (n / heat.max) * 0.85 : 0).toFixed(2)}" title="${t('stats.heatCell', { day: wd(w), hour: h, n })}"></div>`).join('')).join('')}</div>
+        <div class="heathours"><span></span>${Array.from({ length: 24 }, (_, h) => `<span>${h % 6 === 0 ? h : ''}</span>`).join('')}</div>`
+      : `<p class="t-sub">${t('stats.heatEmpty')}</p>`;
+
+    // 고양이의 가계부: 식비 · 품위 유지비 · 유흥비 (· 기타). 항목마다 LEDGER_SHOWN 줄, 전부는 팝업에서
     const L = S.ledger;
     const CAT_ICON = { food: 'ricebowl', dignity: 'ribbon', fun: 'paw', etc: 'gift' };
-    // '?' = 구매 목록이 잘려 어디 썼는지 모르는 예전 코인 (main/stats.js 의 untracked)
-    const itemName = (it) => (it.key === '?' ? t('ledger.untracked') : it.kind === 'motion' ? t('motion.' + it.key) : it.kind ? t('item.' + it.key) : t('ledger.gone', { key: it.key })); // 2.0.0 전에 산 모션도 가계부에는 남는다
-    // 통계 화면에는 항목마다 LEDGER_SHOWN 줄까지만 보이고 나머지는 '… 외 N개'. 전부는 '자세히 보기' 팝업에서
-    const ledgerLi = (it) => `<li><span class="ledger-nm">${esc(itemName(it))}</span>${it.count > 1 ? `<span class="ledger-x">×${it.count}</span>` : ''}<span class="ledger-dots"></span><span class="ledger-amt">${fmt(it.total)}</span></li>`;
-    const ledgerCatsOf = (all) => L.cats
-      .map(
-        (c) => `
-        <div class="ledger-cat">
+    // '?' = 구매 목록이 잘려 어디 썼는지 모르는 예전 코인 (core/stats.js 의 untracked)
+    const itemName = (x) => (x.key === '?' ? t('ledger.untracked') : x.kind === 'motion' ? t('motion.' + x.key) : x.kind ? t('item.' + x.key) : t('ledger.gone', { key: x.key })); // 2.0.0 전에 산 모션도 가계부에는 남는다
+    const ledgerLi = (x) => `<li><span class="ledger-nm">${esc(itemName(x))}</span>${x.count > 1 ? `<span class="ledger-x">×${x.count}</span>` : ''}<span class="ledger-dots"></span><span class="ledger-amt">${fmt(x.total)}</span></li>`;
+    const ledgerCats = (every) => L.cats.map((c) => `<div class="ledger-cat">
           <div class="ledger-head">${icon(PixelArt.has(CAT_ICON[c.cat]) ? CAT_ICON[c.cat] : 'gift', 18)}<b>${t('ledger.' + c.cat)}</b><span class="muted">${t('ledger.' + c.cat + 'Sub')}</span><span class="ledger-sum">${fmt(c.total)}</span></div>
-          <ul>${(all ? c.items : c.items.slice(0, LEDGER_SHOWN)).map(ledgerLi).join('')}${
-            !all && c.items.length > LEDGER_SHOWN ? `<li class="ledger-more">${t('ledger.more', { n: c.items.length - LEDGER_SHOWN })}</li>` : ''
-          }</ul>
-        </div>`,
-      )
-      .join('');
-    const ledgerCats = ledgerCatsOf(false);
+          <ul>${(every ? c.items : c.items.slice(0, LEDGER_SHOWN)).map(ledgerLi).join('')}${!every && c.items.length > LEDGER_SHOWN ? `<li class="ledger-more">${t('ledger.more', { n: c.items.length - LEDGER_SHOWN })}</li>` : ''}</ul>
+        </div>`).join('');
     const ledgerTotal = `<div class="ledger-total"><b>${t('ledger.total')}</b><span class="muted">${t('ledger.count', { n: L.count })}</span><span class="ledger-sum">${fmt(L.total)}</span></div>`;
-    // 팝업에 넣을 전체 가계부
-    ledgerFull = L.count ? `<div class="panel ledger">${ledgerCatsOf(true)}${ledgerTotal}</div>` : '';
+    ledgerFull = L.count ? `<div class="panel ledger">${ledgerCats(true)}${ledgerTotal}</div>` : '';
+    const ledgerBody = L.count ? `<div class="ledger">${ledgerCats(false)}${ledgerTotal}</div>${L.cats.some((c) => c.items.length > LEDGER_SHOWN) ? `<button class="btn small" data-act="ledgerMore">${t('rec.ledgerAll')}</button>` : ''}` : `<p class="t-sub">${t('ledger.empty')}</p>`;
 
-    // 요일 × 시간 히트맵
-    const heat = S.heat;
-    const heatCells = heat.max
-      ? heat.grid
-          .map(
-            (row, w) => `<div class="lab">${wd(w)}</div>` +
-              row
-                .map((n, h) => {
-                  const a = n ? 0.15 + (n / heat.max) * 0.85 : 0;
-                  return `<div class="cell" style="--a:${a.toFixed(2)}" title="${t('stats.heatCell', { day: wd(w), hour: h, n })}"></div>`;
-                })
-                .join(''),
-          )
-          .join('')
-      : '';
-
-    // 순서: 글쓰기 기록(대시보드·누적 기록·요일×시간) → 게임 쪽 기록(가계부·경험치 내역)
-    return `
-      <div class="panel insight" data-act="comfort" title="${esc(t('stats.comfortHint'))}">
-        <canvas class="pixel" data-stage="${D.growth ? D.growth.stageKey : 'cat'}" data-acc="${esc(D.settings.accessory || 'none')}" data-mood="active"></canvas>
-        <div class="insight-txt"><p>${esc(insightLine || (insightLine = T.line('comfort')))}</p></div>
-      </div>
-
-      <h2>${t('dash.title')}</h2>
-      <p class="muted" style="margin-top:-4px">${t('dash.sub', { a: fmt(D.shop.wallet.rate.first), cap: fmt(D.shop.wallet.rate.cap), b: fmt(D.shop.wallet.rate.after) })}</p>
-      <div class="panel dash">
-        ${dashRow('all', dash.all)}
-        ${dashRow('month', dash.month)}
-        ${dashRow('today', dash.today)}
-      </div>
-
-      <div class="h2-row"><h2>${t('stats.cumulative')}</h2><button class="btn head-act" data-act="card">${icon('sparkle', 12)}${t('card.open')}</button></div>
-      <p class="muted" style="margin-top:-4px">${t('stats.cumulativeSub')}</p>
-      <div class="panel">
-        <table class="table">
-          <tr><td>${t('vc.notes')}${info('vaultNotes')}</td><td>${fmt(D.vault.notes)}</td></tr>
-          <tr><td>${t('vc.vaultChars')}${info('vaultChars')}</td><td>${fmt(D.vault.vaultChars)} <span class="muted">(${compact(D.vault.vaultChars)})</span></td></tr>
-          <tr><td>${t('vc.vaultLinks')}</td><td>${fmt(D.vault.vaultLinks)}</td></tr>
-          <tr><td>${t('cc.days')}</td><td>${fmt(D.vault.activeDays)}</td></tr>
-          <tr><td>${t('cc.peak')}</td><td>${hourName(D.vault.peakHour)}</td></tr>
-          <tr><td>${t('vc.folder')}</td><td>${esc(D.vault.favFolder || '-')}</td></tr>
-        </table>
-        <p class="muted" style="margin:10px 0 0">${esc(bookLine || (bookLine = bookCompare(D.all.c)))}</p>
-      </div>
-
-      <h2>${t('stats.heatmap')}</h2>
-      <p class="muted" style="margin-top:-4px">${t('stats.heatmapSub')}</p>
-      <div class="panel">
-        ${heat.max ? `<div class="heat">${heatCells}</div>
-        <div class="heathours"><span></span>${Array.from({ length: 24 }, (_, h) => `<span>${h % 6 === 0 ? h : ''}</span>`).join('')}</div>`
-          : `<p class="muted center" style="margin:0">${t('stats.heatEmpty')}</p>`}
-      </div>
-
-      <div class="h2-row"><h2>${t('ledger.title')}</h2>${L.count ? `<button class="btn head-act" data-act="ledgerMore">${t('ledger.detail')}</button>` : ''}</div>
-      <p class="muted" style="margin-top:-4px">${t('ledger.sub')}</p>
-      <div class="panel ledger">
-        ${L.count
-          ? `${ledgerCats}
-        ${ledgerTotal}`
-          : `<p class="muted center" style="margin:0">${t('ledger.empty')}</p>`}
-      </div>
-
-      <h2>${t('stats.xpBreakdown')}</h2>
-      <div class="panel">
-        <table class="table">
-          <tr><td>${t('stats.usageXp')}</td><td>${fmt(g ? g.usageXp : 0)}</td></tr>
-          <tr><td>${t('stats.bonusXp')}</td><td>${fmt(g ? g.bonusXp : 0)}</td></tr>
-          <tr><td><b>${t('stats.total')}</b></td><td>${fmt(g ? g.xp : 0)}</td></tr>
-        </table>
-        <p class="muted" style="font-size:11px;margin:8px 0 0">${t('stats.formula', { c: D.formula.CHARS_PER_XP, l: D.formula.XP_PER_LINK, n: D.formula.XP_PER_NOTE, s: D.formula.XP_PER_SESSION })}</p>
-      </div>
-
-      <h2>${t('home.recentXp')}</h2>
-      <div class="panel">
-        ${D.game.recentBonus.length ? `<ul class="feed">${D.game.recentBonus.map((b) => `<li><span>${esc(why(b))}</span><span class="xp-plus">+${fmt(b.xp)} XP</span></li>`).join('')}</ul>` : `<p class="muted center" style="margin:0">${t('home.recentXpEmpty')}</p>`}
-      </div>`;
+    const xpBody = `${table([[t('stats.usageXp'), fmt(g ? g.usageXp : 0)], [t('stats.bonusXp'), fmt(g ? g.bonusXp : 0)], [`<b>${t('stats.total')}</b>`, `<b>${fmt(g ? g.xp : 0)}</b>`]])}
+      <p class="t-sub">${t('stats.formula', { c: D.formula.CHARS_PER_XP, l: D.formula.XP_PER_LINK, n: D.formula.XP_PER_NOTE, s: D.formula.XP_PER_SESSION })}</p>
+      <h3>${t('home.recentXp')}</h3>${D.game.recentBonus.length ? `<ul class="feed">${D.game.recentBonus.map((b) => `<li><span>${esc(why(b))}</span><span class="xp-plus">+${fmt(b.xp)} XP</span></li>`).join('')}</ul>` : `<p class="t-sub">${t('home.recentXpEmpty')}</p>`}`;
+    const more = `<div class="acc wideall">${[
+      ['dash', t('rec.dash'), t('rec.dashSum', { n: fmt(dash.month.o), c: fmt(dash.month.coins) }), dashBody],
+      ['vault', t('rec.vault'), t('rec.vaultSum', { n: fmt(V.notes), l: fmt(V.vaultLinks) }), vaultBody],
+      ['heat', t('rec.heat'), heat.max ? t('rec.heatSum', { h: hourName(V.peakHour) }) : t('stats.heatEmpty'), heatBody],
+      ['ledger', t('rec.ledger'), t('rec.ledgerSum', { n: fmt(L.total) }), ledgerBody],
+      ['xp', t('rec.xp'), g ? (g.levelCeil > g.xp ? t('rec.xpSum', { lv: g.level, xp: fmt(g.levelCeil - g.xp) }) : `Lv.${g.level}`) : t('home.reading'), xpBody],
+    ].map((x) => accRow('rec', ...x)).join('')}</div>`;
+    const comfort = `<button class="box insight wideall" data-act="comfort" title="${esc(t('stats.comfortHint'))}"><canvas class="pixel" data-stage="${stageNow()}" data-acc="${esc(D.settings.accessory || 'none')}" data-mood="active"></canvas><span class="insight-txt">${esc(insightLine || (insightLine = T.line('comfort')))}</span></button>`;
+    return `<div class="page rec">${recent}${total}${ach}${more}${comfort}</div>`;
   },
 
+  // 설정: 닫힌 줄에 지금 값, 펼치면 그 묶음의 모든 것
   settings() {
     const s = D.settings;
-    const sw = (key, on) => `<label class="switch"><input type="checkbox" data-key="${key}" ${on ? 'checked' : ''}><span></span></label>`;
-    // 프로젝트가 많으면 처음 몇 개만 보이고 나머지는 '더보기'로 접어 둔다
-    // [옵시디언] 프로젝트 = 볼트 맨 윗단 폴더 (맨 위에 있는 노트는 '볼트 맨 위')
-    // [옵시디언] 하위 폴더는 펼쳐서 따로 뺄 수 있다 (1.6.0). 위 폴더가 빠져 있으면 아래는 손댈 수 없게 둔다
+    const sw = (key, on, off) => `<label class="switch"><input type="checkbox" data-key="${key}" ${on ? 'checked' : ''} ${off ? 'disabled' : ''}><span></span></label>`;
+    const field = (label, ctl, sub = '', cls = '') => `<div class="field ${cls}"><div class="lbl">${label}${sub ? `<small>${sub}</small>` : ''}</div>${ctl}</div>`;
+    const btn = (act, label, name, cls = '') => `<button class="btn small ${cls}" data-act="${act}" aria-label="${esc(name)} ${esc(label)}">${label}</button>`;
+    const num = (key, min, max) => `<div class="inline"><input type="number" min="${min}" max="${max}" step="5" data-key="${key}" value="${s[key]}">${t('set.minutes')}</div>`;
+
+    // 글자를 셀 폴더 (볼트 맨 윗단 폴더. 하위 폴더는 펼쳐서 따로 뺄 수 있다, 1.6.0). 위 폴더가 빠져 있으면 아래는 손댈 수 없게 둔다
     const ex = new Set(s.excludedProjects || []);
+    const subsOf = (p) => (D.subfolders && D.subfolders[p.id]) || [];
     const subRows = (p) => {
       const off = [p.excluded];
-      return ((D.subfolders && D.subfolders[p.id]) || [])
-        .map((f) => {
-          const parentOff = off[f.depth];
-          off[f.depth + 1] = parentOff || ex.has(f.id);
-          return `<label class="sub" style="padding-left:${14 + f.depth * 14}px"><input type="checkbox" data-project="${esc(f.id)}" ${ex.has(f.id) ? '' : 'checked'} ${parentOff ? 'disabled' : ''}><span>${esc(f.name)}</span></label>`;
-        })
-        .join('');
+      return subsOf(p).map((f) => {
+        const parentOff = off[f.depth];
+        off[f.depth + 1] = parentOff || ex.has(f.id);
+        return `<label class="sub" style="padding-left:${14 + f.depth * 14}px"><input type="checkbox" data-project="${esc(f.id)}" ${ex.has(f.id) ? '' : 'checked'} ${parentOff ? 'disabled' : ''}><span>${esc(f.name)}</span></label>`;
+      }).join('');
     };
     const subToggle = (p) => {
-      const n = ((D.subfolders && D.subfolders[p.id]) || []).length;
+      const n = subsOf(p).length;
       if (!n) return '';
       const open = subOpen.has(p.id);
       return `<button class="btn ghost sub-toggle" data-act="subfolders" data-id="${esc(p.id)}">${open ? t('set.subLess') : t('set.subMore', { n: fmt(n) })}</button>` + (open ? subRows(p) : '');
     };
     const projRow = (p) => `<label><input type="checkbox" data-project="${esc(p.id)}" ${p.excluded ? '' : 'checked'}><span>${esc(p.root ? t('set.rootFolder') : p.label || t('set.goneFolder'))}</span><small>${t('set.projectItem', { n: fmt(p.chars), date: p.last ? new Date(p.last).toLocaleDateString(locale()) : '-' })}</small></label>` + subToggle(p);
-    const shown = projectsOpen ? D.projects : D.projects.slice(0, PROJECTS_SHOWN);
     const more = D.projects.length - PROJECTS_SHOWN;
     const projects = D.projects.length
-      ? shown.map(projRow).join('') +
-        (more > 0 ? `<button class="btn ghost more" data-act="projectsMore">${projectsOpen ? t('set.projectsLess') : t('set.projectsMore', { n: more })}</button>` : '')
+      ? (projectsOpen ? D.projects : D.projects.slice(0, PROJECTS_SHOWN)).map(projRow).join('') + (more > 0 ? `<button class="btn ghost more" data-act="projectsMore">${projectsOpen ? t('set.projectsLess') : t('set.projectsMore', { n: more })}</button>` : '')
       : `<p class="muted">${t('set.noProjects')}</p>`;
-    // 모션: 상황마다 카드 한 장. 지금 고른 모션이 움직이는 그림으로 보이고(여러 개면 옆으로 넘겨 본다),
-    // 아래 '모션 설정하기' 로 끌어다 놓는 편집 창을 연다 (openMotionEditor)
-    const motionCards = motionGroups();
-    // 순서: 자주 만지는 것(캐릭터·말·생활 알림) → 모션 → 연결·프로젝트 → 가끔 쓰는 것·되돌릴 수 없는 것(초기화).
-    // 설정이 길어서 맨 위에 섹션 바로 가기를 둔다
+    const foldBtn = (id, name) => {
+      const label = t(setFold.has(id) ? 'set3.fold' : 'set3.pick');
+      return `<button class="btn small" data-set-fold="${id}" aria-expanded="${setFold.has(id)}" aria-label="${esc(name)} ${esc(label)}">${label}</button>`;
+    };
+
     const goal = D.goal || { on: true, unit: 'words', target: 300 };
     const focusMin = (D.focus && D.focus.min) || 25;
-    const toc = [['set-goal', 'goal.setHead'], ['set-voice', 'set.voice'], ['set-life', 'set.life'], ['set-motions', 'set.motions'], ['set-projects', 'set.projects'], ['set-misc', 'set.misc'], ['set-reset', 'set.reset']]
-      .map(([id, key]) => `<button class="chip" data-jump="${id}">${t(key)}</button>`)
-      .join('');
-    return `
-      <nav class="set-toc">${toc}</nav>
-      <h2>${t('set.character')}</h2>
-      <div class="panel">
-        <div class="field"><div class="lbl">${t('set.name')}</div><input type="text" data-key="petName" value="${esc(s.petName)}" maxlength="12"></div>
-        <div class="field wide"><div class="lbl">${t('set.size')}<small>${t('set.sizeSub')}</small></div>
-          <div class="inline"><input type="range" list="scale-ticks" min="1" max="5" step="1" data-key="scale" value="${scaleStep(s.scale)}"><b class="pix" id="scale-v">${t('set.sizeStep', { n: scaleStep(s.scale) })}</b></div>
-          <datalist id="scale-ticks"><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option></datalist></div>
-        <div class="field"><div class="lbl">${t('set.mute')}<small>${t('set.muteSub')}</small></div>${sw('__mute', !s.soundEnabled)}</div>
-        <div class="field theme-field"><div class="lbl">${t('set.theme')}<small>${t('set.themeSub')}</small></div>
-          <div class="theme-picks">${THEMES.map((k) => `<button class="theme-pick ${themeOf(s.theme) === k ? 'on' : ''}" data-theme-pick="${k}" aria-pressed="${themeOf(s.theme) === k}">${k === 'auto' ? `<i class="sw sw-auto"></i>` : `<i class="sw" style="background:${THEME_SWATCH[k][0]}"><b style="background:${THEME_SWATCH[k][1]}"></b></i>`}${t('theme.' + k)}</button>`).join('')}</div></div>
-        <div class="field"><div class="lbl">${t('obs.showPet')}<small>${t('obs.showPetDesc')}</small></div>${sw('showPet', s.showPet !== false)}</div>
-        <div class="field"><div class="lbl">${t('set.friendsOn')}<small>${t('set.friendsOnSub')}</small></div>${sw('friendsOn', s.friendsOn !== false)}</div>
-        <div class="field"><div class="lbl">${t('set.workshopOn')}<small>${t('set.workshopOnSub')}</small></div>${sw('workshopOn', s.workshopOn !== false)}</div>
-      </div>
+    const step = scaleStep(s.scale);
+    const bub = !s.bubblesEnabled;
+    const themeNow = themeOf(s.theme);
+    const LANG = { ko: '한국어', en: 'English', zh: '中文', ru: 'Русский' };
 
-      <h2 id="set-goal">${t('goal.setHead')}</h2>
-      <div class="panel">
-        <div class="field"><div class="lbl">${t('goal.setOn')}<small>${t('goal.setOnDesc', { coins: 100 })}</small></div><label class="switch"><input type="checkbox" data-goal-on ${goal.on ? 'checked' : ''}><span></span></label></div>
-        ${
-          goal.on
-            ? `<div class="field"><div class="lbl">${t('goal.setUnit')}<small>${t('goal.setUnitDesc')}</small></div>
-          <select data-goal-unit-sel><option value="words" ${goal.unit === 'words' ? 'selected' : ''}>${t('goal.unit.words')}</option><option value="chars" ${goal.unit === 'chars' ? 'selected' : ''}>${t('goal.unit.chars')}</option></select></div>
-        <div class="field"><div class="lbl">${t('goal.setTarget')}<small>${t(goal.unit === 'words' ? 'goal.setTargetDescW' : 'goal.setTargetDescC')}</small></div>
-          <div class="inline"><input type="number" min="10" max="${goal.unit === 'words' ? 20000 : 100000}" step="10" data-goal-target value="${goal.target}">${t('goal.unit.' + goal.unit)}</div></div>`
-            : ''
-        }
-        <div class="field"><div class="lbl">${t('focus.setLen')}<small>${t('focus.setLenDesc')}</small></div>
-          <select data-key="focusMin">${[15, 25, 50].map((m) => `<option value="${m}" ${m === focusMin ? 'selected' : ''}>${t('focus.menuLen', { m })}</option>`).join('')}</select></div>
-        <div class="field"><div class="lbl">${t('focus.cycle')}<small>${t('focus.cycleDesc')}</small></div>${sw('focusCycle', s.focusCycle === true)}</div>
-      </div>
-
-      <h2 id="set-voice">${t('set.voice')}</h2>
-      <div class="panel">
-        <div class="field"><div class="lbl">${t('set.language')}<small>${t('set.languageSub')}</small></div>
-          <select data-key="language">
-            <option value="ko" ${s.language === 'ko' ? 'selected' : ''}>한국어</option>
-            <option value="en" ${s.language === 'en' ? 'selected' : ''}>English</option>
-            <option value="zh" ${s.language === 'zh' ? 'selected' : ''}>中文</option>
-            <option value="ru" ${s.language === 'ru' ? 'selected' : ''}>Русский</option>
-          </select></div>
-        <div class="field"><div class="lbl">${t('set.bubbles')}<small>${t('set.bubblesSub')}</small></div>${sw('bubblesEnabled', s.bubblesEnabled)}</div>
-        <div class="field"><div class="lbl">${t('set.chatter')}<small>${t('set.chatterSub')}</small></div>${sw('chatter', s.chatter)}</div>
-        <div class="field"><div class="lbl">${t('set.aiTips')}<small>${t('set.aiTipsSub')}</small></div>${sw('aiTips', s.aiTips !== false)}</div>
-      </div>
-
-      <h2 id="set-life">${t('set.life')}</h2>
-      <div class="panel">
-        <div class="field"><div class="lbl">${t('set.lunch')}</div><div class="inline"><input type="time" data-key="lunchTime" value="${esc(s.lunchTime)}">${sw('lunchEnabled', s.lunchEnabled)}</div></div>
-        <div class="field"><div class="lbl">${t('set.dinner')}</div><div class="inline"><input type="time" data-key="dinnerTime" value="${esc(s.dinnerTime)}">${sw('dinnerEnabled', s.dinnerEnabled)}</div></div>
-        <div class="field"><div class="lbl">${t('set.autoFeed')}<small>${t('set.autoFeedSub')}</small></div>${sw('autoFeed', !!s.autoFeed)}</div>
-        <div class="field"><div class="lbl">${t('set.rest')}<small>${t('set.restSub')}</small></div><div class="inline"><input type="number" min="15" max="600" step="5" data-key="restAfterMin" value="${s.restAfterMin}">${t('set.minutes')}</div></div>
-        <div class="field"><div class="lbl">${t('set.sleepy')}<small>${t('set.sleepySub')}</small></div><div class="inline"><input type="number" min="5" max="600" step="5" data-key="sleepyAfterMin" value="${s.sleepyAfterMin}">${t('set.minutes')}</div></div>
-        <div class="field"><div class="lbl">${t('set.sleep')}</div><div class="inline"><input type="number" min="10" max="1440" step="5" data-key="sleepAfterMin" value="${s.sleepAfterMin}">${t('set.minutes')}</div></div>
-        <div class="field"><div class="lbl">${t('set.bedtime')}<small>${t('set.bedtimeSub')}</small></div><div class="inline"><input type="time" data-key="bedtime" value="${esc(s.bedtime)}"></div></div>
-        <div class="field"><div class="lbl">${t('set.lateNight')}<small>${t('set.lateNightSub')}</small></div>${sw('lateNightEnabled', s.lateNightEnabled)}</div>
-      </div>
-
-      <h2 id="set-motions">${t('set.motions')}</h2>
-      <p class="muted" style="margin-top:-4px">${t('set.motionsSub')}</p>
-      <div class="panel mset-row"><div class="field"><div class="lbl">${t('set.setMotions')}<small>${t('set.setMotionsSub')}</small></div>${sw('setMotionsOn', s.setMotionsOn !== false)}</div></div>
-      <div class="mgroups">${motionCards}</div>
-
-      <h2 id="set-projects">${t('set.projects')}</h2>
-      <div class="panel">
-        <p class="muted" style="margin-top:0;font-size:12px">${t('set.projectsSub')}</p>
-        <div class="projects">${projects}</div>
-      </div>
-
-      <h2 id="set-misc">${t('set.misc')}</h2>
-      <div class="panel">
-        <div class="field"><div class="lbl">${t('tray.resetPos')}</div><button class="btn ghost" data-act="position">${t('obs.resetPosBtn')}</button></div>
-        ${'lowPower' in s ? `<div class="field"><div class="lbl">${t('set.lowPower')}<small>${t('set.lowPowerSub')}</small></div>${sw('lowPower', s.lowPower)}</div>` : ''}
-        <div class="field"><div class="lbl">${t('set.showWelcome')}</div><button class="btn ghost" data-act="welcome">${t('set.open')}</button></div>
-        <div class="field"><div class="lbl">${t('set.showNews')}</div><button class="btn ghost" data-act="whatsNew">${t('set.open')}</button></div>
-        <div class="field"><div class="lbl">${t('obs.feedback')}<small>${t('obs.feedbackDesc')}</small></div><button class="btn ghost" data-act="feedback">${t('obs.feedbackBtn')}</button></div>
-      </div>
-
-      ${
-        s.devMode
-          ? `<h2>${t('dev.events')}</h2>
-      <div class="panel"><p class="muted" style="margin:0 0 8px;font-size:12px">${t('dev.eventsSub')}</p><div class="actions">${['fetch', 'bird', 'guest', 'rare']
-        .filter((k) => (k === 'guest' ? frOn() : wsOn()))
-        .map((k) => `<button class="btn small" data-dev-event="${k}">${t('dev.ev.' + k)}</button>`)
-        .join('')}</div></div>`
-          : ''
-      }
-
-      <h2 id="set-reset">${t('set.reset')}</h2>
-      <div class="panel danger">
-        <div class="field"><div class="lbl">${t('set.resetLbl')}<small>${t('set.resetSub')}</small></div><button class="btn danger" data-act="resetAsk">${t('set.resetBtn')}</button></div>
-        <div id="reset-box" hidden>
-          <p class="muted" style="font-size:12px;margin:8px 0 6px">${t('set.resetType', { phrase: esc(t('set.resetPhrase')) })}</p>
-          <input type="text" id="reset-input" autocomplete="off" spellcheck="false" placeholder="${esc(t('set.resetPhrase'))}">
-        </div>
-      </div>
-
-      <p class="muted" style="font-size:11px;text-align:center;margin:18px 0 4px">${t('set.disclaimer')}</p>`;
+    const body = {
+      cat: () => field(t('set.name'), `<input type="text" data-key="petName" value="${esc(s.petName)}" maxlength="12">`)
+        + field(t('set.size'), `<div class="inline"><input type="range" list="scale-ticks" min="1" max="5" step="1" data-key="scale" value="${step}"><b id="scale-v">${t('set.sizeStep', { n: step })}</b></div><datalist id="scale-ticks"><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option></datalist>`)
+        + field(t('set3.show'), sw('showPet', s.showPet !== false), t('set3.showSub'))
+        + field(t('set3.autoFeed'), sw('autoFeed', !!s.autoFeed), t('set3.autoFeedSub'))
+        + field(t('set.motions'), foldBtn('motions', t('set.motions')), t('set3.motionsSub'))
+        + (setFold.has('motions') ? `<div class="fold" id="set-motions">${field(t('set.setMotions'), sw('setMotionsOn', s.setMotionsOn !== false), t('set.setMotionsSub'))}<div class="mgroups">${motionGroups()}</div></div>` : '')
+        + ('lowPower' in s ? field(t('set.lowPower'), sw('lowPower', s.lowPower), t('set.lowPowerSub')) : '')
+        + field(t('set3.place'), btn('position', t('set3.placeBtn'), t('set3.place'))),
+      goal: () => field(t('set3.goalOn'), `<label class="switch"><input type="checkbox" data-goal-on ${goal.on ? 'checked' : ''}><span></span></label>`, t('set3.goalOnSub', { coins: 100 }))
+        + (goal.on ? field(t('goal.setUnit'), `<select data-goal-unit-sel><option value="words" ${goal.unit === 'words' ? 'selected' : ''}>${t('goal.unit.words')}</option><option value="chars" ${goal.unit === 'chars' ? 'selected' : ''}>${t('goal.unit.chars')}</option></select>`, t('set3.unitSub'), 'kid')
+          + field(t('goal.setTarget'), `<div class="inline"><input type="number" min="10" max="${GOAL_MAX[goal.unit]}" step="10" data-goal-target value="${goal.target}">${t('goal.unit.' + goal.unit)}</div>`, '', 'kid') : '')
+        + field(t('focus.setLen'), `<select data-key="focusMin">${[15, 25, 50].map((m) => `<option value="${m}" ${m === focusMin ? 'selected' : ''}>${t('focus.menuLen', { m })}</option>`).join('')}</select>`)
+        + field(t('focus.cycle'), sw('focusCycle', s.focusCycle === true), t('focus.cycleDesc'))
+        + field(t('set3.folders'), foldBtn('folders', t('set3.folders')), t('set3.foldersSub'))
+        + (setFold.has('folders') ? `<div class="fold" id="set-projects"><p class="t-sub">${t('set3.foldersHow')}</p><div class="projects">${projects}</div></div>` : ''),
+      talk: () => field(t('set.bubbles'), sw('bubblesEnabled', s.bubblesEnabled), t('set.bubblesSub'))
+        + field(t('set.chatter'), sw('chatter', s.chatter, bub), t('set3.chatterSub'), `kid ${bub ? 'off' : ''}`)
+        + field(t('set3.tips'), sw('aiTips', s.aiTips !== false, bub), t('set3.tipsSub'), `kid ${bub ? 'off' : ''}`)
+        + field(t('set3.sound'), sw('soundEnabled', s.soundEnabled), t('set3.soundSub')),
+      life: () => field(t('set.lunch'), `<div class="inline"><input type="time" data-key="lunchTime" value="${esc(s.lunchTime)}">${sw('lunchEnabled', s.lunchEnabled)}</div>`)
+        + field(t('set.dinner'), `<div class="inline"><input type="time" data-key="dinnerTime" value="${esc(s.dinnerTime)}">${sw('dinnerEnabled', s.dinnerEnabled)}</div>`)
+        + field(t('set.rest'), num('restAfterMin', 15, 600), t('set.restSub'))
+        + field(t('set.sleepy'), num('sleepyAfterMin', 5, 600), t('set.sleepySub'))
+        + field(t('set.sleep'), num('sleepAfterMin', 10, 1440), t('set.sleepySub'))
+        + field(t('set.bedtime'), `<input type="time" data-key="bedtime" value="${esc(s.bedtime)}">`, t('set3.bedSub'))
+        + field(t('set.lateNight'), sw('lateNightEnabled', s.lateNightEnabled), t('set.lateNightSub'), 'kid'),
+      extra: () => field(t('set.friendsOn'), sw('friendsOn', s.friendsOn !== false), t('set3.friendsSub'))
+        + field(t('set.workshopOn'), sw('workshopOn', s.workshopOn !== false), t('set3.workshopSub'))
+        + field(t('home.customize'), btn('homeLayout', t('set3.pick'), t('home.customize')), t('set3.homeSub'))
+        + field(t('set3.theme'), `<div class="theme-picks">${THEMES.map((k) => `<button class="theme-pick ${themeNow === k ? 'on' : ''}" data-theme-pick="${k}" aria-pressed="${themeNow === k}">${k === 'auto' ? `<i class="sw sw-auto"></i>` : `<i class="sw" style="background:${THEME_SWATCH[k][0]}"><b style="background:${THEME_SWATCH[k][1]}"></b></i>`}${t('theme.' + k)}</button>`).join('')}</div>`, t('set3.themeSub'), 'theme-field')
+        + field(t('set.language'), `<select data-key="language">${Object.entries(LANG).map(([k, l]) => `<option value="${k}" ${s.language === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`),
+      help: () => field(t('set3.welcome'), btn('welcome', t('set3.again'), t('set3.welcome')))
+        + field(t('set3.news'), btn('whatsNew', t('set3.see'), t('set3.news')))
+        + field(t('obs.feedback'), btn('feedback', t('obs.feedbackBtn'), t('obs.feedback')), t('obs.feedbackDesc'))
+        + (s.devMode ? field(t('dev.events'), `<div class="actions">${['fetch', 'bird', 'guest', 'rare'].filter((k) => (k === 'guest' ? frOn() : wsOn())).map((k) => `<button class="btn small" data-dev-event="${k}">${t('dev.ev.' + k)}</button>`).join('')}</div>`, t('dev.eventsSub')) : '')
+        + field(t('set.resetLbl'), btn('resetAsk', t('set.resetBtn'), t('set.resetLbl'), 'danger'), t('set.resetSub'))
+        + `<div id="reset-box" hidden><p class="t-sub">${t('set.resetType', { phrase: esc(t('set.resetPhrase')) })}</p><input type="text" id="reset-input" autocomplete="off" spellcheck="false" placeholder="${esc(t('set.resetPhrase'))}"></div>
+          <p class="t-sub">${t('set.disclaimer')}</p>`,
+    };
+    const at = (on, time) => (on ? time : t('sum.off'));
+    const sum = {
+      cat: t(s.showPet === false ? 'sum.catOff' : 'sum.cat', { name: s.petName, n: step }),
+      goal: t(goal.on ? 'sum.goal' : 'sum.goalOff', { n: goalAmount(goal.target), m: focusMin }),
+      talk: `${t(s.bubblesEnabled ? 'sum.bubOn' : 'sum.bubOff')}, ${t(s.soundEnabled ? 'sum.sndOn' : 'sum.sndOff')}`,
+      life: t('sum.life', { l: at(s.lunchEnabled, s.lunchTime), d: at(s.dinnerEnabled, s.dinnerTime), b: s.bedtime }),
+      extra: t('sum.extra', { t: t('theme.' + themeNow), l: LANG[s.language] || LANG.ko }),
+      help: t('sum.help'),
+    };
+    return `<div class="page"><div class="acc">${Object.keys(body).map((k) => accRow('set', k, t('set3.g.' + k), esc(sum[k]), accOpen.set === k ? body[k]() : '')).join('')}</div></div>`;
   },
 };
 
+// 업적 보상 한 줄: 밥·간식은 "이름 ×개수", 악세사리·모션은 도트 아이콘과 이름
+// noCoins = 예전 기록으로 소급 달성해서 코인 보상을 건너뛴 업적
+function achReward(r, noCoins) {
+  if (!r) return '';
+  if (r.food) return Object.entries(r.food).map(([k, n]) => `${icon(k, 14)}<span>${esc(t('item.' + k))} ×${n}</span>`).join(' ');
+  if (r.coins && noCoins) return `${icon('coin', 14)}<span><s>${t('ach.coinsN', { n: fmt(r.coins) })}</s></span><small>${t('ach.coinsRetro')}</small>`;
+  if (r.coins) return `${icon('coin', 14)}<span>${t('ach.coinsN', { n: fmt(r.coins) })}</span>`;
+  const isMotion = D.shop.motion.some((m) => m.key === r.item);
+  return `${icon(isMotion ? 'sparkle' : PixelArt.has(r.item) ? r.item : 'ribbon', 14)}<span>${esc(t((isMotion ? 'motion.' : 'item.') + r.item))}</span><small>${t(isMotion ? 'shop.motion' : 'shop.acc')}</small>`;
+}
+
 function progressOf(a) {
-  return a.progress ? Math.min(1, a.progress[0] / a.progress[1]) : 0;
+  return a.progress ? Math.min(1, a.progress[0] / Math.max(1, a.progress[1])) : 0;
 }
 
 function renderView() {
@@ -60814,8 +61408,8 @@ let viewStale = false; // 입력하는 중이라 미뤄 둔 다시 그리기가 
 
 function paintView(html) {
   const view = $('#view');
-  // 홈을 다시 그릴 때: 스크롤 자리와 누르고 있던 단추를 기억해 둔다 (체크 · 재생 뒤에도 키보드로 이어서)
-  const keep = tab === 'home' && viewTab === 'home' ? { y: view.scrollTop, sy: sheet && sheet === sheetPainted ? ($('.sheet-b', view) || {}).scrollTop : 0, f: focusKey(view) } : null;
+  // 같은 화면을 다시 그릴 때: 스크롤 자리와 누르고 있던 단추를 기억해 둔다 (체크 · 재생 뒤에도 키보드로 이어서)
+  const keep = viewTab === tab ? { y: view.scrollTop, sy: sheet && sheet === sheetPainted ? ($('.sheet-b', view) || {}).scrollTop : 0, f: focusKey(view) } : null;
   heroHome.prepend(hero.canvas); // 고양이 그림은 하나뿐이라 지우기 전에 머리로 돌려놓는다
   view.innerHTML = html;
   const slot = $('#cat-slot', view);
@@ -60849,7 +61443,7 @@ function focusKey(view) {
   const a = document.activeElement;
   if (!a || !view.contains(a)) return null;
   const at = [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
-  return at ? (a.closest('.sheet') ? '.sheet ' : '.home ') + at : null;
+  return at ? (a.closest('.sheet') ? '.sheet ' : a.closest('.home') ? '.home ' : '') + at : null;
 }
 
 // 2.9.0: 홈에서 무언가 막 끝났으면 그 칸이 한 번 반짝인다 (오늘 목표를 채움 · 집중을 마침 · 퀘스트를 깸).
@@ -60915,7 +61509,7 @@ function labelFields(root) {
 }
 
 // 끈 기능의 탭 (2.2.0): 친구 · 공방은 설정에서 끄면 숨는다
-const tabHidden = (t) => (t === 'friends' && !frOn()) || (t === 'workshop' && !wsOn());
+const tabHidden = (t) => (t === 'friends' && !frOn()) || (t === 'workshop' && !wsOn()) || (t === 'more' && !frOn() && !wsOn());
 // 탭이 아닌 속 함수 (__ 로 시작) 와 숨은 탭은 탭으로 치지 않는다
 const isTab = (t) => typeof TABS[t] === 'function' && !t.startsWith('__') && !tabHidden(t);
 
@@ -60930,8 +61524,14 @@ function setTab(t) {
   if (sheet) t = 'home';
   if (GROUPS[t]) t = [groupLast[t], ...GROUPS[t]].find((k) => k && isTab(k));
   if (!isTab(t)) t = 'home';
+  if (t !== tab) {
+    // 화면을 옮기면 잠깐 들고 있던 것을 내려놓는다: 방금 체크한 할 일 · NEW 표시 · 입어 보던 옷
+    todoKept.clear();
+    freshHold.clear();
+    tryKey = null;
+  }
   tab = t;
-  if (groupOf(t) !== t) groupLast[groupOf(t)] = t;
+  if (SUBTABS[groupOf(t)] && !SUB_OF[t]) groupLast[groupOf(t)] = t;
   insightLine = null;
   bookLine = null;
   try {
@@ -60977,8 +61577,8 @@ function checkNumber(el, key) {
 function bindView(view) {
   $$('[data-act]', view).forEach((b) => b.addEventListener('click', () => act(b.dataset.act, b)));
   $$('[data-sub]', view).forEach((b) => b.addEventListener('click', () => { setTab(b.dataset.sub); const n = $(`[data-sub="${b.dataset.sub}"]`); if (n) n.focus({ preventScroll: true }); }));
-  // 누르는 카드(옷장 코스튬·동네 친구)는 키보드로도 고르고 Enter·Space 로 누른다
-  $$('[data-item], [data-fr-card]', view).forEach((el) => {
+  // 누르는 카드(동네 친구)는 키보드로도 고르고 Enter·Space 로 누른다
+  $$('[data-fr-card]', view).forEach((el) => {
     el.tabIndex = 0;
     el.setAttribute('role', 'button');
     el.addEventListener('keydown', (e) => {
@@ -60994,22 +61594,12 @@ function bindView(view) {
     renderView();
     $('#view').scrollTop = y;
   };
-  // 상점에서 분류·칸을 바꾸면 목록 길이가 달라진다. 이미 목록 안으로 내려와 있었으면 새 목록의 맨 처음으로 (따라 붙는 줄 바로 아래)
-  const keepShopTop = () => {
-    const v = $('#view');
-    const y = v.scrollTop;
-    renderView();
-    const bar = $('.shop-sticky', v);
-    // 따라 붙는 줄은 붙어 있는 자리를 돌려주니, 맨 위에서 잰다
-    v.scrollTop = 0;
-    const top = bar ? bar.getBoundingClientRect().top - v.getBoundingClientRect().top : 0;
-    v.scrollTop = bar && y > top ? top : y;
-  };
   // 누르면 그 칸에 입고, 이미 입은 걸 누르면 벗는다
   $$('[data-item]', view).forEach((el) =>
     el.addEventListener('click', async () => {
       const it = D.game.items.find((x) => x.key === el.dataset.item);
       if (!it || !it.slot) return;
+      tryKey = null;
       const wearing = (D.settings.outfit || {})[it.slot] === it.key;
       await apply(await pet.set({ outfit: { [it.slot]: wearing ? null : it.key } }));
       if (!wearing) hero.play((D.motion.lists.wear || [])[0] || 'happy');
@@ -61017,15 +61607,55 @@ function bindView(view) {
       keepScroll();
     }),
   );
-  $$('[data-ward-tab]', view).forEach((el) =>
+  // 꾸미기의 칩과 입어 보기
+  $$('[data-dress-tab]', view).forEach((el) =>
     el.addEventListener('click', () => {
-      wardTab = el.dataset.wardTab;
+      dressTab = el.dataset.dressTab;
+      ownShown = OWN_STEP;
+      newShown = NEW_STEP;
+      tryKey = null;
       keepScroll();
     }),
   );
-  $$('[data-inv-page]', view).forEach((el) =>
+  $$('[data-try]', view).forEach((el) =>
     el.addEventListener('click', () => {
-      invPage = el.dataset.invPage;
+      tryKey = el.dataset.try && el.dataset.try !== tryKey ? el.dataset.try : null;
+      keepScroll();
+    }),
+  );
+  // 털색 · 귀 · 꼬리
+  for (const [attr, key] of [['furPick', 'fur'], ['earPick', 'ears'], ['tailPick', 'tail']]) {
+    $$(`[data-${key === 'ears' ? 'ear' : key}-pick]`, view).forEach((el) =>
+      el.addEventListener('click', async () => {
+        await apply(await pet.set({ [key]: el.dataset[attr] }));
+        toast(t('toast.saved'));
+        keepScroll();
+      }),
+    );
+  }
+  // 접힌 줄 펼치기. 위의 줄이 접히면서 누른 줄이 화면 밖으로 밀려나지 않게 제자리에 붙잡는다
+  $$('[data-fold-row]', view).forEach((el) =>
+    el.addEventListener('click', () => {
+      const [group, id] = el.dataset.foldRow.split(':');
+      const y = el.getBoundingClientRect().top;
+      accOpen[group] = accOpen[group] === id ? null : id;
+      renderView();
+      const now = $(`[data-fold-row="${group}:${id}"]`);
+      if (now) $('#view').scrollTop += now.getBoundingClientRect().top - y;
+    }),
+  );
+  $$('[data-set-fold]', view).forEach((el) =>
+    el.addEventListener('click', () => {
+      const k = el.dataset.setFold;
+      if (setFold.has(k)) setFold.delete(k);
+      else setFold.add(k);
+      keepScroll();
+    }),
+  );
+  $$('[data-set-open]', view).forEach((el) => el.addEventListener('click', () => openSetting(el.dataset.setOpen)));
+  $$('[data-ach-tab]', view).forEach((el) =>
+    el.addEventListener('click', () => {
+      achTab = el.dataset.achTab;
       keepScroll();
     }),
   );
@@ -61111,12 +61741,6 @@ function bindView(view) {
     }),
   );
   $$('[data-toy-demo]', view).forEach((el) => el.addEventListener('click', () => openToyDemo(el.dataset.toyDemo)));
-  $$('[data-shop-costume]', view).forEach((el) =>
-    el.addEventListener('click', () => {
-      shopCostumeTab = el.dataset.shopCostume;
-      keepShopTop();
-    }),
-  );
   $$('[data-theme-pick]', view).forEach((el) =>
     el.addEventListener('click', async () => {
       D.settings.theme = el.dataset.themePick;
@@ -61125,13 +61749,6 @@ function bindView(view) {
       refreshView(); // 고른 테마 단추를 바로 칠한다
     }),
   );
-  $$('[data-shop-star]', view).forEach((el) =>
-    el.addEventListener('click', () => {
-      shopStarTab = el.dataset.shopStar;
-      keepShopTop();
-    }),
-  );
-
   $$('input[data-key]', view).forEach((el) => {
     const key = el.dataset.key;
     const ev = el.type === 'range' || el.type === 'text' ? 'input' : 'change';
@@ -61164,13 +61781,6 @@ function bindView(view) {
     });
   });
 
-  $$('[data-star-fur]', view).forEach((el) =>
-    el.addEventListener('click', async () => {
-      await apply(await pet.set({ fur: el.dataset.starFur }));
-      renderView();
-      toast(t('toast.saved'));
-    }),
-  );
   $$('[data-buy]', view).forEach((el) =>
     el.addEventListener('click', async () => {
       const key = el.dataset.buy;
@@ -61180,6 +61790,11 @@ function bindView(view) {
       if (r.ok) {
         hero.play('happy');
         const name = it && it.kind === 'fur' ? t('fur.' + it.fur) : t('item.' + key);
+        // 입어 보다가 산 것은 그대로 입고 있는다
+        if (el.dataset.buyWear && it) {
+          tryKey = null;
+          await apply(await pet.set(it.kind === 'fur' ? { fur: it.fur } : { outfit: { [it.slot]: it.key } }));
+        }
         toast(t('toast.bought', { name }), it && it.stars ? 'star' : key);
       } else if (r.reason === 'level') toast(t('toast.needLevel', { n: it.level }), 'lock');
       else if (r.reason === 'coins') toast(t('toast.needCoins'), 'coin');
@@ -61203,13 +61818,6 @@ function bindView(view) {
       if (el) el.scrollIntoView({ block: 'start' });
       achJump.value = '';
     });
-  // 설정 섹션으로 바로 가기
-  $$('[data-jump]', view).forEach((el) =>
-    el.addEventListener('click', () => {
-      const to = document.getElementById(el.dataset.jump);
-      if (to) to.scrollIntoView({ block: 'start' });
-    }),
-  );
   // 설정의 모션 그림은 눌러도 크게 보인다 (우클릭과 같다)
   $$('.mthumb[data-motion-key]', view).forEach((el) =>
     el.addEventListener('click', (e) => {
@@ -61222,20 +61830,13 @@ function bindView(view) {
   $$('[data-shop-page]', view).forEach((el) =>
     el.addEventListener('click', () => {
       shopPage = el.dataset.shopPage;
-      keepShopTop();
+      keepScroll();
     }),
   );
-
-  // 상점 코스튬 카드의 입기·벗기
-  $$('[data-shop-wear]', view).forEach((el) =>
-    el.addEventListener('click', async () => {
-      const it = [...D.shop.acc, ...(D.shop.star || [])].find((x) => x.key === el.dataset.shopWear); // 별 코스튬은 star 목록에만 있다
-      if (!it || !it.slot) return;
-      const wearing = (D.settings.outfit || {})[it.slot] === it.key;
-      const name = t('item.' + it.key);
-      await apply(await pet.set({ outfit: { [it.slot]: wearing ? null : it.key } }));
-      toast(wearing ? t('ward.tookOff', { name }) : t('ward.worn', { name }), wearing ? 'check' : it.key);
-      renderView();
+  $$('[data-shop-go]', view).forEach((el) =>
+    el.addEventListener('click', () => {
+      shopPage = el.dataset.shopGo;
+      setTab('shop');
     }),
   );
 
@@ -61350,7 +61951,15 @@ function bindView(view) {
       renderView();
     }),
   );
-  // 이미 있는 노트 열기 (노트 지도 · 최근 노트 · 외톨이 노트). 없는 노트면 아무것도 안 만든다
+  // 최근 7일 시트에서 하루 목표 바꾸기
+  $$('[data-goal-pick]', view).forEach((el) =>
+    el.addEventListener('click', async () => {
+      await apply(await pet.set({ goal: { on: true, unit: D.goal.unit, target: Number(el.dataset.goalPick) } }));
+      renderView();
+      toast(t('toast.saved'), 'check');
+    }),
+  );
+  // 이미 있는 노트 열기 (외톨이 노트). 없는 노트면 아무것도 안 만든다
   $$('[data-open-note]', view).forEach((el) => {
     const go = async () => {
       const ok = await pet.openNote(el.dataset.openNote);
@@ -61386,11 +61995,21 @@ function bindView(view) {
       const text = inp.value.trim();
       if (!text) return;
       inp.value = '';
-      todoRun(pet.todoAdd(text), true);
+      // 새로 적은 일은 맨 위로 (세 줄만 보이는 타일에서도 바로 보이게)
+      const add = async () => {
+        const r = await pet.todoAdd(text);
+        const open = r && r.ok && r.payload ? r.payload.todos.open : [];
+        return open.length > 1 ? pet.todoMove(open[open.length - 1].id, 0) : r;
+      };
+      todoRun(add(), true);
     });
   $$('[data-todo-toggle]', view).forEach((el) =>
     el.addEventListener('change', async () => {
-      const r = await todoRun(pet.todoToggle(el.dataset.todoToggle));
+      const id = el.dataset.todoToggle;
+      const at = el.closest('.tile') ? todoShown().findIndex((x) => x.id === id) : -1;
+      if (el.checked && at >= 0) todoKept.set(id, at);
+      else todoKept.delete(id);
+      const r = await todoRun(pet.todoToggle(id));
       if (r && r.ok && el.checked) hero.play((D.motion.lists.done || [])[0] || 'happy');
     }),
   );
@@ -61565,13 +62184,6 @@ async function act(name, el) {
       pet.preview('slot:rest');
       hero.play((D.motion && (D.motion.lists.rest || [])[0]) || 'stretch');
       break;
-    case 'toMotions':
-      setTab('settings');
-      setTimeout(() => {
-        const el = $('.mgroups');
-        if (el) el.scrollIntoView({ block: 'center' });
-      }, 30);
-      break;
     // [옵시디언 1.5.0] 집중 시간 · 하루 목표
     case 'focusStart':
       await apply(await pet.focusStart((D.focus && D.focus.min) || 25));
@@ -61609,8 +62221,16 @@ async function act(name, el) {
     case 'lpStyle':
       openLpStyle();
       break;
-    case 'todoDoneOpen':
-      todoDoneOpen = !todoDoneOpen;
+    case 'openLp':
+      setTab('home');
+      openSheet('lp');
+      break;
+    case 'ownMore':
+      ownShown += 24;
+      renderView();
+      break;
+    case 'newMore':
+      newShown += 24;
       renderView();
       break;
     case 'goalEdit':
@@ -61649,15 +62269,6 @@ async function act(name, el) {
       break;
     case 'card':
       openCard();
-      break;
-    case 'furPick':
-      openFurPicker();
-      break;
-    case 'earPick':
-      openEarPicker();
-      break;
-    case 'tailPick':
-      openTailPicker();
       break;
     case 'undress': {
       await apply(await pet.set({ outfit: {}, replace: true }));
@@ -61901,24 +62512,18 @@ function showWhatsNew() {
       going = true;
       closeModal();
       if (go === 'ears') {
-        setTab('wardrobe');
-        openEarPicker();
+        openDress('shape');
       } else if (go === 'goal') {
         setTab('home');
         openGoalPicker();
       } else if (go === 'tail') {
-        setTab('wardrobe');
-        openTailPicker();
+        openDress('shape');
       } else if (go === 'card') openCard();
       else if (go === 'xmas') openXmasShop();
       else if (go === 'support') openStarSupport();
-      else if (go === 'motions') {
-        setTab('settings');
-        setTimeout(() => {
-          const m = document.getElementById('set-motions');
-          if (m) m.scrollIntoView({ block: 'start' });
-        }, 30);
-      } else setTab(go);
+      else if (go === 'motions') openSetting('cat', 'motions');
+      else if (go === 'dress') openDress('all');
+      else setTab(go);
     }),
   );
   if (D.whatsNew) pet.whatsNewSeen().then((d) => d && (D = d));
@@ -61931,13 +62536,10 @@ const XMAS_PICS = [['snowmanset', 'white'], ['snowglobe', 'cheese'], ['treeglass
 const XMAS_KEYS = XMAS_PICS.map(([k]) => k);
 const STAR_PICS = [['xcelestialemperor', 'white'], ['xphoenixking', 'ginger'], ['xfrostmonarch', 'silver'], ['xnebuladragoon', 'black']];
 function openXmasShop() {
-  shopPage = 'acc';
-  shopCostumeTab = 'xmas';
-  setTab('shop');
+  openDress('xmas');
 }
 function openStarSupport() {
-  shopPage = 'star';
-  setTab('shop');
+  openDress('star');
   openSupport();
 }
 // 바로 뒤의 고침 릴리스(3.0.1 …)로 건너뛴 사람도 보게, 최근 세 버전에 안 본 안내가 있으면 띄운다
@@ -62006,7 +62608,7 @@ function showNotice() {
 }
 
 // ---------- 코스튬 제안하기 (2.7.0, 이슈 #20) ----------
-// 상점 코스튬 칸 · 옷장 코스튬 칸 맨 아래와 별 안내 창에 둔다. 누르면 양식이 채워진 GitHub 새 이슈가 브라우저로 열린다 (그 전에는 아무 통신 없음)
+// 꾸미기 맨 아래와 별 안내 창에 둔다. 누르면 양식이 채워진 GitHub 새 이슈가 브라우저로 열린다 (그 전에는 아무 통신 없음)
 function costumeIdeaRow() {
   if (!window.KC_OBSIDIAN) return '';
   return `<div class="cos-idea"><span>${icon('sparkle', 13)}${t('obs.costumeIdea')}</span><button class="btn ghost small" data-act="costumeIdea">${t('obs.costumeIdeaBtn')}</button></div>`;

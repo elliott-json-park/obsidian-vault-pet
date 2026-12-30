@@ -10,7 +10,7 @@ Vault Pet turns writing into a cozy little game with a goal you can see. A hand-
 
 ## Why you'll love it
 
-- **A Home for getting things done.** Today's goal, a focus timer, a to-do list, today's quests, a live note map and your cat, laid out as tiles on one screen. Reorder or hide tiles with **Customize Home**, and it reads fine in the narrow right sidebar too.
+- **A Home for getting things done.** Today's goal, a focus timer next to your cat, a to-do list, today's quests and a live note map, laid out as tiles on one screen. Reorder or hide tiles with **Customize Home**, and it reads fine in the narrow right sidebar too.
 - **It never touches your notes.** The to-do list lives inside Vault Pet. Nothing on the Home creates, edits or deletes a note; it only opens notes that already exist.
 - **Quests that teach Obsidian.** Three a day: add a tag, write in your daily note, add a property, link an orphan note, move a note into a folder, open the graph view… Each one has a one-line "how" for first-timers.
 - **A daily goal you can see.** Pick a goal like 300 words (or 1,000 characters) a day. A small bar in the status bar fills as you write, and on days you reach it your cat celebrates and pays you 100 coins. Keep it going for a goal streak.
@@ -27,22 +27,22 @@ Vault Pet turns writing into a cozy little game with a goal you can see. A hand-
 
 ## Home
 
-![Obsidian with a holiday note open on the left, the cat wearing a snow globe on the floor, and the Vault Pet Home on the right: today's goal at 349 of 300 words, the cat, today's quests, a focus timer and a live note map.](docs/home.png)
+![Obsidian with a weekly review note open on the left, the cat in a wizard hat on the floor, and the Vault Pet Home on the right: today's goal with the last seven days, a 25 minute focus timer next to Mochi, and a to-do list.](docs/home.png)
 
-- **Tiles.** Everything on the Home is a tile you can use right there. Press a tile for the details. Your daily streak sits on the goal tile. The house has four tabs: **Home**, **Cat** (inventory, shop, neighbors, workshop), **Records** (badges and stats) and **Settings**.
+- **Tiles.** Everything on the Home is a tile you can use right there, and a button with an arrow opens the fuller view. Your daily streak sits on the goal tile. The house has four tabs: **Home**, **Cat** (dress up, food and toys, neighbors and workshop), **Records** (stats and badges) and **Settings**.
 - **Today's goal** and the **focus timer**. Pick 15, 25 or 50 minutes and press **Start focus**; when you're done, start a 5 or 10 minute break right there.
-- **To-do.** Type and press Enter. Check it off and your cat hops; double-click to edit; drag the handle to reorder (or use the arrow keys on it); done ones fold away. Saved inside Vault Pet only (synced with your plugin data), so no notes are created. Finishing to-dos counts for quests and badges.
+- **To-do.** Type and press Enter. Check it off and your cat hops; open the full list to double-click and edit, drag the handle to reorder (or use the arrow keys on it) and clear finished ones. Saved inside Vault Pet only (synced with your plugin data), so no notes are created. Finishing to-dos counts for quests and badges.
 - **Current quests.** Three a day (hard, normal, easy), each with a short hint on how to do it. Stuck with one you can't do? Swap your unfinished quests once a day, any time. The orphan-note quest lists a few notes with no links so you can open one and link it.
-- **Note map.** A live little graph of the note you have open and the notes up to two links away, moving like Obsidian's graph view: nodes push apart, links pull together, and you can drag a node around and watch the rest follow. It fits whatever width you give it, labels sit under the dots and fade as you zoom out, and bigger dots have more links. Hover a node to light up its neighbors, drag empty space to pan, click the map and scroll to zoom (or Ctrl+scroll), and double-click empty space to fit it all again. Click a dot to open that note, Ctrl+click to open it in a new tab, or jump to Obsidian's **Local graph** or **Graph view**. The tile also shows how many notes and links your vault has.
+- **Note map.** A live little graph of the note you have open and the notes up to two links away, moving like Obsidian's graph view: nodes push apart, links pull together, and you can drag a node around and watch the rest follow. It fits whatever width you give it, labels sit under the dots and fade as you zoom out, and bigger dots have more links. Hover a node to light up its neighbors, drag empty space to pan, click the map and scroll to zoom (or Ctrl+scroll), and double-click empty space to fit it all again. Click a dot to open that note, Ctrl+click to open it in a new tab, or jump to Obsidian's **Local graph** or **Graph view**.
 - **LP player.** Buy the **LP Table** in the shop's Toys corner and the Home gets an LP shelf. Every subfolder of your LP folder (default `LP`) is one record and the music files inside are its tracks. Press **Add music files** to pick songs and name the record, and Vault Pet copies them into the right folder for you (or drop files into the folder yourself). A one-line player shows the song, a progress line, previous, play, next and repeat (off, all records, or one song). Click a record to play it; **drag records to reorder the shelf and drag songs to reorder a record**, and when one record ends the next one on the shelf starts. Each record lists its songs with their lengths, and every record can have its own color and pattern (bought in the shop's LP corner) or follow your default look. The music keeps playing if you close the Home, and an option can also start it with your focus sessions. Right-click your cat → Toys → LP Table and it puts on headphones and lies down next to the turntable for a while (just the cat; music only plays from the Home).
-- **Your cat.** Its level, its fullness and a Feed button. **Click the cat on the floor** for a small card with today's goal, a focus button and a feed button, without opening the house.
+- **Your cat.** Its level, its fullness and a Feed button. **Click the cat on the floor** for a small card with today's goal, a feed button, a focus button, two to-dos you can check off and **Quiet for 1 hour**, without opening the house.
 
 ## Daily goal and focus sessions
 
 ![Writing a novel chapter on the left while the house on the right shows today's goal at 231 of 300 words (77%), a 12-day goal streak and a focus session with 23:33 left. Down on the floor, Mochi wears a wizard hat with a 23:34 timer above its head.](docs/listing/2-goal-focus.png)
 
-- **Daily goal.** Count in words (English and other languages written with spaces) or characters (Korean, Chinese, Japanese). Choose 100, 300, 500 or 1,000 words, 1,667 for a 50K-words-in-a-month challenge, or any number you like. The house home shows a ring, how much is left, the last seven days and your goal streak. Change it from the house, the house settings or Obsidian's plugin settings.
-- **Focus sessions.** Press **Focus** on the Home, click your cat's name in the status bar → **Start a focus session**, or run **Start focus session** from the command palette. Until it ends, your cat stays quiet (Do Not Disturb), a timer floats above its head and the status bar counts down. Finish for 2 coins and 1 XP per minute, then take a 5 or 10 minute break if you like. Stop early and nothing bad happens.
+- **Daily goal.** Count in words (English and other languages written with spaces) or characters (Korean, Chinese, Japanese). Choose 100, 300, 500 or 1,000 words, 1,667 for a 50K-words-in-a-month challenge, or any number you like. The Home shows how much is left and which of the last seven days you reached it; open that row for each day's amount, your goal streak and quick goal presets. Change it from the house, the house settings or Obsidian's plugin settings.
+- **Focus sessions.** Press **Start focus** on the Home, click your cat's name in the status bar → **Start a focus session**, or run **Start focus session** from the command palette. Until it ends, your cat stays quiet (Do Not Disturb), a timer floats above its head and the status bar counts down. Finish for 2 coins and 1 XP per minute, then take a 5 or 10 minute break if you like. Stop early and nothing bad happens.
 - **Pomodoro rounds.** Switch on **Pomodoro rounds** in the house settings (or Obsidian's plugin settings). After each focus session a 5 minute break starts by itself, and when it ends your cat starts the next round with the same length. The Home shows which round you're on (round 2/4). After the fourth round you get a 15 minute break and the set ends. Stopping a session ends the set.
 - **Fair, as always.** The goal counts the same new writing as XP: pasted text and retyped text don't count.
 
@@ -110,7 +110,9 @@ New items unlock as you level up, all the way to Lv.80. Locked items show a fain
 
 ![The star shop before Lv.80: endgame sets like Nebula Dragoon, Phoenix King, Lord of the Deep and World Tree Warden shown as faint locked previews, each priced in stars.](docs/kitcommit-starshop.png)
 
-![The inventory: Mochi wears a wizard hat, an ancient archmage robe, a star wand and fireflies, with fur and ear-shape buttons below and the rest of the collection on the right.](docs/kitcommit-wardrobe.png)
+Your clothes and the ones you can buy share one **Dress up** screen. Click a new piece to try it on first, then buy it or stop trying it on.
+
+![The Dress up screen: Mochi tries on a piggy nose with a Buy for 250 coins button beside it, with the clothes you own and new clothes on the right.](docs/kitcommit-wardrobe.png)
 
 ## Quests, badges and more
 
@@ -126,9 +128,9 @@ New items unlock as you level up, all the way to Lv.80. Locked items show a fain
 
 ## Stats and a card to show off
 
-The Stats tab shows what you've written and the coins it earned, a weekday × hour heatmap of when you write best, your cat's household ledger and where your XP came from. Your cat even reads you a warm line at the top.
+The **Records** tab shows the last 14 days against your daily goal, your all-time totals and the badges you're about to earn. Open a row for the coins you earned, a weekday × hour heatmap of when you write best, your cat's household ledger and where your XP came from.
 
-![A weekday by hour heatmap showing writing on weekday evenings and weekend mornings.](docs/kitcommit-stats.png)
+![The Records tab: a 14-day bar chart with a line at the 300-word goal, all-time totals and badges that are almost earned.](docs/kitcommit-stats.png)
 
 Make your own show-off card: pick this month, last month or all time, choose up to six stats (characters, links, new notes, sessions, days, longest streak, busiest day, busiest hour, favorite folder, coins, badges, level change, XP, folders), a color, your cat's pose, a one-line caption and a post (4:5) or story (9:16) size. Then save it to your vault, copy the image or copy a ready-made caption. In the first week of each month, the house lets you know last month's card is ready.
 
@@ -193,7 +195,7 @@ Working with Claude Code or Codex too? **[Kit Commit](https://elliott-json-park.
 Vault Pet is free, and every feature works without paying. If you'd like to support it, there is one optional reward:
 
 - A **one-time tip of $3 or more** on [Buy Me a Coffee](https://buymeacoffee.com/elliottpark) opens all 56 star costumes and gives your cat 5,000 coins, once per vault. Tipping more doesn't give more.
-- After you pay, the thank-you message shows a supporter code. Enter it in **Cat → Shop → Star shop**. The code is checked on your computer only, and nothing is sent anywhere.
+- After you pay, the thank-you message shows a supporter code. Enter it in **Cat → Dress up → Star shop**. The code is checked on your computer only, and nothing is sent anywhere.
 - The same costumes can still be opened one by one with stars you earn after Lv.80. The animated fur colors are star-only.
 
 ## Feedback

@@ -949,11 +949,11 @@ test('홈 타일 (3.0): 아는 타일마다 타일과 시트가 있고, 할 일 
   const ids = JSON.parse(house.match(/const HOME_SECTIONS = (\[[^\]]*\]);/)[1].replace(/'/g, '"'));
   for (const id of ids) {
     assert.ok(new RegExp('\\b' + id + ': ').test(tiles), '타일 ' + id);
-    if (id !== 'focus' && id !== 'map') assert.ok(new RegExp('\\b' + id + ': ').test(sheets), '시트 ' + id); // 집중과 노트 지도는 타일에서 다 한다
+    if (!['focus', 'map', 'cat'].includes(id)) assert.ok(new RegExp('\\b' + id + ': ').test(sheets), '시트 ' + id); // 집중 · 노트 지도 · 고양이는 타일에서 다 한다
   }
   // 빈 자리(div.todo-add)를 폼으로 잘못 잡으면 시트에서 Enter 를 눌렀을 때 하우스가 통째로 새로 읽힌다
   assert.ok(house.includes("$('form.todo-add', view)"));
-  for (const lang of I18N.LANGS) for (const k of ['focusGo', 'focusOn', 'breakOn', 'pet', 'more', 'quests', 'questsAll', 'notes', 'links']) assert.ok(I18N.UI[lang]['tile.' + k], lang + ' tile.' + k);
+  for (const lang of I18N.LANGS) for (const k of ['focus', 'focusGo', 'focusOn', 'breakOn', 'petName', 'meals', 'goalFresh']) assert.ok(I18N.UI[lang]['tile.' + k], lang + ' tile.' + k);
 });
 
 test('i18n: 의견 보내기·저장 파일 안내·자랑 카드에 플러그인 이름', () => {
@@ -1098,10 +1098,10 @@ test('star shop: 별 코스튬 · 별 털색은 별로만 사고, 코스튬 개�
   assert.ok(host.gamify.extra().totalAcc < shop.ACCESSORIES.length - 56);
 });
 
-test('star shop: 상점의 입기 버튼이 별 코스튬도 찾아서 산 세트를 입힌다 (#12)', async () => {
+test('star shop: 꾸미기의 입어 보기와 사기가 별 코스튬도 찾아서 산 세트를 입힌다 (#12)', async () => {
   const house = require('fs').readFileSync(path.join(src, 'kit/house.js'), 'utf8');
-  const m = house.match(/const it = (.+?)\.find\(\(x\) => x\.key === el\.dataset\.shopWear\);/);
-  assert.ok(m, '입기 버튼의 물건 찾기 줄이 있다');
+  const m = house.match(/const it = tryKey && (.+?)\.find\(\(x\) => x\.key === tryKey\);/);
+  assert.ok(m, '입어 보는 옷 찾기 줄이 있다');
   const { host } = makeHost();
   host.growth = { ...host.growth, stars: 6, maxed: true };
   const r = await host.onInvoke('shop:buy', null, 'xcelestialemperor');
@@ -1563,11 +1563,36 @@ test('house · 펫 화면: 하우스가 부르는 pet.* 통로는 frame.js 에 �
   assert.ok(!fs.existsSync(path.join(src, 'core/craving.js')), 'craving.js');
 });
 
-test('home: 칸 순서 · 보이기 설정은 아는 칸만 겹치지 않게, 기본 순서는 목표 · 집중 · 고양이 · 할 일 · 퀘스트 · LP · 노트 지도 (3.0)', async () => {
+test('작은 카드 (3.3): 할 일 두 개를 체크해도 카드를 닫을 때까지 그 자리에 있고, 1시간 조용히를 켜고 끈다', async () => {
+  const { host } = makeHost();
+  for (const x of ['하나', '둘', '셋']) await host.onInvoke('todo:add', null, x);
+  const open = await host.onInvoke('pet:card', null);
+  assert.deepStrictEqual(open.todos.rows.map((x) => x.text), ['하나', '둘']);
+  assert.strictEqual(open.todos.open, 3);
+  const ids = open.todos.rows.map((x) => x.id);
+  const next = await host.onInvoke('pet:card-do', null, 'todo', ids[0], ids);
+  assert.deepStrictEqual(next.todos.rows.map((x) => [x.text, x.done]), [['하나', true], ['둘', false]]);
+  assert.deepStrictEqual((await host.onInvoke('pet:card', null)).todos.rows.map((x) => x.text), ['둘', '셋'], '다시 열면 남은 일부터');
+  assert.strictEqual((await host.onInvoke('pet:card-do', null, 'quiet', null, ids)).quiet, true);
+  assert.ok(host.isQuiet());
+  assert.strictEqual((await host.onInvoke('pet:card-do', null, 'quiet', null, ids)).quiet, false);
+  await host.onInvoke('pet:card-do', null, 'todo', '없는 일', null);
+});
+
+test('하우스 (3.3): t() 로 부르는 새 글이 네 말에 다 있고, 옛 화면 이름(말풍선 · 명령 링크)이 그대로 통한다', () => {
+  const house = require('fs').readFileSync(path.join(src, 'kit/house.js'), 'utf8');
+  const keys = new Set([...house.matchAll(/'((?:nav|seg|calm|week|dress|feed|rec|sum|set3|more|map|quest)\.\w+)'/g)].map((m) => m[1]));
+  for (const k of ['cat', 'goal', 'talk', 'life', 'extra', 'help']) keys.add('set3.g.' + k);
+  assert.ok(keys.size > 100, String(keys.size));
+  for (const lang of I18N.LANGS) for (const k of keys) assert.ok(I18N.UI[lang][k], `${lang} ${k}`);
+  for (const k of ['home', 'wardrobe', 'shop', 'more', 'friends', 'workshop', 'stats', 'achievements', 'settings']) assert.ok(new RegExp(`^  ${k}\\(\\) \\{`, 'm').test(house), k);
+});
+
+test('home: 칸 순서 · 보이기 설정은 아는 칸만 겹치지 않게, 기본 순서는 목표 · 집중 · 고양이 · 할 일 · 퀘스트 · 노트 지도 · LP (3.3)', async () => {
   const fs = require('fs');
   const house = fs.readFileSync(path.join(src, 'kit/house.js'), 'utf8');
   const order = (code) => JSON.parse(code.match(/const HOME_SECTIONS = (\[[^\]]*\]);/)[1].replace(/'/g, '"'));
-  const want = ['goal', 'focus', 'cat', 'todo', 'quests', 'lp', 'map'];
+  const want = ['goal', 'focus', 'cat', 'todo', 'quests', 'map', 'lp'];
   assert.deepStrictEqual(order(house), want);
   assert.deepStrictEqual(order(fs.readFileSync(path.join(src, 'plugin/host.js'), 'utf8')), want, '호스트와 같은 목록');
   const { host, settings } = makeHost();

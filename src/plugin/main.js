@@ -385,8 +385,10 @@ class KitCommitPlugin extends Plugin {
       else if (DEFAULT_PET_NAME[this.settings.data.language]) this.settings.data.petName = DEFAULT_PET_NAME[this.settings.data.language];
     }
     if (firstInstall) Object.assign(this.settings.data, { friendsOn: false, workshopOn: false }, raw.settings);
-    else if (!this.meta.home3 && !this.settings.get('homeLayout')) this.settings.data.homeLayout = ['goal', 'map', 'todo', 'cat', 'lp', 'quests'].map((id) => ({ id, on: true }));
-    this.meta.home3 = true;
+    // 3.0 이 업그레이드한 사람에게 적어 둔 순서를 한 번도 손대지 않았으면 3.3 의 기본 순서로 (집중과 고양이가 짝으로 놓인다). 직접 고친 순서는 그대로 둔다
+    const H = this.settings.get('homeLayout');
+    if (!this.meta.home33 && Array.isArray(H) && H.length === 6 && H.every((x, i) => x && x.on !== false && x.id === ['goal', 'map', 'todo', 'cat', 'lp', 'quests'][i])) this.settings.data.homeLayout = null;
+    this.meta.home33 = true;
     this.pending = new Set();
     this.typed = new Map(); // 노트 경로 → 이 기기 편집기에서 마지막으로 손댄 때
     this.foreign = new Map(); // 노트 경로 → 이 기기에서 쓰지 않은 변화를 처음 본 때 (FOREIGN_WAIT)
