@@ -307,7 +307,7 @@ bubbleEl.addEventListener('click', () => {
 });
 
 // ---------- 작은 카드 (3.0 시안) ----------
-// 고양이를 한 번 누르면 쓰다듬기와 함께 뜬다. 하우스를 열지 않고 목표를 보고, 집중을 켜고, 밥을 준다.
+// 고양이를 한 번 누르면 쓰다듬기와 함께 뜬다. 하우스를 열지 않고 목표를 보고, 밥을 주고, 집중을 켜고, 할 일을 체크한다.
 // 마우스가 고양이 · 카드에서 벗어나면 저절로 닫힌다. 떠 있는 동안 말풍선은 기다린다
 const cardEl = document.createElement('div');
 cardEl.id = 'pcard';
@@ -318,29 +318,40 @@ let cardTimer = null;
 let cardTick = null;
 const cardIcon = (k, px = 13) => PixelArt.svg(k, px);
 const escC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let cardIds = null; // 카드를 열 때 보여 준 할 일 (체크해도 카드를 닫을 때까지 그 자리에)
 function cardHtml(d) {
   const n = (v) => Number(v || 0).toLocaleString(T.locale);
+  const x = (k, v) => escC(T.t(k, v));
   const s = Math.max(0, Math.ceil((d.focus.end - Date.now()) / 1000));
   const left = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const bar = (p, cls) => `<span class="pc-bar ${cls}"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>`;
   const goal = d.goal.on
-    ? `<div class="pc-goal ${d.goal.done ? 'done' : ''}"><div class="pc-num"><b>${n(d.goal.value)}</b><span>${escC(T.t('home.goalSlash' + (d.goal.unit === 'words' ? 'W' : 'C'), { target: n(d.goal.target) }))}</span></div><div class="pc-bar"><i style="width:${Math.round(d.goal.pct * 100)}%"></i></div></div>`
+    ? `<div class="pc-m"><p><span>${x('card.goal')}</span><b>${n(d.goal.value)} ${x('home.goalSlash' + (d.goal.unit === 'words' ? 'W' : 'C'), { target: n(d.goal.target) })}</b></p>${bar(Math.round(d.goal.pct * 100), d.goal.done ? 'full' : '')}</div>`
     : '';
+  const food = `<div class="pc-m with"><div><p><span>${x('gauge.food')}</span><b>${d.food}%</b></p>${bar(d.food, 'food')}</div><button data-do="feed" class="${d.food < 25 ? 'hungry' : ''}">${x(d.meals ? 'card.feed' : 'card.buy')}</button></div>`;
   const focus = d.focus.on
-    ? `<button data-do="focusStop" class="on">${cardIcon('hourglass')}<b class="pc-left">${left}</b><span>${escC(T.t('card.stop'))}</span></button>`
-    : `<button data-do="focusStart" class="main">${cardIcon('hourglass')}<span>${escC(T.t('card.focus', { m: d.focus.min }))}</span></button>`;
-  return `<div class="pc-head"><b>${escC(d.name)}</b><span>Lv.${d.lv}</span><button data-do="house" class="pc-house">${escC(T.t('card.house'))}</button></div>${goal}
-    <div class="pc-btns">${focus}<button data-do="feed" class="${d.food < 25 ? 'hungry' : ''}">${cardIcon('ricebowl')}<span>${escC(T.t(d.meals ? 'card.feed' : 'card.buy'))}</span><em>${d.food}%</em></button></div>`;
+    ? `<div class="pc-run"><b>${left}</b><button data-do="focusStop">${x('home.focusStop')}</button></div>`
+    : `<button data-do="focusStart" class="main">${cardIcon('hourglass')}${x('card.focus', { m: d.focus.min })}</button>`;
+  const rows = d.todos.rows.map((r) => `<li><button data-do="todo" data-id="${escC(r.id)}" role="checkbox" aria-checked="${r.done}" class="${r.done ? 'done' : ''}"><i class="box">${r.done ? cardIcon('check', 10) : ''}</i><span>${escC(r.text)}</span></button></li>`).join('');
+  return `<div class="pc-head"><b>${escC(d.name)}</b><span>Lv.${d.lv}</span><button data-do="house" class="pc-house">${x('card.house')}<i class="chev"></i></button></div>${goal}${food}${focus}
+    ${rows ? `<ul class="pc-todo">${rows}</ul>` : ''}<button data-do="quiet" class="pc-quiet">${cardIcon(d.quiet ? 'bellOff' : 'bell')}${x(d.quiet ? 'card.talk' : 'card.quiet')}</button>`;
 }
 function paintCard(d) {
   if (!d || !cardEl) return;
   const html = cardHtml(d);
   if (cardEl.dataset.h === html) return;
   cardEl.dataset.h = html;
+  // 다시 그려도 누르고 있던 단추에 포커스가 남게
+  const f = cardEl.contains(document.activeElement) ? document.activeElement.dataset : null;
   cardEl.innerHTML = html;
+  const b = f && f.do && [...cardEl.querySelectorAll('[data-do]')].find((x) => x.dataset.do === f.do && x.dataset.id === f.id);
+  if (b) b.focus();
+  if (card) placeOverlays();
 }
 async function openCard() {
-  const d = await pet.card();
+  const d = await pet.card(card ? cardIds : null);
   if (!d || dragging) return;
+  cardIds = d.todos.rows.map((x) => x.id);
   // 떠 있던 말풍선은 치우고 카드만 보인다
   if (current) {
     clearTimeout(hideTimer);
@@ -358,7 +369,7 @@ async function openCard() {
   placeOverlays();
   requestAnimationFrame(() => cardEl.classList.add('show'));
   cardTick = setInterval(async () => {
-    const x = await pet.card();
+    const x = await pet.card(cardIds);
     if (card) paintCard(x);
   }, 1000);
   recheckHover();
@@ -393,7 +404,7 @@ cardEl.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
   const what = b.dataset.do;
-  const d = await pet.cardDo(what);
+  const d = await pet.cardDo(what, b.dataset.id || null, cardIds);
   if (what === 'house' || what === 'feed') return closeCard(); // 밥은 고양이가 걸어가 먹는 걸 보여 준다
   paintCard(d);
 });

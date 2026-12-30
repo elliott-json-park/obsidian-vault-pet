@@ -109,7 +109,9 @@ class Goals {
       const d = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i));
       week.push({ day: d, done: !!this.log()[d] });
     }
-    return { ...cfg, value, pct: Math.min(1, value / cfg.target), done, left: Math.max(0, cfg.target - value), ...this.streaks(now), week, coins: GOAL_COINS, xp: GOAL_XP, presets: GOAL_PRESETS[cfg.unit] };
+    // 기록 화면의 14일 그래프도 같은 기록으로 센다 (목표를 바꿔도 그날 채운 건 그대로)
+    const hits = Object.keys(this.log()).sort().slice(-14);
+    return { ...cfg, hits, value, pct: Math.min(1, value / cfg.target), done, left: Math.max(0, cfg.target - value), ...this.streaks(now), week, coins: GOAL_COINS, xp: GOAL_XP, presets: GOAL_PRESETS[cfg.unit] };
   }
 
   // 오늘 목표를 막 채웠으면 기록하고 { streak, target, unit } 을 돌려준다. 이미 채웠거나 아직이면 null
