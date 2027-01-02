@@ -89,7 +89,7 @@ const API = [
   ['supportOpen', 'invoke', 'support:open'], // 후원 페이지 열기 (3.0)
   ['supportRedeem', 'invoke', 'support:redeem'], // 후원자 코드 넣기
   ['supportAsked', 'invoke', 'support:asked'], // 후원 권하는 줄을 띄웠다 (한 번만)
-  ['starShown', 'invoke', 'app:star-shown'], // 별 안내 창을 띄웠다 (한 번만)
+  ['starShown', 'invoke', 'app:star-shown'], // 별·후원 안내 창을 띄웠다 (새 버전마다 한 번)
   ['onData', 'on', 'house:data'],
   ['onMood', 'on', 'house:mood'],
   ['onTab', 'on', 'house:tab'],

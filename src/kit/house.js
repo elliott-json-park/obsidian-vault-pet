@@ -4548,7 +4548,7 @@ function supportAskSeen(view) {
   pet.supportAsked().then((d) => d && (D = d));
 }
 
-// ---------- GitHub 별 안내 (2.5.0, 업데이트한 기존 사용자에게 딱 한 번) ----------
+// ---------- 별·후원 안내 (업데이트한 기존 사용자에게 새 버전마다 한 번) ----------
 // '새로 생긴 것' 창을 닫으면 따로 뜬다. 보상과 묶지 않는다 (누르든 안 누르든 게임에는 아무 차이가 없다)
 let starShown = false;
 function starDue() {
@@ -4557,17 +4557,20 @@ function starDue() {
 function showStarAsk() {
   if (!starDue() || !$('#modal').hidden) return;
   starShown = true;
+  const { star, coffee } = D.starAsk;
   const el = openModal(
     `<div class="modal-top"><h2>${t('obs.star.t')}</h2><button class="btn ghost small" data-close>${t('modal.close')}</button></div>
-    <div class="star-ask">${icon('star', 36)}<p>${t('obs.star.d')}</p></div>
-    <div class="center star-ask-btns"><button class="btn ghost" data-close>${t('obs.star.later')}</button><button class="btn primary" data-star-go>${t('obs.star.btn')}</button></div>
+    <div class="star-ask">${icon(star ? 'star' : 'heart', 36)}<p>${t(star ? 'obs.star.d' : 'obs.star.thanks')}</p></div>
+    <div class="center star-ask-btns">${star ? `<button class="btn primary" data-star-go>${t('obs.star.btn')}</button>` : ''}${coffee ? `<button class="btn${star ? '' : ' primary'}" data-star-coffee>${icon('heart', 14)}${t('obs.star.coffee')}</button>` : ''}</div>
     ${costumeIdeaRow()}`,
     'star-modal',
   );
-  $('[data-star-go]', el).addEventListener('click', () => {
-    pet.star();
-    closeModal();
-  });
+  const on = (sel, fn) => {
+    const b = $(sel, el);
+    if (b) b.addEventListener('click', () => (fn(), closeModal()));
+  };
+  on('[data-star-go]', () => pet.star());
+  on('[data-star-coffee]', () => pet.supportOpen('bmc'));
   // 창 안의 data-act 단추는 화면(view) 단추처럼 자동으로 묶이지 않는다. 코스튬 제안하기는 여기서 따로 잇는다
   const idea = $('[data-act="costumeIdea"]', el);
   if (idea) idea.addEventListener('click', () => pet.costumeIdea());

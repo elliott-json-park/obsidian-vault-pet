@@ -898,6 +898,27 @@ test('코스튬 제안하기: 하우스 버튼 → 호스트 → 양식이 채�
   assert.ok(/\[data-act="costumeIdea"\][\s\S]*?addEventListener\('click', \(\) => pet\.costumeIdea\(\)\)/.test(star), '별 안내 창의 코스튬 제안하기 단추가 이어져 있다');
 });
 
+test('별·후원 안내: 새 버전마다 한 번, 별 누른 사람은 후원만, 후원자는 별만 한 번', async () => {
+  const at = (state, ver = '9.0.0') => {
+    const { host } = makeHost({ state: { onboarded: true, lastVersion: '0.0.1', ...state } });
+    host.update = (v) => { host.plugin.manifest = { version: v }; host.checkVersion(); };
+    host.update(ver);
+    return host;
+  };
+  const a = at({ starAsked: true }); // 예전에 한 번 본 사람도 다시 본다
+  assert.deepStrictEqual(a.starInfo(), { star: true, coffee: true });
+  await a.onInvoke('app:star-shown');
+  a.update('9.0.0');
+  assert.strictEqual(a.starInfo(), null, '같은 버전에서는 한 번만');
+  a.update('9.0.1');
+  assert.deepStrictEqual(a.starInfo(), { star: true, coffee: true }, '다음 버전에서 다시');
+  assert.deepStrictEqual(at({ starGiven: true }).starInfo(), { star: false, coffee: true });
+  assert.deepStrictEqual(at({ supporterAt: 1 }).starInfo(), { star: true, coffee: false });
+  assert.strictEqual(at({ supporterAt: 1, starAsked: true }).starInfo(), null);
+  assert.strictEqual(at({ onboarded: false, lastVersion: null }).starInfo(), null, '새로 설치한 사람');
+  for (const lang of I18N.LANGS) for (const k of ['d', 'thanks', 'coffee']) assert.ok(I18N.UI[lang]['obs.star.' + k], lang + ' ' + k);
+});
+
 test('꿈틀 문어 모자: 상점 세트(머리·목·등), 네 언어 이름, 그림이 있다 (2.7.0, 이슈 #20)', () => {
   const fs = require('fs');
   const shop = require('../src/core/shop.js');

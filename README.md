@@ -228,9 +228,11 @@ Vault Pet has no telemetry, so the only way to know what you like, what's broken
 | **A device name** | So two devices that sync the same vault merge their progress instead of overwriting each other | Made once and kept in Obsidian's local storage on this device, where it never syncs. It's a random string with nothing about you or the device in it |
 | **Your browser (link only)** | The **Send feedback**, **Suggest a costume**, **Star on GitHub** and **Buy Me a Coffee** buttons | Only when you press one of them. They open this repository's issue page or main page, or the support page. Vault Pet itself still makes no network requests |
 
-### One-time message
+### Messages after an update
 
-The first time you open the Vault Pet house after a big update, a two-page window shows what's new. In 3.0.0 the first page explains the supporter reward above, and the second shows the Christmas costumes and asks you to star this repository on GitHub if you enjoy the plugin. It appears **once**, inside Vault Pet's own house (never as a pop-up elsewhere in Obsidian), and only for people who updated rather than new installs. Starring gives no reward, and nothing in the game depends on it.
+The first time you open the Vault Pet house after a big update, a two-page window shows what's new. In 3.0.0 the first page explains the supporter reward above, and the second shows the Christmas costumes and asks you to star this repository on GitHub if you enjoy the plugin. It appears **once**, inside Vault Pet's own house (never as a pop-up elsewhere in Obsidian), and only for people who updated rather than new installs.
+
+After each update, a small window in the house asks for a GitHub star or a [coffee](https://buymeacoffee.com/elliottpark). It appears once per new version, only for people who updated. Once you press the star button it no longer asks for a star, and supporters are not asked for a coffee. Starring gives no reward, and nothing in the game depends on it.
 
 There is also one line about supporting Vault Pet. It appears at the top of the Home in Vault Pet's own house on a day you reach your goal seven or more days in a row, or pass a level that is a multiple of ten. It is shown **once**, never as a pop-up, a speech bubble or a notice elsewhere in Obsidian, and never to people who already entered a supporter code. Close it and it doesn't come back. There are no other messages or ads.
 
