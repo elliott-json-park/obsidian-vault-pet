@@ -3270,6 +3270,25 @@ let viewHtml = null;
 let viewTab = null;
 let viewStale = false; // 입력하는 중이라 미뤄 둔 다시 그리기가 있다
 
+// 나란한 두 칸(집중 · 고양이)의 다섯 줄을 서로 맞춘다: 줄마다 더 높은 쪽의 높이를 둘 다 쓴다
+function alignPairs(view) {
+  for (const pair of $$('.pair', view)) {
+    pair.style.removeProperty('--rows');
+    const tiles = [...pair.children].map((el) => [...el.children].map((row) => row.getBoundingClientRect().height));
+    const rows = tiles[0].map((_, i) => Math.max(...tiles.map((hs) => hs[i] || 0)));
+    if (rows.some((h) => h > 0)) pair.style.setProperty('--rows', rows.map((h) => `${h}px`).join(' '));
+  }
+}
+// 칸 너비가 바뀌면 글이 다른 데서 접히므로 다시 잰다 (숨어 있다가 보일 때도)
+let pairWidth = 0;
+if (typeof ResizeObserver === 'function')
+  new ResizeObserver(() => {
+    const view = $('#view');
+    if (view.clientWidth === pairWidth) return;
+    pairWidth = view.clientWidth;
+    alignPairs(view);
+  }).observe($('#view'));
+
 function paintView(html) {
   const view = $('#view');
   // 같은 화면을 다시 그릴 때: 스크롤 자리와 누르고 있던 단추를 기억해 둔다 (체크 · 재생 뒤에도 키보드로 이어서)
@@ -3279,6 +3298,7 @@ function paintView(html) {
   const slot = $('#cat-slot', view);
   if (slot) slot.appendChild(hero.canvas);
   view.dataset.tab = tab;
+  alignPairs(view);
   document.body.dataset.group = groupOf(tab);
   sheetPainted = tab === 'home' ? sheet : null;
   $('.top').inert = !!sheetPainted;

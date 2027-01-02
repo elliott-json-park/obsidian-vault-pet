@@ -10,6 +10,7 @@
   if (!I) return;
   I.NEWS = [
     // notice: 업데이트한 뒤 처음에는 목록 대신 안내 두 쪽을 띄운다 (house.js showNotice)
+    { v: '3.3.2', rows: [['align332', 'home', 'home']] },
     { v: '3.3.1', rows: [['coffee331', 'heart', null]] },
     { v: '3.3.0', rows: [['tidy33', 'home', 'home'], ['dress33', 'sparkle', 'dress'], ['card33', 'paw', null]] },
     { v: '3.2.0', rows: [['cos32', 'gift', 'dress'], ['redraw32', 'sparkle', 'dress']] },
@@ -246,6 +247,8 @@
       'wn.cos32.d': '컵라면, 자판기, 우주비행사, 이불말이, 오리 가족과 다섯 벌이 더 있어요. 코인으로 사요',
       'wn.redraw32.t': '더 커진 해적 모자와 제트팩',
       'wn.redraw32.d': '해골 해적 선장 모자와 야근 탈출 제트팩을 새로 그렸어요. 이미 가지고 있다면 그대로 새 모습이 돼요',
+      'wn.align332.t': '옛 옵시디언에서도 나란한 두 칸',
+      'wn.align332.d': '홈의 집중 칸과 고양이 칸이 옛 버전 옵시디언에서도 줄을 맞춰 나와요.',
       'wn.coffee331.t': '업데이트 뒤 안내에 후원 버튼',
       'wn.coffee331.d': '새 버전마다 한 번, 집 안에서 GitHub 별과 커피 한 잔 후원을 부탁드려요. 게임에는 아무 차이가 없어요.',
       'wn.ask311.t': '7일 연속이나 10레벨마다 한 줄',
@@ -292,6 +295,8 @@
       'wn.cos32.d': 'Cup noodles, a vending machine, an astronaut, a blanket roll, a duckling family and five more. Buy them with coins',
       'wn.redraw32.t': 'A bigger pirate hat and jetpack',
       'wn.redraw32.d': 'The pirate captain hat and the overtime escape jetpack have new art. If you own them, they already look new',
+      'wn.align332.t': 'Aligned tiles on older Obsidian',
+      'wn.align332.d': 'The focus and cat tiles on Home now line up on older versions of Obsidian too.',
       'wn.coffee331.t': 'A coffee button after updates',
       'wn.coffee331.d': 'Once per new version, a small window in the house asks for a GitHub star or a coffee. Nothing in the game depends on it.',
       'wn.ask311.t': 'One line on a good day',
@@ -338,6 +343,8 @@
       'wn.cos32.d': '杯面、贩卖机、宇航员、被窝卷、小鸭一家，还有另外五套。用金币购买',
       'wn.redraw32.t': '更大的海盗帽和喷气背包',
       'wn.redraw32.d': '海盗船长帽和逃离加班喷气背包重新画过了。已经拥有的话，会直接变成新样子',
+      'wn.align332.t': '旧版 Obsidian 也能对齐',
+      'wn.align332.d': '主页上的专注和猫咪两格，在旧版 Obsidian 里也会逐行对齐。',
       'wn.coffee331.t': '更新后的提示里多了赞助按钮',
       'wn.coffee331.d': '每个新版本一次，小屋里会请你点个 GitHub 星标或请我喝杯咖啡。对游戏没有任何影响。',
       'wn.ask311.t': '好日子里的一行字',
@@ -384,6 +391,8 @@
       'wn.cos32.d': 'Лапша в стакане, торговый автомат, космонавт, кокон из одеяла, семья утят и ещё пять. Покупаются за монеты',
       'wn.redraw32.t': 'Пиратская шляпа и ранец стали больше',
       'wn.redraw32.d': 'Шляпа капитана пиратов и реактивный ранец нарисованы заново. Если они у вас есть, они уже выглядят по-новому',
+      'wn.align332.t': 'Ровные плитки в старых версиях Obsidian',
+      'wn.align332.d': 'Плитки фокуса и котика на главной теперь выровнены и в старых версиях Obsidian.',
       'wn.coffee331.t': 'Кнопка «кофе» после обновлений',
       'wn.coffee331.d': 'Один раз для каждой новой версии небольшое окно в домике просит звезду на GitHub или чашку кофе. На игру это не влияет.',
       'wn.ask311.t': 'Одна строка в хороший день',

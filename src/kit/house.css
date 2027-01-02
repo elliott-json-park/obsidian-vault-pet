@@ -5682,13 +5682,12 @@ body.lp-grabbing .lp-tl li .g {
 /* 집중과 고양이: 줄을 서로 맞춘다 (제목 · 그림 · 상태 · 단추 · 결과) */
 .pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(5, auto);
   gap: 8px;
 }
+/* 줄 높이(--rows)는 house.js 의 alignPairs 가 두 칸을 재서 넣는다 */
 .pair > .five {
   display: grid;
-  grid-row: span 5;
-  grid-template-rows: subgrid;
+  grid-template-rows: var(--rows, repeat(5, min-content));
 }
 .five {
   gap: 8px;
@@ -5720,7 +5719,6 @@ body.lp-grabbing .lp-tl li .g {
   color: var(--muted);
 }
 .clock {
-  font-size: 38px;
   font-size: clamp(30px, 13cqi, 46px);
   font-weight: 700;
   line-height: 1;
