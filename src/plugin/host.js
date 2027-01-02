@@ -236,8 +236,8 @@ class KitHost {
     const ver = this.plugin.manifest ? this.plugin.manifest.version : '';
     if (!ver || this.state.get('lastVersion') === ver) return;
     this.state.set({ lastVersion: ver, whatsNew: this.state.get('onboarded') ? ver : null });
-    // 2.5.0: 업데이트한 기존 사용자에게만 별 안내를 한 번 걸어 둔다 (새로 설치한 사람은 아직 써 보지 않았으니 묻지 않는다)
-    if (this.state.get('whatsNew') && !this.state.get('starAsked')) this.state.set({ starPending: true });
+    // 업데이트한 기존 사용자에게 새 버전마다 한 번 별·후원 안내를 걸어 둔다 (새로 설치한 사람은 아직 써 보지 않았으니 묻지 않는다)
+    if (this.state.get('whatsNew')) this.state.set({ starPending: true });
     if (this.state.get('whatsNew')) this.later(() => this.state.get('whatsNew') && this.bubble(this.T.t('pet.whatsNew', { v: ver }), 'item', 'whatsnew'), 9000);
   }
 
@@ -1359,8 +1359,8 @@ class KitHost {
       petShown: !!settings.get('showPet'),
       firstRun: !state.get('onboarded'),
       version: this.plugin.manifest ? this.plugin.manifest.version : '',
-      // 2.5.0: 업데이트한 기존 사용자에게 GitHub 별 안내 창을 딱 한 번 ('새로 생긴 것' 창을 닫은 뒤. 보상 없음)
-      starAsk: !!state.get('starPending') && !state.get('starAsked'),
+      // 업데이트한 기존 사용자에게 별·후원 안내 창을 새 버전마다 한 번 ('새로 생긴 것' 창을 닫은 뒤. 보상 없음)
+      starAsk: this.starInfo(),
       whatsNew: state.get('whatsNew') || null, // 업데이트 뒤 아직 안 본 '새로 생긴 것' (버전 문자열)
       support: this.supportInfo(), // 후원 보상 (3.0). 공개 릴리스에서 꺼져 있으면 null
       vault: this.vaultStats(),
@@ -2008,6 +2008,7 @@ class KitHost {
         this.plugin.openFeedback();
         return true;
       case 'app:star':
+        state.set({ starGiven: true });
         this.plugin.openStar();
         return true;
       // 후원 보상 (3.0): 단추를 누를 때만 브라우저로 후원 페이지를 연다
@@ -2026,12 +2027,23 @@ class KitHost {
       case 'app:costume-idea':
         this.plugin.openCostumeIdea();
         return true;
-      // 별 안내 창을 띄웠다 (다시는 띄우지 않는다)
+      // 별·후원 안내 창을 띄웠다 (이 버전에서는 다시 띄우지 않는다)
       case 'app:star-shown':
-        state.set({ starAsked: true, starPending: false });
+        state.set({ starAsked: true, starPending: false, starVer: state.get('lastVersion') || '' });
         return this.housePayload();
     }
     return null;
+  }
+
+  // 별·후원 안내 창에 보일 단추. 띄울 때가 아니면 null. 별을 누른 사람에게는 후원만, 후원한 사람에게는 별만 (그것도 한 번만) 묻는다
+  starInfo() {
+    const st = this.state;
+    if (!st.get('starPending') || st.get('starVer') === st.get('lastVersion')) return null;
+    const star = !st.get('starGiven');
+    const supporter = !!st.get('supporterAt');
+    if (supporter && (!star || st.get('starAsked'))) return null;
+    const coffee = support.SUPPORT_LIVE && !supporter;
+    return star || coffee ? { star, coffee } : null;
   }
 
   // 하우스가 그릴 후원 칸 정보. 공개 전이면 이미 후원자인 사람에게만 보인다

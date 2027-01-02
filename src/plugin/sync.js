@@ -25,6 +25,7 @@ const DEVICE_STATE = [
   'pending', 'replies', 'recapNudged', 'refundNote', 'toyOffers', 'lastFood', 'lastMeal',
   // 2.2.0: 돌아온 깜짝 이벤트 · 친구의 기기 몫 (오늘 이벤트 횟수 · 이 기기 바닥에 떨어진 보물 · 1.x 손님 기록)
   'eventLog', 'eventLoot', 'guests',
+  'starVer', // 별·후원 안내를 마지막으로 띄운 버전
   'supportAsk', // 후원 권하는 줄을 띄울 순간 (띄웠다는 표시 supportAsked 는 기기끼리 합친다)
 ];
 const TIMED_STATE = ['gauge', 'life'];
@@ -214,7 +215,7 @@ const STATE = objOf({
   startedAt: MIN_NZ,
   // 후원 보상 (3.0): 두 기기에서 같이 넣어도 한 번 받은 것으로 합친다
   supporterAt: MIN_NZ, supportCoins: MAX,
-  greeted: OR, onboarded: OR, starAsked: OR, supportAsked: OR, starPending: OR, initialized: OR, bubbleSplit: OR, keyFix1004: OR, keyFix1009: OR, v2: OR,
+  greeted: OR, onboarded: OR, starAsked: OR, supportAsked: OR, starPending: OR, starGiven: OR, initialized: OR, bubbleSplit: OR, keyFix1004: OR, keyFix1009: OR, v2: OR,
   // 모으는 것: 합집합
   items: unionOf(String),
   retiredPaid: unionOf(String),
